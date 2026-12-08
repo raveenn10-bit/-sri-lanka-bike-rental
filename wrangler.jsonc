@@ -1,6 +1,6 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "sri-lanka-bike-rentals",
+  "name": "sri-lanka-bike-rental",
   "account_id": "a6078f7dabff6c337c1d5cf945a8bfc1",
   "main": ".open-next/worker.js",
   "compatibility_date": "2025-03-01",
