@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { TABLES } from "@/lib/admin/modules";
 import { formatLKR } from "@/lib/utils";
+import { ImageUpload } from "./ImageUpload";
 type Row = Record<string, unknown> & { id?: string };
 
 export function ModuleTable({ table }: { table: keyof typeof TABLES }) {
@@ -9,13 +10,15 @@ export function ModuleTable({ table }: { table: keyof typeof TABLES }) {
   const [rows, setRows] = useState<Row[]>([]); const [role, setRole] = useState(""); const [edit, setEdit] = useState<Row | null>(null); const [msg, setMsg] = useState(""); const [q, setQ] = useState("");
   const load = useCallback(async () => { const r = await fetch(`/api/admin/data/${table}`); const d = await r.json(); if (!r.ok) return setMsg(d.error); setRows(d.rows); setRole(d.role); }, [table]);
   useEffect(() => { load(); }, [load]);
+  const [models, setModels] = useState<{ id: string; name: string }[]>([]);
+  useEffect(() => { if (cfg.cols.some((c) => c.type === "model")) fetch("/api/pos").then((r) => r.json()).then((d) => setModels(d.bikes || [])); }, [cfg]);
   const canWrite = !cfg.readOnly && (!cfg.adminOnly || role === "admin");
   async function save() {
     const r = await fetch(`/api/admin/data/${table}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(edit) });
     const d = await r.json(); if (!r.ok) return setMsg(d.error); setEdit(null); setMsg("Saved ✓"); load();
   }
   async function del(id: string) { if (!confirm("Delete this record?")) return; const r = await fetch(`/api/admin/data/${table}?id=${id}`, { method: "DELETE" }); const d = await r.json(); setMsg(r.ok ? "Deleted" : d.error); load(); }
-  const show = (c: (typeof cfg.cols)[number], v: unknown) => c.type === "bool" ? (v ? "✓" : "—") : c.type === "number" && /lkr|cost|labour|parts|amount/i.test(c.key + c.label) && v != null ? formatLKR(Number(v)) : String(v ?? "");
+  const show = (c: (typeof cfg.cols)[number], v: unknown) => c.type === "image" ? (v ? "🖼️" : "—") : c.type === "model" ? models.find((m) => m.id === v)?.name ?? String(v ?? "") : c.type === "bool" ? (v ? "✓" : "—") : c.type === "number" && /lkr|cost|labour|parts|amount/i.test(c.key + c.label) && v != null ? formatLKR(Number(v)) : String(v ?? "");
   const list = rows.filter((r) => !q || JSON.stringify(r).toLowerCase().includes(q.toLowerCase()));
   const inp = "w-full rounded-lg border border-slate-200 px-3 py-2 text-sm";
   return (
@@ -23,7 +26,7 @@ export function ModuleTable({ table }: { table: keyof typeof TABLES }) {
       <div className="mb-3 flex flex-wrap items-center gap-2">
         <h2 className="mr-auto text-base font-extrabold text-brand-charcoal">{cfg.title}</h2>
         <input placeholder="Search…" value={q} onChange={(e) => setQ(e.target.value)} className={inp + " max-w-[200px]"} />
-        {canWrite && table !== "bike_models" && <button onClick={() => setEdit({})} className="rounded-lg bg-brand-red px-3 py-2 text-xs font-bold text-white">+ Add</button>}
+        {canWrite && <button onClick={() => setEdit({})} className="rounded-lg bg-brand-red px-3 py-2 text-xs font-bold text-white">+ Add</button>}
       </div>
       {msg && <p className="mb-2 text-xs font-semibold text-brand-deep">{msg}</p>}
       <div className="overflow-x-auto">
@@ -43,7 +46,9 @@ export function ModuleTable({ table }: { table: keyof typeof TABLES }) {
         <div className="max-h-[90vh] w-full max-w-lg space-y-2 overflow-y-auto rounded-2xl bg-white p-5" onClick={(e) => e.stopPropagation()}>
           <h3 className="text-lg font-extrabold">{edit.id ? "Edit" : "Add"} — {cfg.title}</h3>
           {cfg.cols.map((c) => <label key={c.key} className="block text-xs font-bold text-slate-600">{c.label}
-            {c.type === "select" ? <select className={inp} value={String(edit[c.key] ?? "")} onChange={(e) => setEdit({ ...edit, [c.key]: e.target.value })}><option value="" />{c.options!.map((o) => <option key={o}>{o}</option>)}</select>
+            {c.type === "image" ? <ImageUpload value={String(edit[c.key] ?? "")} onChange={(u) => setEdit({ ...edit, [c.key]: u })} />
+              : c.type === "model" ? <select className={inp} value={String(edit[c.key] ?? "")} onChange={(e) => setEdit({ ...edit, [c.key]: e.target.value })}><option value="" />{models.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}</select>
+              : c.type === "select" ? <select className={inp} value={String(edit[c.key] ?? "")} onChange={(e) => setEdit({ ...edit, [c.key]: e.target.value })}><option value="" />{c.options!.map((o) => <option key={o}>{o}</option>)}</select>
               : c.type === "bool" ? <input type="checkbox" className="ml-2" checked={!!edit[c.key]} onChange={(e) => setEdit({ ...edit, [c.key]: e.target.checked })} />
               : <input type={c.type === "number" ? "number" : c.type === "date" ? "date" : "text"} className={inp} value={String(edit[c.key] ?? "")} onChange={(e) => setEdit({ ...edit, [c.key]: e.target.value })} />}</label>)}
           <div className="flex justify-end gap-2 pt-2"><button onClick={() => setEdit(null)} className="rounded-lg border px-4 py-2 text-sm font-bold">Cancel</button>

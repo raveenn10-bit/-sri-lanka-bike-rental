@@ -22,6 +22,13 @@ export async function GET(_: Request, { params }: { params: Promise<{ table: str
 export async function POST(req: Request, { params }: { params: Promise<{ table: string }> }) {
   const c = await ctx(params, true); if (c.err) return c.err;
   const body = (await req.json()) as Record<string, unknown>;
+  if (c.cfg!.table === "bike_units" && body.plate_no) body.plate_no = String(body.plate_no).toUpperCase().replace(/\s+/g, " ").trim();
+  if (c.cfg!.table === "bike_models" && !body.id) {
+    if (!body.name || !body.daily_rate_lkr) return NextResponse.json({ error: "Name and daily rate are required" }, { status: 400 });
+    const slug = String(body.name).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+    await c.DB!.prepare("INSERT INTO bike_models (id,slug,name,daily_rate_lkr,weekly_rate_lkr,monthly_rate_lkr,deposit_lkr,image_url) VALUES (?,?,?,0,0,0,0,'/images/bikes/honda-dio-bs4.webp')").bind(slug, slug, String(body.name)).run().catch(() => null);
+    body.id = slug;
+  }
   const cols = c.cfg!.cols.map((x) => x.key).filter((k) => k in body);
   const vals = cols.map((k) => {
     const t = c.cfg!.cols.find((x) => x.key === k)!.type; const v = body[k];

@@ -30,7 +30,7 @@ export function BookingsManager({ status }: { status?: string } = {}) {
   const extend = (days: number) => edit && setEdit({ ...edit, extra_days: (Number(edit.extra_days) || 0) + days,
     return_at: new Date(new Date(edit.return_at || Date.now()).getTime() + days * 864e5).toISOString() });
 
-  const list = rows.filter((b) => !status || b.status === status).filter((b) => !q || [b.booking_number, b.customer_name, b.customer_phone, b.customer_nic, b.model_name].join(" ").toLowerCase().includes(q.toLowerCase()));
+  const list = rows.filter((b) => !status || b.status === status).filter((b) => !q || [b.booking_number, b.customer_name, b.customer_phone, b.customer_nic, b.model_name, b.unit_plate].join(" ").toLowerCase().includes(q.toLowerCase()));
   const inp = "w-full rounded-lg border border-slate-200 px-3 py-2 text-sm";
   const F = (k: keyof BookingRow, label: string, type = "text") => (
     <label className="text-xs font-bold text-slate-600">{label}
@@ -44,7 +44,7 @@ export function BookingsManager({ status }: { status?: string } = {}) {
   return (
     <div>
       <div className="mb-4 flex flex-wrap gap-2">
-        <input placeholder="Search booking, name, phone, NIC…" value={q} onChange={(e) => setQ(e.target.value)} className={inp + " max-w-sm"} />
+        <input placeholder="Search booking, name, phone, NIC, plate…" value={q} onChange={(e) => setQ(e.target.value)} className={inp + " max-w-sm"} />
         <button onClick={() => setEdit({ rental_plan: "daily", status: "approved", extra_days: 0, pickup_at: new Date().toISOString(), return_at: new Date(Date.now() + 864e5).toISOString() })}
           className="rounded-lg bg-brand-red px-4 py-2 text-sm font-bold text-white">+ New booking</button>
         {msg && <span className="self-center text-sm font-semibold text-brand-deep">{msg}</span>}
@@ -56,7 +56,7 @@ export function BookingsManager({ status }: { status?: string } = {}) {
             <tr key={b.id} className="border-t">
               <td className="px-3 py-2 font-bold">{b.booking_number}</td>
               <td className="px-3 py-2">{b.customer_name}<div className="text-xs text-slate-500">{b.customer_phone}</div></td>
-              <td className="px-3 py-2">{b.model_name}<div className="text-xs text-slate-500">{b.rental_plan}{b.extra_days ? ` +${b.extra_days}d` : ""}</div></td>
+              <td className="px-3 py-2">{b.model_name}{b.unit_plate && <span className="ml-1 rounded bg-yellow-300 px-1 text-[10px] font-extrabold">{b.unit_plate}</span>}<div className="text-xs text-slate-500">{b.rental_plan}{b.extra_days ? ` +${b.extra_days}d` : ""}</div></td>
               <td className="px-3 py-2 text-xs">{toLocal(b.pickup_at).replace("T", " ")}<br />{toLocal(b.return_at).replace("T", " ")}</td>
               <td className="px-3 py-2">{formatLKR(i.total)}</td>
               <td className={`px-3 py-2 font-bold ${i.balance > 0 ? "text-brand-red" : "text-emerald-600"}`}>{formatLKR(i.balance)}</td>
@@ -90,7 +90,7 @@ export function BookingsManager({ status }: { status?: string } = {}) {
               <div className="flex items-end gap-1 text-xs font-bold">Extra days: {edit.extra_days || 0}
                 <button type="button" onClick={() => extend(1)} className="ml-1 rounded bg-emerald-600 px-2 py-1 text-white">+1 day</button>
                 <button type="button" onClick={() => (edit.extra_days || 0) > 0 && extend(-1)} className="rounded bg-slate-200 px-2 py-1">−1</button></div>
-              {F("odometer_out", "Odometer out (km)", "number")}{F("odometer_in", "Odometer in (km)", "number")}{F("late_fee_lkr", "Late fee (Rs)", "number")}
+              {F("unit_plate", "Number plate")}{F("odometer_out", "Odometer out (km)", "number")}{F("odometer_in", "Odometer in (km)", "number")}{F("late_fee_lkr", "Late fee (Rs)", "number")}
               {F("fuel_charge_lkr", "Fuel charge (Rs)", "number")}{F("damage_charge_lkr", "Damage (Rs)", "number")}{F("discount_lkr", "Discount (Rs)", "number")}
               {F("paid_lkr", "Total paid (Rs)", "number")}{F("deposit_lkr", "Deposit (Rs)", "number")}
               <label className="text-xs font-bold text-slate-600">Payment method<select className={inp} value={edit.payment_method || ""} onChange={(e) => setEdit({ ...edit, payment_method: e.target.value })}>

@@ -5,7 +5,7 @@ import { cfEnv, uid } from "@/lib/cf";
 const SELECT = `SELECT b.*, m.name AS model_name, m.daily_rate_lkr, m.weekly_rate_lkr, m.monthly_rate_lkr, COALESCE(b.deposit_lkr, m.deposit_lkr) AS deposit_lkr
   FROM bookings b JOIN bike_models m ON m.id=b.model_id`;
 const EDITABLE = ["customer_name","customer_phone","customer_email","customer_nic","model_id","rental_plan","pickup_at","return_at","status","extra_days","odometer_out","odometer_in",
-  "late_fee_lkr","fuel_charge_lkr","damage_charge_lkr","discount_lkr","paid_lkr","payment_method","notes","deposit_lkr"] as const;
+  "late_fee_lkr","fuel_charge_lkr","damage_charge_lkr","discount_lkr","paid_lkr","payment_method","notes","deposit_lkr","unit_plate"] as const;
 const INT = new Set(["extra_days","odometer_out","odometer_in","late_fee_lkr","fuel_charge_lkr","damage_charge_lkr","discount_lkr","paid_lkr","deposit_lkr"]);
 
 async function guard() {

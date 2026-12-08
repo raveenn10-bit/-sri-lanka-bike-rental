@@ -20,7 +20,7 @@ const NAV: { key: Key; label: string; icon: React.ComponentType<{ className?: st
   { key: "website", label: "Website", icon: Globe, admin: true },
   { key: "access", label: "Staff & Access", icon: ShieldCheck, admin: true },
 ];
-const TABS: Partial<Record<Key, string[]>> = { rentals: ["All", "Pending", "Active", "Returned"], finance: ["Payments", "Expenses"], fleet: ["Bikes & prices", "Job cards", "Spare parts"], access: ["Staff", "Audit log", "SMS log", "Test data"] };
+const TABS: Partial<Record<Key, string[]>> = { rentals: ["All", "Pending", "Active", "Returned"], finance: ["Payments", "Expenses"], fleet: ["Bikes & prices", "Number plates", "Job cards", "Spare parts"], access: ["Staff", "Audit log", "SMS log", "Test data"] };
 
 export function AdminApp({ portal }: { portal: "admin" | "erp" }) {
   const [me, setMe] = useState<Access | null>(null);
@@ -61,6 +61,7 @@ export function AdminApp({ portal }: { portal: "admin" | "erp" }) {
         {me && t === "Payments" && <ModuleTable table="payments" />}
         {me && t === "Expenses" && <ModuleTable table="expenses" />}
         {me && t === "Bikes & prices" && <ModuleTable table="bike_models" />}
+        {me && t === "Number plates" && <ModuleTable table="bike_units" />}
         {me && t === "Job cards" && <ModuleTable table="job_cards" />}
         {me && t === "Spare parts" && <ModuleTable table="spare_parts" />}
         {me && view === "website" && <WebsiteEditor />}

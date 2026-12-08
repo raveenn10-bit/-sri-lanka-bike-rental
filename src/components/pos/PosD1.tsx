@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { ArrowLeft, Search, CheckCircle2 } from "lucide-react";
 import { computeInvoice, type BookingRow } from "@/lib/billing/invoice";
-import { formatLKR } from "@/lib/utils";
+import { formatLKR, cutoutSrc } from "@/lib/utils";
 import type { PublicBikeModel } from "@/types/database";
 
 const local = (d: Date) => new Date(d.getTime() + 5.5 * 3.6e6).toISOString().slice(0, 16);
@@ -54,7 +54,7 @@ export function PosD1() {
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">{bikes.map((m) => (
             <button key={m.id} disabled={m.available_quantity <= 0} onClick={() => setBike(m)}
               className={`rounded-2xl border-2 bg-white p-3 text-left transition active:scale-[.98] disabled:opacity-40 ${bike?.id === m.id ? "border-brand-red shadow-lg" : "border-transparent"}`}>
-              <div className="relative h-24 w-full"><Image src={m.image_url.replace(".webp", "-cutout.webp")} alt={m.name} fill sizes="200px" className="object-contain" /></div>
+              <div className="relative h-24 w-full"><Image src={cutoutSrc(m.image_url)} alt={m.name} fill sizes="200px" className="object-contain" /></div>
               <p className="mt-2 text-sm font-extrabold leading-tight">{m.name}</p><p className="text-xs font-bold text-brand-red">{formatLKR(m.daily_rate_lkr)}/day</p>
               <p className={`text-[11px] font-bold ${m.available_quantity > 0 ? "text-emerald-600" : "text-slate-400"}`}>{m.available_quantity} available</p></button>))}</div>
           <h2 className="mb-2 mt-5 text-sm font-extrabold uppercase text-slate-500">2. Customer</h2>

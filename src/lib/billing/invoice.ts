@@ -4,7 +4,7 @@ export type BookingRow = {
   model_id: string; model_name?: string; rental_plan: string; pickup_at: string; return_at: string; status: string;
   daily_rate_lkr: number; weekly_rate_lkr: number; monthly_rate_lkr: number; deposit_lkr: number;
   extra_days: number; odometer_out: number | null; odometer_in: number | null; late_fee_lkr: number; fuel_charge_lkr: number;
-  damage_charge_lkr: number; discount_lkr: number; paid_lkr: number; payment_method: string | null; notes: string | null; created_at: string;
+  damage_charge_lkr: number; discount_lkr: number; paid_lkr: number; payment_method: string | null; notes: string | null; created_at: string; unit_plate?: string | null;
 };
 const PLAN = { daily: { h: 24, km: 100 }, weekly: { h: 168, km: 700 }, monthly: { h: 720, km: 3000 } } as const;
 export const EXCESS_KM_RATE = 25;

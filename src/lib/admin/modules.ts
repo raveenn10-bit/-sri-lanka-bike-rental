@@ -1,11 +1,17 @@
 // One config drives the API whitelist and the ERP module UI.
-export type Col = { key: string; label: string; type?: "text" | "number" | "date" | "select" | "bool"; options?: string[] };
+export type Col = { key: string; label: string; type?: "text" | "number" | "date" | "select" | "bool" | "image" | "model"; options?: string[] };
 export type TableCfg = { table: string; title: string; cols: Col[]; order: string; adminOnly?: boolean; section: string; readOnly?: boolean };
 const money = (key: string, label: string): Col => ({ key, label, type: "number" });
 export const TABLES: Record<string, TableCfg> = {
   bike_models: { section: "fleet", table: "bike_models", title: "Bike models, prices & stock", order: "daily_rate_lkr", adminOnly: true, cols: [
     { key: "name", label: "Model" }, money("daily_rate_lkr", "Daily"), money("weekly_rate_lkr", "Weekly"), money("monthly_rate_lkr", "Monthly"),
-    money("deposit_lkr", "Deposit"), { key: "available_quantity", label: "Available", type: "number" }, { key: "is_active", label: "Active", type: "bool" }] },
+    money("deposit_lkr", "Deposit"), { key: "discount_pct", label: "Discount %", type: "number" }, { key: "available_quantity", label: "Available", type: "number" },
+    { key: "category", label: "Type", type: "select", options: ["scooter", "motorcycle"] }, { key: "engine_cc", label: "cc", type: "number" }, { key: "transmission", label: "Transmission" },
+    { key: "image_url", label: "Photo", type: "image" }, { key: "description", label: "Description" }, { key: "is_featured", label: "Featured", type: "bool" }, { key: "is_active", label: "Show on website", type: "bool" }] },
+  bike_units: { section: "fleet", table: "bike_units", title: "Bikes by number plate", order: "plate_no", cols: [
+    { key: "plate_no", label: "Number plate" }, { key: "model_id", label: "Model", type: "model" }, { key: "color", label: "Colour" }, { key: "odometer", label: "Odometer", type: "number" },
+    { key: "status", label: "Status", type: "select", options: ["available", "rented", "inspection", "maintenance", "blocked"] },
+    { key: "insurance_expiry", label: "Insurance expiry", type: "date" }, { key: "licence_expiry", label: "Revenue licence expiry", type: "date" }, { key: "notes", label: "Notes" }] },
   customers: { section: "customers", table: "customers", title: "Customers", order: "created_at DESC", cols: [
     { key: "full_name", label: "Name" }, { key: "nic", label: "NIC" }, { key: "phone", label: "Phone" }, { key: "whatsapp", label: "WhatsApp" }, { key: "email", label: "Email" }, { key: "address", label: "Address" }] },
   payments: { section: "finance", table: "payments", title: "Payments & receipts", order: "created_at DESC", cols: [

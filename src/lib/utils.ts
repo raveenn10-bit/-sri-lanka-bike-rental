@@ -23,3 +23,6 @@ export function formatDateColombo(isoString: string): string {
     return isoString;
   }
 }
+
+/** Transparent cutout for built-in bike photos; uploaded images are used as-is. */
+export const cutoutSrc = (url: string) => (url.startsWith("/images/bikes/") && !url.includes("-cutout") ? url.replace(".webp", "-cutout.webp") : url);

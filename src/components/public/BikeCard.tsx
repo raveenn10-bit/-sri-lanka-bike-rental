@@ -23,6 +23,7 @@ export function BikeCard({ bike, selectedPlan = "daily" }: BikeCardProps) {
   return (
     <article className="group flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-md">
       <div className="relative aspect-[4/3] w-full overflow-hidden bg-slate-50">
+        {(bike as { discount_pct?: number }).discount_pct ? <span className="absolute left-3 top-3 z-10 rounded-full bg-amber-400 px-2.5 py-1 text-xs font-extrabold text-black">-{(bike as { discount_pct?: number }).discount_pct}% OFF</span> : null}
         <Image
           src={bike.image_url}
           alt={`${bike.name} studio rental photo`}
