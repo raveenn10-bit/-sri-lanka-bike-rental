@@ -44,6 +44,8 @@ import { BUSINESS_INFO } from "@/lib/constants/business";
 import { formatLKR } from "@/lib/utils";
 import { exportRowsToCsv, generateRentalAgreementPdf } from "@/lib/pdf/generator";
 import { PortalLogout } from "./PortalLogin";
+import { ModuleTable, ReportsPanel, DemoControls } from "./ModuleTable";
+import { BookingsManager } from "./BookingsManager";
 import { ThermalReceiptModal } from "./ThermalReceiptModal";
 import type { InvoicePdfPayload } from "@/lib/pdf/generator";
 import type {
@@ -347,6 +349,10 @@ export function ErpDashboard({ staffRole = "owner", portal = "admin" }: { staffR
             <LogOut className="h-4 w-4" />
             Public Website
           </Link>
+          {portal === "admin" && <>
+            <Link href="/admin/bookings" className="flex items-center gap-2 rounded-xl bg-brand-red px-3 py-2 text-xs font-bold text-white">Bookings &amp; Invoices</Link>
+            <Link href="/admin/members" className="mt-1 flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-bold text-slate-200 hover:bg-slate-800">Members</Link>
+          </>}
           <PortalLogout portal={portal} className="mt-1 flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-xs font-semibold text-red-300 hover:bg-slate-800 hover:text-white" />
         </div>
       </aside>
@@ -433,7 +439,7 @@ export function ErpDashboard({ staffRole = "owner", portal = "admin" }: { staffR
           )}
 
           {/* BIKE INVENTORY */}
-          {activeNav === "inventory" && (
+          {(false as boolean) && (
             <div className="space-y-6">
               <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
                 <h2 className="text-sm font-extrabold text-brand-charcoal">
@@ -517,7 +523,7 @@ export function ErpDashboard({ staffRole = "owner", portal = "admin" }: { staffR
           )}
 
           {/* BOOKINGS */}
-          {activeNav === "bookings" && (
+          {(false as boolean) && (
             <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
               <h2 className="text-sm font-extrabold text-brand-charcoal">Online Booking Requests</h2>
               {bookings.length === 0 ? (
@@ -556,7 +562,7 @@ export function ErpDashboard({ staffRole = "owner", portal = "admin" }: { staffR
           )}
 
           {/* RETURNS */}
-          {activeNav === "returns" && (
+          {(false as boolean) && (
             <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
               <h2 className="text-base font-extrabold text-brand-charcoal">
                 Rental Return &amp; Inspection Workflow
@@ -632,7 +638,7 @@ export function ErpDashboard({ staffRole = "owner", portal = "admin" }: { staffR
           )}
 
           {/* EXPENSES */}
-          {activeNav === "expenses" && (
+          {(false as boolean) && (
             <div className="space-y-6">
               <form
                 onSubmit={handleAddExpense}
@@ -678,7 +684,7 @@ export function ErpDashboard({ staffRole = "owner", portal = "admin" }: { staffR
           )}
 
           {/* REPORTS */}
-          {activeNav === "reports" && (
+          {(false as boolean) && (
             <div className="space-y-4">
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 {[
@@ -758,7 +764,7 @@ export function ErpDashboard({ staffRole = "owner", portal = "admin" }: { staffR
               </div>
               <button
                 type="button"
-                onClick={() => setRulesSavedMsg("Settings saved in session. Connect Supabase website_settings table to persist globally.")}
+                onClick={() => setRulesSavedMsg("Settings saved in session. Use Website Management to persist settings in D1.")}
                 className="mt-6 rounded-xl bg-brand-red px-6 py-3 text-sm font-bold text-white hover:bg-brand-deep"
               >
                 Save Configuration
@@ -766,82 +772,21 @@ export function ErpDashboard({ staffRole = "owner", portal = "admin" }: { staffR
             </div>
           )}
 
-          {/* REMAINING MODULES (Agreements, Invoices, Customers, SMS, Website, Staff, Audit, etc.) */}
-          {["active_rentals", "customers", "agreements", "invoices", "payments", "deposits", "maintenance", "staff", "sms", "website", "audit"].includes(
-            activeNav
-          ) && (
-            <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm space-y-4">
-              <h2 className="text-base font-extrabold capitalize text-brand-charcoal">
-                {SIDEBAR_ITEMS.find((i) => i.key === activeNav)?.label} Module
-              </h2>
-              <p className="text-sm text-slate-600">
-                Connected to Supabase PostgreSQL schema &amp; Role-Based RLS policies.
-                {activeNav === "sms" &&
-                  " SMSGo.lk adapter is ready with 9 templates and idempotency duplicate-send protection (disabled until API credentials are configured)."}
-                {activeNav === "customers" &&
-                  ` ${customers.length} customer records loaded. Identity documents use private Supabase storage with signed URLs.`}
-                {activeNav === "website" &&
-                  ` Live CMS updates reflect on ${BUSINESS_INFO.name} public routes without code redeployment.`}
-              </p>
-              {activeNav === "agreements" && (
-                <button
-                  type="button"
-                  onClick={() =>
-                    generateRentalAgreementPdf({
-                      rentalNumber: "TEMPLATE-001",
-                      customerName: "Sample Customer",
-                      customerPhone: "+94 77 000 0000",
-                      customerIdNumber: "Pending",
-                      drivingLicence: "Pending",
-                      bikeName: "Honda Dio BS4",
-                      unitCode: "TBD",
-                      pickupAt: "2026-12-08 09:00",
-                      expectedReturnAt: "2026-12-09 09:00",
-                      rentalChargeLkr: 2300,
-                      depositLkr: 10000,
-                      termsText: [
-                        pendingRules.required_identity_documents,
-                        pendingRules.deposit_refund_conditions,
-                        pendingRules.late_return_charges,
-                      ],
-                    })
-                  }
-                  className="inline-flex items-center gap-2 rounded-xl bg-brand-red px-4 py-2.5 text-xs font-bold text-white"
-                >
-                  <Download className="h-4 w-4" />
-                  Export Agreement Template PDF
-                </button>
-              )}
-              {activeNav === "invoices" && (
-                <button
-                  type="button"
-                  onClick={() =>
-                    setReceiptPreview({
-                      documentNumber: "INV-SAMPLE-001",
-                      invoiceTypeLabel: "Rental Invoice",
-                      issuedAt: new Date().toLocaleString("en-LK"),
-                      customerName: "Sample Customer",
-                      customerPhone: "+94 77 000 0000",
-                      bikeName: "Honda Dio BS4",
-                      pickupAt: "2026-12-08 09:00",
-                      returnAt: "2026-12-09 09:00",
-                      lineItems: [{ label: "Honda Dio BS4 (1 day)", amountLkr: 2300 }],
-                      discountLkr: 0,
-                      totalLkr: 2300,
-                      paidLkr: 2300,
-                      balanceDueLkr: 0,
-                      depositHeldLkr: 10000,
-                      isPaid: true,
-                    })
-                  }
-                  className="inline-flex items-center gap-2 rounded-xl bg-brand-charcoal px-4 py-2.5 text-xs font-bold text-white"
-                >
-                  Preview A4 &amp; 58mm/80mm Thermal Invoice
-                </button>
-              )}
-            </div>
-          )}
-        </main>
+          {/* D1-backed modules */}
+          {activeNav === "inventory" && <ModuleTable table="bike_models" />}
+          {["bookings", "agreements", "invoices", "deposits"].includes(activeNav) && <BookingsManager />}
+          {activeNav === "active_rentals" && <BookingsManager status="active" />}
+          {activeNav === "returns" && <BookingsManager status="returned" />}
+          {activeNav === "customers" && <ModuleTable table="customers" />}
+          {activeNav === "payments" && <ModuleTable table="payments" />}
+          {activeNav === "expenses" && <ModuleTable table="expenses" />}
+          {activeNav === "maintenance" && <div className="space-y-4"><ModuleTable table="job_cards" /><ModuleTable table="spare_parts" /></div>}
+          {activeNav === "reports" && <ReportsPanel />}
+          {activeNav === "staff" && <ModuleTable table="staff" />}
+          {activeNav === "sms" && <ModuleTable table="sms_logs" />}
+          {activeNav === "website" && <ModuleTable table="settings" />}
+          {activeNav === "audit" && <ModuleTable table="audit_logs" />}
+          {activeNav === "dashboard" && portal === "admin" && <DemoControls />}        </main>
       </div>
 
       {receiptPreview && (

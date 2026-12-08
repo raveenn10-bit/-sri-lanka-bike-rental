@@ -1,0 +1,50 @@
+// Pure invoice maths shared by admin UI, invoice page and WhatsApp summary.
+export type BookingRow = {
+  id: string; booking_number: string; customer_name: string | null; customer_phone: string | null; customer_email: string | null; customer_nic: string | null;
+  model_id: string; model_name?: string; rental_plan: string; pickup_at: string; return_at: string; status: string;
+  daily_rate_lkr: number; weekly_rate_lkr: number; monthly_rate_lkr: number; deposit_lkr: number;
+  extra_days: number; odometer_out: number | null; odometer_in: number | null; late_fee_lkr: number; fuel_charge_lkr: number;
+  damage_charge_lkr: number; discount_lkr: number; paid_lkr: number; payment_method: string | null; notes: string | null; created_at: string;
+};
+const PLAN = { daily: { h: 24, km: 100 }, weekly: { h: 168, km: 700 }, monthly: { h: 720, km: 3000 } } as const;
+export const EXCESS_KM_RATE = 25;
+
+export function computeInvoice(b: BookingRow) {
+  const plan = (PLAN as Record<string, { h: number; km: number }>)[b.rental_plan] ?? PLAN.daily;
+  const rate = b.rental_plan === "weekly" ? b.weekly_rate_lkr : b.rental_plan === "monthly" ? b.monthly_rate_lkr : b.daily_rate_lkr;
+  const hours = Math.max(1, (new Date(b.return_at).getTime() - new Date(b.pickup_at).getTime()) / 3.6e6);
+  const units = Math.max(1, Math.ceil(hours / plan.h - 0.001));
+  const base = rate * units;
+  const extension = (b.extra_days || 0) * b.daily_rate_lkr;
+  const allowanceKm = units * plan.km + (b.extra_days || 0) * 100;
+  const usedKm = b.odometer_in != null && b.odometer_out != null ? Math.max(0, b.odometer_in - b.odometer_out) : null;
+  const excessKm = usedKm == null ? 0 : Math.max(0, usedKm - allowanceKm);
+  const excessCharge = excessKm * EXCESS_KM_RATE;
+  const subtotal = base + extension + excessCharge + b.late_fee_lkr + b.fuel_charge_lkr + b.damage_charge_lkr;
+  const total = Math.max(0, subtotal - b.discount_lkr);
+  const balance = total - b.paid_lkr;
+  const lines = [
+    { label: `${b.rental_plan[0].toUpperCase() + b.rental_plan.slice(1)} rental × ${units}`, qty: units, rate, amount: base },
+    ...(b.extra_days ? [{ label: `Extension × ${b.extra_days} day(s)`, qty: b.extra_days, rate: b.daily_rate_lkr, amount: extension }] : []),
+    ...(excessKm ? [{ label: `Excess mileage ${excessKm} km`, qty: excessKm, rate: EXCESS_KM_RATE, amount: excessCharge }] : []),
+    ...(b.late_fee_lkr ? [{ label: "Late return charges", qty: 1, rate: b.late_fee_lkr, amount: b.late_fee_lkr }] : []),
+    ...(b.fuel_charge_lkr ? [{ label: "Fuel shortage", qty: 1, rate: b.fuel_charge_lkr, amount: b.fuel_charge_lkr }] : []),
+    ...(b.damage_charge_lkr ? [{ label: "Approved damage charges", qty: 1, rate: b.damage_charge_lkr, amount: b.damage_charge_lkr }] : []),
+  ];
+  return { units, rate, allowanceKm, usedKm, excessKm, lines, subtotal, total, balance, deposit: b.deposit_lkr };
+}
+
+export function whatsappSummary(b: BookingRow, siteUrl = "") {
+  const i = computeInvoice(b);
+  const f = (n: number) => `Rs. ${n.toLocaleString("en-LK")}`;
+  return [
+    `*Sri Lanka Bike Rentals — Invoice ${b.booking_number}*`, ``,
+    `👤 ${b.customer_name ?? ""}`, `🏍️ ${b.model_name ?? ""} (${b.rental_plan})`,
+    `📅 ${new Date(b.pickup_at).toLocaleString("en-LK", { timeZone: "Asia/Colombo" })} → ${new Date(b.return_at).toLocaleString("en-LK", { timeZone: "Asia/Colombo" })}`,
+    ...(i.usedKm != null ? [`🛣️ ${i.usedKm} km used / ${i.allowanceKm} km allowed`] : []), ``,
+    ...i.lines.map((l) => `• ${l.label}: ${f(l.amount)}`),
+    ...(b.discount_lkr ? [`• Discount: -${f(b.discount_lkr)}`] : []), ``,
+    `*Total: ${f(i.total)}*`, `Paid: ${f(b.paid_lkr)}`, `*Balance: ${f(i.balance)}*`, `Refundable deposit: ${f(i.deposit)}`, ``,
+    `Bank of Ceylon — Maharagama | EVOLUTION HOLDINGS PVT LTD | 89443722`, siteUrl,
+  ].join("\n");
+}

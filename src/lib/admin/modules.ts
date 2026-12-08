@@ -1,0 +1,32 @@
+// One config drives the API whitelist and the ERP module UI.
+export type Col = { key: string; label: string; type?: "text" | "number" | "date" | "select" | "bool"; options?: string[] };
+export type TableCfg = { table: string; title: string; cols: Col[]; order: string; adminOnly?: boolean; readOnly?: boolean };
+const money = (key: string, label: string): Col => ({ key, label, type: "number" });
+export const TABLES: Record<string, TableCfg> = {
+  bike_models: { table: "bike_models", title: "Bike models, prices & stock", order: "daily_rate_lkr", adminOnly: true, cols: [
+    { key: "name", label: "Model" }, money("daily_rate_lkr", "Daily"), money("weekly_rate_lkr", "Weekly"), money("monthly_rate_lkr", "Monthly"),
+    money("deposit_lkr", "Deposit"), { key: "available_quantity", label: "Available", type: "number" }, { key: "is_active", label: "Active", type: "bool" }] },
+  customers: { table: "customers", title: "Customers", order: "created_at DESC", cols: [
+    { key: "full_name", label: "Name" }, { key: "nic", label: "NIC" }, { key: "phone", label: "Phone" }, { key: "whatsapp", label: "WhatsApp" }, { key: "email", label: "Email" }, { key: "address", label: "Address" }] },
+  payments: { table: "payments", title: "Payments & receipts", order: "created_at DESC", cols: [
+    { key: "booking_id", label: "Booking ref" }, money("amount_lkr", "Amount"), { key: "method", label: "Method", type: "select", options: ["cash", "bank transfer", "card"] },
+    { key: "kind", label: "Type", type: "select", options: ["advance", "balance", "deposit", "refund"] }, { key: "reference", label: "Reference" },
+    { key: "status", label: "Status", type: "select", options: ["pending_verification", "confirmed", "rejected"] }] },
+  expenses: { table: "expenses", title: "Expenses", order: "created_at DESC", cols: [
+    { key: "expense_date", label: "Date", type: "date" }, { key: "category", label: "Category", type: "select", options: ["fuel", "repairs", "parts", "salary", "rent", "utilities", "other"] },
+    { key: "description", label: "Description" }, money("amount_lkr", "Amount"), { key: "status", label: "Status", type: "select", options: ["pending", "approved", "rejected"] }] },
+  job_cards: { table: "job_cards", title: "Workshop job cards & service", order: "created_at DESC", cols: [
+    { key: "job_date", label: "Date", type: "date" }, { key: "bike", label: "Bike / unit" }, { key: "odometer", label: "Odometer", type: "number" }, { key: "work", label: "Work done" },
+    money("parts_cost_lkr", "Parts"), money("labour_lkr", "Labour"), { key: "garage", label: "Garage" }, { key: "next_service_km", label: "Next service km", type: "number" },
+    { key: "next_service_date", label: "Next service date", type: "date" }, { key: "status", label: "Status", type: "select", options: ["open", "in_progress", "done"] }] },
+  spare_parts: { table: "spare_parts", title: "Spare parts stock", order: "name", cols: [
+    { key: "sku", label: "SKU" }, { key: "name", label: "Part" }, { key: "qty", label: "Qty", type: "number" }, money("unit_cost_lkr", "Unit cost"), { key: "reorder_level", label: "Reorder at", type: "number" }] },
+  staff: { table: "staff", title: "Staff members", order: "created_at DESC", adminOnly: true, cols: [
+    { key: "full_name", label: "Name" }, { key: "role", label: "Role", type: "select", options: ["admin", "employee", "cashier", "mechanic"] }, { key: "phone", label: "Phone" }, { key: "email", label: "Email" }, { key: "is_active", label: "Active", type: "bool" }] },
+  sms_logs: { table: "sms_logs", title: "SMS log (simulated until gateway configured)", order: "created_at DESC", cols: [
+    { key: "phone", label: "Phone" }, { key: "template", label: "Template", type: "select", options: ["booking_confirmation", "payment_confirmation", "expiry_reminder", "late_charge", "final_invoice", "manual"] },
+    { key: "message", label: "Message" }, { key: "status", label: "Status" }] },
+  settings: { table: "settings", title: "Website & business settings", order: "setting_key", adminOnly: true, cols: [{ key: "setting_key", label: "Setting" }, { key: "value", label: "Value" }] },
+  audit_logs: { table: "audit_logs", title: "Audit logs", order: "id DESC", adminOnly: true, readOnly: true, cols: [
+    { key: "created_at", label: "Time" }, { key: "actor", label: "By" }, { key: "action", label: "Action" }, { key: "entity", label: "Entity" }, { key: "detail", label: "Detail" }] },
+};

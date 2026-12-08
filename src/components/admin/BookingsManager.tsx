@@ -1,0 +1,111 @@
+"use client";
+import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
+import { computeInvoice, whatsappSummary, type BookingRow } from "@/lib/billing/invoice";
+import { formatLKR } from "@/lib/utils";
+
+type Model = { id: string; name: string };
+const STATUSES = ["pending", "approved", "active", "returned", "completed", "cancelled"];
+const toLocal = (iso: string) => (iso ? new Date(new Date(iso).getTime() + 5.5 * 3.6e6).toISOString().slice(0, 16) : "");
+const fromLocal = (v: string) => (v ? new Date(v + ":00+05:30").toISOString() : "");
+
+export function BookingsManager({ status }: { status?: string } = {}) {
+  const [rows, setRows] = useState<BookingRow[]>([]);
+  const [models, setModels] = useState<Model[]>([]);
+  const [edit, setEdit] = useState<Partial<BookingRow> | null>(null);
+  const [q, setQ] = useState(""); const [msg, setMsg] = useState("");
+  const load = useCallback(async () => {
+    const r = await fetch("/api/admin/bookings"); const d = await r.json();
+    if (!r.ok) return setMsg(d.error); setRows(d.bookings); setModels(d.models);
+  }, []);
+  useEffect(() => { load(); }, [load]);
+
+  async function save() {
+    if (!edit) return;
+    const body = edit;
+    const r = await fetch("/api/admin/bookings", { method: edit.id ? "PATCH" : "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    const d = await r.json(); if (!r.ok) return setMsg(d.error);
+    setMsg("Saved ✓"); setEdit(null); load();
+  }
+  const extend = (days: number) => edit && setEdit({ ...edit, extra_days: (Number(edit.extra_days) || 0) + days,
+    return_at: new Date(new Date(edit.return_at || Date.now()).getTime() + days * 864e5).toISOString() });
+
+  const list = rows.filter((b) => !status || b.status === status).filter((b) => !q || [b.booking_number, b.customer_name, b.customer_phone, b.customer_nic, b.model_name].join(" ").toLowerCase().includes(q.toLowerCase()));
+  const inp = "w-full rounded-lg border border-slate-200 px-3 py-2 text-sm";
+  const F = (k: keyof BookingRow, label: string, type = "text") => (
+    <label className="text-xs font-bold text-slate-600">{label}
+      <input type={type} className={inp} value={(edit?.[k] as string | number | null) ?? ""} onChange={(e) => setEdit({ ...edit!, [k]: e.target.value })} /></label>);
+  const preview = edit?.model_id && edit.pickup_at && edit.return_at ? (() => {
+    const base = rows.find((r) => r.model_id === edit.model_id); if (!base) return null;
+    return computeInvoice({ ...base, ...edit, extra_days: +(edit.extra_days || 0), odometer_in: edit.odometer_in ? +edit.odometer_in : null, odometer_out: edit.odometer_out ? +edit.odometer_out : null,
+      late_fee_lkr: +(edit.late_fee_lkr || 0), fuel_charge_lkr: +(edit.fuel_charge_lkr || 0), damage_charge_lkr: +(edit.damage_charge_lkr || 0), discount_lkr: +(edit.discount_lkr || 0), paid_lkr: +(edit.paid_lkr || 0) } as BookingRow);
+  })() : null;
+
+  return (
+    <div>
+      <div className="mb-4 flex flex-wrap gap-2">
+        <input placeholder="Search booking, name, phone, NIC…" value={q} onChange={(e) => setQ(e.target.value)} className={inp + " max-w-sm"} />
+        <button onClick={() => setEdit({ rental_plan: "daily", status: "approved", extra_days: 0, pickup_at: new Date().toISOString(), return_at: new Date(Date.now() + 864e5).toISOString() })}
+          className="rounded-lg bg-brand-red px-4 py-2 text-sm font-bold text-white">+ New booking</button>
+        {msg && <span className="self-center text-sm font-semibold text-brand-deep">{msg}</span>}
+      </div>
+      <div className="overflow-x-auto rounded-2xl border bg-white">
+        <table className="w-full text-left text-sm">
+          <thead className="bg-slate-100 text-xs uppercase text-slate-500"><tr>{["Booking", "Customer", "Bike", "Period", "Total", "Balance", "Status", ""].map((h) => <th key={h} className="px-3 py-2">{h}</th>)}</tr></thead>
+          <tbody>{list.map((b) => { const i = computeInvoice(b); return (
+            <tr key={b.id} className="border-t">
+              <td className="px-3 py-2 font-bold">{b.booking_number}</td>
+              <td className="px-3 py-2">{b.customer_name}<div className="text-xs text-slate-500">{b.customer_phone}</div></td>
+              <td className="px-3 py-2">{b.model_name}<div className="text-xs text-slate-500">{b.rental_plan}{b.extra_days ? ` +${b.extra_days}d` : ""}</div></td>
+              <td className="px-3 py-2 text-xs">{toLocal(b.pickup_at).replace("T", " ")}<br />{toLocal(b.return_at).replace("T", " ")}</td>
+              <td className="px-3 py-2">{formatLKR(i.total)}</td>
+              <td className={`px-3 py-2 font-bold ${i.balance > 0 ? "text-brand-red" : "text-emerald-600"}`}>{formatLKR(i.balance)}</td>
+              <td className="px-3 py-2"><span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-bold">{b.status}</span></td>
+              <td className="whitespace-nowrap px-3 py-2">
+                <button onClick={() => setEdit(b)} className="mr-2 text-xs font-bold text-brand-red">Edit</button>
+                <Link href={`/admin/invoice/${b.id}`} className="mr-2 text-xs font-bold text-slate-700">Invoice</Link>
+                <a target="_blank" rel="noopener noreferrer" className="text-xs font-bold text-emerald-600"
+                  href={`https://wa.me/${(b.customer_phone || "").replace(/\D/g, "").replace(/^0/, "94")}?text=${encodeURIComponent(whatsappSummary(b))}`}>WhatsApp</a>
+              </td>
+            </tr>); })}
+            {!list.length && <tr><td colSpan={8} className="px-3 py-8 text-center text-slate-400">No bookings yet</td></tr>}
+          </tbody>
+        </table>
+      </div>
+
+      {edit && (
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-2 sm:items-center" onClick={() => setEdit(null)}>
+          <div className="max-h-[92vh] w-full max-w-3xl overflow-y-auto rounded-2xl bg-white p-5" onClick={(e) => e.stopPropagation()}>
+            <h2 className="mb-3 text-lg font-extrabold">{edit.id ? `Edit ${edit.booking_number}` : "New booking"}</h2>
+            <div className="grid gap-3 sm:grid-cols-3">
+              {F("customer_name", "Customer name")}{F("customer_phone", "Phone")}{F("customer_nic", "NIC")}
+              <label className="text-xs font-bold text-slate-600">Bike<select className={inp} value={edit.model_id || ""} onChange={(e) => setEdit({ ...edit, model_id: e.target.value })}>
+                <option value="">Select…</option>{models.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}</select></label>
+              <label className="text-xs font-bold text-slate-600">Plan<select className={inp} value={edit.rental_plan} onChange={(e) => setEdit({ ...edit, rental_plan: e.target.value })}>
+                {["daily", "weekly", "monthly"].map((p) => <option key={p}>{p}</option>)}</select></label>
+              <label className="text-xs font-bold text-slate-600">Status<select className={inp} value={edit.status} onChange={(e) => setEdit({ ...edit, status: e.target.value })}>
+                {STATUSES.map((s) => <option key={s}>{s}</option>)}</select></label>
+              <label className="text-xs font-bold text-slate-600">Pickup<input type="datetime-local" className={inp} value={toLocal(edit.pickup_at || "")} onChange={(e) => setEdit({ ...edit, pickup_at: fromLocal(e.target.value) })} /></label>
+              <label className="text-xs font-bold text-slate-600">Return<input type="datetime-local" className={inp} value={toLocal(edit.return_at || "")} onChange={(e) => setEdit({ ...edit, return_at: fromLocal(e.target.value) })} /></label>
+              <div className="flex items-end gap-1 text-xs font-bold">Extra days: {edit.extra_days || 0}
+                <button type="button" onClick={() => extend(1)} className="ml-1 rounded bg-emerald-600 px-2 py-1 text-white">+1 day</button>
+                <button type="button" onClick={() => (edit.extra_days || 0) > 0 && extend(-1)} className="rounded bg-slate-200 px-2 py-1">−1</button></div>
+              {F("odometer_out", "Odometer out (km)", "number")}{F("odometer_in", "Odometer in (km)", "number")}{F("late_fee_lkr", "Late fee (Rs)", "number")}
+              {F("fuel_charge_lkr", "Fuel charge (Rs)", "number")}{F("damage_charge_lkr", "Damage (Rs)", "number")}{F("discount_lkr", "Discount (Rs)", "number")}
+              {F("paid_lkr", "Total paid (Rs)", "number")}{F("deposit_lkr", "Deposit (Rs)", "number")}
+              <label className="text-xs font-bold text-slate-600">Payment method<select className={inp} value={edit.payment_method || ""} onChange={(e) => setEdit({ ...edit, payment_method: e.target.value })}>
+                {["", "cash", "bank transfer", "card"].map((p) => <option key={p}>{p}</option>)}</select></label>
+            </div>
+            <label className="mt-3 block text-xs font-bold text-slate-600">Notes<textarea className={inp} value={edit.notes || ""} onChange={(e) => setEdit({ ...edit, notes: e.target.value })} /></label>
+            {preview && <div className="mt-3 grid grid-cols-2 gap-2 rounded-xl bg-slate-50 p-3 text-sm sm:grid-cols-4">
+              <div>Allowance<br /><b>{preview.allowanceKm} km</b></div><div>Used<br /><b>{preview.usedKm ?? "—"} km</b></div>
+              <div>Total<br /><b>{formatLKR(preview.total)}</b></div><div>Balance<br /><b className="text-brand-red">{formatLKR(preview.balance)}</b></div></div>}
+            <div className="mt-4 flex justify-end gap-2">
+              <button onClick={() => setEdit(null)} className="rounded-lg border px-4 py-2 text-sm font-bold">Cancel</button>
+              <button onClick={save} className="rounded-lg bg-brand-red px-5 py-2 text-sm font-bold text-white">Save</button>
+            </div>
+          </div>
+        </div>)}
+    </div>
+  );
+}
