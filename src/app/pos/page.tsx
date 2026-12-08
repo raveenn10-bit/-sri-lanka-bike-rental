@@ -1,2 +1,2 @@
-import { PosTerminal } from "@/components/pos/PosTerminal";
-export default function PosPage() { return <PosTerminal />; }
+import { PosD1 } from "@/components/pos/PosD1";
+export default function PosPage() { return <PosD1 />; }

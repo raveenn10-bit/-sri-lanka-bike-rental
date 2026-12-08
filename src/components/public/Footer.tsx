@@ -1,8 +1,10 @@
 import Link from "next/link";
 import { MapPin, Phone, Mail, Clock, Facebook, Instagram } from "lucide-react";
-import { BUSINESS_INFO } from "@/lib/constants/business";
+import { BUSINESS_INFO as DEFAULT_INFO } from "@/lib/constants/business";
+import type { SiteInfo } from "@/lib/site";
 
-export function Footer() {
+export function Footer({ info }: { info?: SiteInfo }) {
+  const BUSINESS_INFO = info ?? (DEFAULT_INFO as unknown as SiteInfo);
   return (
     <footer className="bg-brand-charcoal text-slate-300">
       <div className="h-1 w-full bg-gradient-to-r from-brand-red via-amber-500 to-brand-deep" />

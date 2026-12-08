@@ -1,2 +1,2 @@
-import { ErpDashboard } from "@/components/admin/ErpDashboard";
-export default function AdminPage() { return <ErpDashboard staffRole="owner" portal="admin" />; }
+import { AdminApp } from "@/components/admin/AdminApp";
+export default function AdminPage() { return <AdminApp portal="admin" />; }

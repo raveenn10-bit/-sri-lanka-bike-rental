@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { staffRole } from "@/lib/auth/requireAdmin";
+import { can } from "@/lib/auth/requireAdmin";
 import { cfEnv, uid } from "@/lib/cf";
 
 const SELECT = `SELECT b.*, m.name AS model_name, m.daily_rate_lkr, m.weekly_rate_lkr, m.monthly_rate_lkr, COALESCE(b.deposit_lkr, m.deposit_lkr) AS deposit_lkr
@@ -9,7 +9,7 @@ const EDITABLE = ["customer_name","customer_phone","customer_email","customer_ni
 const INT = new Set(["extra_days","odometer_out","odometer_in","late_fee_lkr","fuel_charge_lkr","damage_charge_lkr","discount_lkr","paid_lkr","deposit_lkr"]);
 
 async function guard() {
-  if (!(await staffRole())) return { err: NextResponse.json({ error: "Forbidden" }, { status: 403 }) };
+  if (!(await can("rentals")) && !(await can("pos"))) return { err: NextResponse.json({ error: "Forbidden" }, { status: 403 }) };
   const { DB } = await cfEnv();
   if (!DB) return { err: NextResponse.json({ error: "Database not bound" }, { status: 503 }) };
   return { DB };

@@ -1,16 +1,16 @@
 import { NextResponse } from "next/server";
-import { staffRole } from "@/lib/auth/requireAdmin";
+import { can } from "@/lib/auth/requireAdmin";
 import { cfEnv, uid } from "@/lib/cf";
 const F = ["full_name", "nic", "phone", "whatsapp", "email", "address"] as const;
 
 export async function GET() {
-  if (!(await staffRole())) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  if (!(await can("customers")) && !(await can("pos"))) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   const { DB } = await cfEnv(); if (!DB) return NextResponse.json({ error: "Database not bound" }, { status: 503 });
   const { results } = await DB.prepare(`SELECT c.*, (SELECT COUNT(*) FROM bookings b WHERE b.customer_nic=c.nic OR b.customer_phone=c.phone) AS bookings FROM customers c ORDER BY c.created_at DESC`).all();
   return NextResponse.json({ members: results });
 }
 export async function POST(req: Request) {
-  if (!(await staffRole())) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  if (!(await can("customers")) && !(await can("pos"))) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   const { DB } = await cfEnv(); if (!DB) return NextResponse.json({ error: "Database not bound" }, { status: 503 });
   const b = (await req.json()) as Record<string, string>;
   if (!b.full_name || !b.phone) return NextResponse.json({ error: "Name and phone are required" }, { status: 400 });

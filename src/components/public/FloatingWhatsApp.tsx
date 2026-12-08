@@ -1,9 +1,10 @@
 "use client";
 
 import { MessageCircle } from "lucide-react";
-import { BUSINESS_INFO } from "@/lib/constants/business";
+import { useSite } from "@/components/public/SiteContext";
 
 export function FloatingWhatsApp() {
+  const BUSINESS_INFO = useSite();
   return (
     <a
       href={BUSINESS_INFO.whatsappUrl}

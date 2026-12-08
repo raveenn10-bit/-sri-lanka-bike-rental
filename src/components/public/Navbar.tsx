@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { Menu, X, Phone, MessageCircle, User } from "lucide-react";
-import { BUSINESS_INFO } from "@/lib/constants/business";
+import { useSite } from "@/components/public/SiteContext";
 import { cn } from "@/lib/utils";
 
 const NAV_LINKS = [
@@ -18,6 +18,7 @@ const NAV_LINKS = [
 ];
 
 export function Navbar() {
+  const BUSINESS_INFO = useSite();
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
 

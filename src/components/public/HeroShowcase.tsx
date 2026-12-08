@@ -4,11 +4,12 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { MessageCircle, Sparkles, ShieldCheck, ChevronLeft, ChevronRight } from "lucide-react";
-import { BUSINESS_INFO } from "@/lib/constants/business";
+import { useSite } from "@/components/public/SiteContext";
 import { formatLKR } from "@/lib/utils";
 import type { PublicBikeModel } from "@/types/database";
 
 export function HeroShowcase({ bikes }: { bikes: PublicBikeModel[] }) {
+  const BUSINESS_INFO = useSite();
   const list = bikes.filter((b) => b.is_active);
   const [i, setI] = useState(0);
   const reduce = useReducedMotion();
@@ -50,9 +51,9 @@ export function HeroShowcase({ bikes }: { bikes: PublicBikeModel[] }) {
         </motion.span>
         <motion.h1 initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }}
           className="mt-4 text-4xl font-extrabold tracking-tight sm:text-6xl">
-          Your Ride. <span className="bg-gradient-to-r from-red-400 to-brand-red bg-clip-text text-transparent">Your Freedom.</span>
+          {BUSINESS_INFO.heroHeadline.split(". ")[0]}{BUSINESS_INFO.heroHeadline.includes(". ") ? ". " : ""}<span className="bg-gradient-to-r from-red-400 to-brand-red bg-clip-text text-transparent">{BUSINESS_INFO.heroHeadline.split(". ").slice(1).join(". ")}</span>
         </motion.h1>
-        <p className="mx-auto mt-3 max-w-xl text-base text-slate-300 sm:text-lg">Explore Sri Lanka your way — flexible daily, weekly & monthly bike rentals with a free helmet.</p>
+        <p className="mx-auto mt-3 max-w-xl text-base text-slate-300 sm:text-lg">{BUSINESS_INFO.subTagline}</p>
 
         {/* center pop-up bike */}
         <div className="relative mx-auto mt-4 h-[300px] max-w-3xl sm:h-[420px]">

@@ -1,12 +1,13 @@
 import { NextResponse } from "next/server";
-import { staffRole } from "@/lib/auth/requireAdmin";
+import { getAccess } from "@/lib/auth/requireAdmin";
 import { TABLES } from "@/lib/admin/modules";
 import { cfEnv, uid } from "@/lib/cf";
 
 async function ctx(params: Promise<{ table: string }>, write: boolean) {
   const cfg = TABLES[(await params).table];
-  const role = await staffRole();
+  const acc = await getAccess(); const role = acc?.role;
   if (!cfg) return { err: NextResponse.json({ error: "Unknown module" }, { status: 404 }) };
+  if (acc && role !== "admin" && !acc.perms.includes(cfg.section)) return { err: NextResponse.json({ error: "No access to this section" }, { status: 403 }) };
   if (!role || (cfg.adminOnly && write && role !== "admin")) return { err: NextResponse.json({ error: "Forbidden — admin only" }, { status: 403 }) };
   if (write && cfg.readOnly) return { err: NextResponse.json({ error: "Read only" }, { status: 403 }) };
   const { DB } = await cfEnv();
