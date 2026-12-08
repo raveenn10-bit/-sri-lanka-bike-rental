@@ -1,9 +1,17 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "sri-lanka-bike-rental",
+  "name": "sri-lanka-bike-rentals",
+  "account_id": "a6078f7dabff6c337c1d5cf945a8bfc1",
   "main": ".open-next/worker.js",
   "compatibility_date": "2025-03-01",
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
   "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
+  "d1_databases": [{ "binding": "DB", "database_name": "sri-lanka-bike-rentals", "database_id": "75533e1e-927f-4889-a39a-345b94cae2ac", "migrations_dir": "migrations" }],
+  "r2_buckets": [
+    { "binding": "PUBLIC_MEDIA", "bucket_name": "bike-rentals-public" },
+    { "binding": "PRIVATE_STORAGE", "bucket_name": "bike-rentals-private" }
+  ],
+  "vars": { "APP_MODE": "production", "APP_TIMEZONE": "Asia/Colombo", "APP_CURRENCY": "LKR" },
+  "triggers": { "crons": ["*/15 * * * *"] },
   "observability": { "enabled": true }
 }
