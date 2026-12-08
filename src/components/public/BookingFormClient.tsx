@@ -1,0 +1,386 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { CheckCircle2, MessageCircle, ShieldCheck, AlertCircle } from "lucide-react";
+import type { PublicBikeModel, RentalPlan } from "@/types/database";
+import { bookingRequestSchema, type BookingRequestInput } from "@/lib/validations/booking";
+import { buildWhatsAppBookingUrl, calculateRentalQuote } from "@/lib/pricing";
+import { formatLKR } from "@/lib/utils";
+
+function defaultDates() {
+  const now = new Date();
+  const pickup = new Date(now.getTime() + 2 * 60 * 60 * 1000);
+  const ret = new Date(pickup.getTime() + 24 * 60 * 60 * 1000);
+  return {
+    pickup: pickup.toISOString().slice(0, 16),
+    ret: ret.toISOString().slice(0, 16),
+  };
+}
+
+export function BookingFormClient({
+  bikes,
+  initialSlug,
+  initialPlan = "daily",
+}: {
+  bikes: PublicBikeModel[];
+  initialSlug?: string;
+  initialPlan?: RentalPlan;
+}) {
+  const defaults = useMemo(() => defaultDates(), []);
+  const initialBike =
+    bikes.find((b) => b.slug === initialSlug && b.available_quantity > 0) ||
+    bikes.find((b) => b.available_quantity > 0) ||
+    bikes[0];
+
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [confirmedBooking, setConfirmedBooking] = useState<{
+    booking_number: string;
+    bike_name: string;
+    status: string;
+    estimated_rental_lkr: number;
+    security_deposit_lkr: number;
+    total_estimated_lkr: number;
+  } | null>(null);
+
+  const {
+    register,
+    handleSubmit,
+    watch,
+    formState: { errors, isSubmitting },
+  } = useForm<BookingRequestInput>({
+    resolver: zodResolver(bookingRequestSchema),
+    defaultValues: {
+      model_id: initialBike?.id || "",
+      rental_plan: initialPlan,
+      pickup_at: defaults.pickup,
+      return_at: defaults.ret,
+      customer_name: "",
+      customer_phone: "",
+      customer_email: "",
+      additional_requirements: "",
+    },
+  });
+
+  const watchedModelId = watch("model_id");
+  const watchedPlan = watch("rental_plan");
+  const watchedPickup = watch("pickup_at");
+  const watchedReturn = watch("return_at");
+  const watchedName = watch("customer_name");
+  const watchedPhone = watch("customer_phone");
+  const watchedNotes = watch("additional_requirements");
+
+  const selectedBike = bikes.find((b) => b.id === watchedModelId) || initialBike;
+  const quote = selectedBike
+    ? calculateRentalQuote(selectedBike, watchedPlan, watchedPickup, watchedReturn)
+    : null;
+
+  const whatsappHref =
+    selectedBike && quote
+      ? buildWhatsAppBookingUrl({
+          bikeName: selectedBike.name,
+          plan: watchedPlan,
+          pickupAt: watchedPickup,
+          returnAt: watchedReturn,
+          customerName: watchedName,
+          customerPhone: watchedPhone,
+          estimatedRentalLkr: quote.estimatedRentalLkr,
+          depositLkr: quote.securityDepositLkr,
+          bookingNumber: confirmedBooking?.booking_number,
+          notes: watchedNotes,
+        })
+      : "#";
+
+  async function onSubmit(values: BookingRequestInput) {
+    setSubmitError(null);
+    try {
+      const res = await fetch("/api/bookings", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(values),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setSubmitError(data.error || "Unable to submit booking request");
+        return;
+      }
+      setConfirmedBooking({
+        booking_number: data.booking.booking_number,
+        bike_name: data.bike_name || selectedBike?.name || "Bike",
+        status: data.booking.status || "pending",
+        estimated_rental_lkr: data.booking.estimated_rental_lkr,
+        security_deposit_lkr: data.booking.security_deposit_lkr,
+        total_estimated_lkr: data.booking.total_estimated_lkr,
+      });
+    } catch {
+      setSubmitError("Network error while submitting booking request.");
+    }
+  }
+
+  if (confirmedBooking) {
+    return (
+      <div className="mx-auto max-w-2xl rounded-2xl border border-emerald-200 bg-white p-8 shadow-sm">
+        <div className="flex items-center gap-3 text-emerald-700">
+          <CheckCircle2 className="h-8 w-8" />
+          <div>
+            <h2 className="text-2xl font-extrabold text-brand-charcoal">
+              Booking Request Received
+            </h2>
+            <p className="text-sm text-slate-600">
+              Reference: <span className="font-bold text-brand-red">{confirmedBooking.booking_number}</span>
+            </p>
+          </div>
+        </div>
+
+        <div className="mt-6 space-y-2.5 rounded-xl bg-brand-surface p-5 text-sm">
+          <div className="flex justify-between">
+            <span className="text-slate-600">Bike Model</span>
+            <span className="font-bold">{confirmedBooking.bike_name}</span>
+          </div>
+          <div className="flex justify-between">
+            <span className="text-slate-600">Status</span>
+            <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-bold uppercase text-amber-800">
+              {confirmedBooking.status === "pending" ? "Pending Admin Approval" : confirmedBooking.status}
+            </span>
+          </div>
+          <div className="flex justify-between">
+            <span className="text-slate-600">Estimated Rental</span>
+            <span className="font-bold">{formatLKR(confirmedBooking.estimated_rental_lkr)}</span>
+          </div>
+          <div className="flex justify-between">
+            <span className="text-slate-600">Refundable Deposit</span>
+            <span className="font-bold">{formatLKR(confirmedBooking.security_deposit_lkr)}</span>
+          </div>
+          <div className="flex justify-between border-t border-slate-200 pt-2.5 text-base font-extrabold">
+            <span>Total Estimated</span>
+            <span className="text-brand-red">{formatLKR(confirmedBooking.total_estimated_lkr)}</span>
+          </div>
+        </div>
+
+        <div className="mt-6 flex flex-wrap gap-3">
+          <a
+            href={whatsappHref}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 py-3 text-sm font-bold text-white transition hover:bg-emerald-700"
+          >
+            <MessageCircle className="h-4 w-4" />
+            Send Details via WhatsApp
+          </a>
+          <button
+            type="button"
+            onClick={() => setConfirmedBooking(null)}
+            className="rounded-xl border border-slate-300 px-5 py-3 text-sm font-bold text-brand-charcoal hover:bg-slate-50"
+          >
+            New Booking
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="grid gap-8 lg:grid-cols-3">
+      <form
+        onSubmit={handleSubmit(onSubmit)}
+        className="space-y-5 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm lg:col-span-2"
+      >
+        {submitError && (
+          <div className="flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 p-3.5 text-sm font-medium text-brand-deep">
+            <AlertCircle className="h-4 w-4 shrink-0" />
+            {submitError}
+          </div>
+        )}
+
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div>
+            <label className="mb-1.5 block text-xs font-bold uppercase tracking-wide text-slate-600">
+              Select Bike Model
+            </label>
+            <select
+              {...register("model_id")}
+              className="w-full rounded-xl border border-slate-200 bg-brand-surface px-3.5 py-2.5 text-sm font-semibold text-brand-charcoal"
+            >
+              {bikes.map((b) => (
+                <option key={b.id} value={b.id} disabled={b.available_quantity <= 0}>
+                  {b.name} ({b.available_quantity > 0 ? `${b.available_quantity} available` : "Currently Unavailable"})
+                </option>
+              ))}
+            </select>
+            {errors.model_id && <p className="mt-1 text-xs text-brand-red">{errors.model_id.message}</p>}
+          </div>
+
+          <div>
+            <label className="mb-1.5 block text-xs font-bold uppercase tracking-wide text-slate-600">
+              Rental Plan
+            </label>
+            <select
+              {...register("rental_plan")}
+              className="w-full rounded-xl border border-slate-200 bg-brand-surface px-3.5 py-2.5 text-sm font-semibold text-brand-charcoal"
+            >
+              <option value="daily">Daily Plan</option>
+              <option value="weekly">Weekly Plan</option>
+              <option value="monthly">Monthly Plan</option>
+            </select>
+          </div>
+        </div>
+
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div>
+            <label className="mb-1.5 block text-xs font-bold uppercase tracking-wide text-slate-600">
+              Pickup Date &amp; Time
+            </label>
+            <input
+              type="datetime-local"
+              {...register("pickup_at")}
+              className="w-full rounded-xl border border-slate-200 bg-brand-surface px-3.5 py-2.5 text-sm"
+            />
+            {errors.pickup_at && <p className="mt-1 text-xs text-brand-red">{errors.pickup_at.message}</p>}
+          </div>
+
+          <div>
+            <label className="mb-1.5 block text-xs font-bold uppercase tracking-wide text-slate-600">
+              Return Date &amp; Time
+            </label>
+            <input
+              type="datetime-local"
+              {...register("return_at")}
+              className="w-full rounded-xl border border-slate-200 bg-brand-surface px-3.5 py-2.5 text-sm"
+            />
+            {errors.return_at && <p className="mt-1 text-xs text-brand-red">{errors.return_at.message}</p>}
+          </div>
+        </div>
+
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div>
+            <label className="mb-1.5 block text-xs font-bold uppercase tracking-wide text-slate-600">
+              Full Name *
+            </label>
+            <input
+              type="text"
+              placeholder="Your full name"
+              {...register("customer_name")}
+              className="w-full rounded-xl border border-slate-200 bg-brand-surface px-3.5 py-2.5 text-sm"
+            />
+            {errors.customer_name && (
+              <p className="mt-1 text-xs text-brand-red">{errors.customer_name.message}</p>
+            )}
+          </div>
+
+          <div>
+            <label className="mb-1.5 block text-xs font-bold uppercase tracking-wide text-slate-600">
+              Phone / WhatsApp Number *
+            </label>
+            <input
+              type="tel"
+              placeholder="+94 77 XXX XXXX"
+              {...register("customer_phone")}
+              className="w-full rounded-xl border border-slate-200 bg-brand-surface px-3.5 py-2.5 text-sm"
+            />
+            {errors.customer_phone && (
+              <p className="mt-1 text-xs text-brand-red">{errors.customer_phone.message}</p>
+            )}
+          </div>
+        </div>
+
+        <div>
+          <label className="mb-1.5 block text-xs font-bold uppercase tracking-wide text-slate-600">
+            Email Address (Optional)
+          </label>
+          <input
+            type="email"
+            placeholder="you@example.com"
+            {...register("customer_email")}
+            className="w-full rounded-xl border border-slate-200 bg-brand-surface px-3.5 py-2.5 text-sm"
+          />
+          {errors.customer_email && (
+            <p className="mt-1 text-xs text-brand-red">{errors.customer_email.message}</p>
+          )}
+        </div>
+
+        <div>
+          <label className="mb-1.5 block text-xs font-bold uppercase tracking-wide text-slate-600">
+            Additional Requirements (Optional)
+          </label>
+          <textarea
+            rows={3}
+            placeholder="Extra helmet request, preferred pickup time, or questions..."
+            {...register("additional_requirements")}
+            className="w-full rounded-xl border border-slate-200 bg-brand-surface px-3.5 py-2.5 text-sm"
+          />
+        </div>
+
+        <div className="flex flex-wrap gap-3 pt-2">
+          <button
+            type="submit"
+            disabled={isSubmitting || !selectedBike || selectedBike.available_quantity <= 0}
+            className="flex-1 rounded-xl bg-brand-red px-6 py-3.5 text-sm font-bold text-white shadow-sm transition hover:bg-brand-deep disabled:cursor-not-allowed disabled:bg-slate-300"
+          >
+            {isSubmitting ? "Submitting Request..." : "Submit Booking Request"}
+          </button>
+
+          <a
+            href={whatsappHref}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-300 px-5 py-3.5 text-sm font-bold text-brand-charcoal transition hover:border-emerald-600 hover:text-emerald-700"
+          >
+            <MessageCircle className="h-4 w-4 text-emerald-600" />
+            Inquire via WhatsApp
+          </a>
+        </div>
+      </form>
+
+      {/* Live Cost Breakdown Sidebar */}
+      <aside className="h-fit space-y-4 rounded-2xl border border-slate-200 bg-brand-surface p-6">
+        <h2 className="text-lg font-extrabold text-brand-charcoal">Booking Summary</h2>
+        {selectedBike && quote ? (
+          <div className="space-y-3 text-sm">
+            <div className="flex justify-between">
+              <span className="text-slate-600">Selected Model</span>
+              <span className="font-bold text-brand-charcoal">{selectedBike.name}</span>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-slate-600">Live Availability</span>
+              <span className="font-bold text-emerald-700">
+                {selectedBike.available_quantity > 0
+                  ? `${selectedBike.available_quantity} Available`
+                  : "Currently Unavailable"}
+              </span>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-slate-600">
+                Duration ({quote.unitsCount} {quote.unitLabel})
+              </span>
+              <span className="font-semibold">{formatLKR(quote.unitRateLkr)} each</span>
+            </div>
+            <div className="flex justify-between border-t border-slate-200 pt-3">
+              <span className="text-slate-600">Estimated Rental</span>
+              <span className="font-bold text-brand-charcoal">
+                {formatLKR(quote.estimatedRentalLkr)}
+              </span>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-slate-600">Refundable Security Deposit</span>
+              <span className="font-bold text-brand-charcoal">
+                {formatLKR(quote.securityDepositLkr)}
+              </span>
+            </div>
+            <div className="flex justify-between border-t border-slate-200 pt-3 text-base font-extrabold">
+              <span>Total Estimated</span>
+              <span className="text-brand-red">{formatLKR(quote.totalEstimatedLkr)}</span>
+            </div>
+            <div className="flex items-center gap-2 rounded-xl bg-red-50 p-3 text-xs font-bold text-brand-deep">
+              <ShieldCheck className="h-4 w-4 shrink-0 text-brand-red" />
+              One Free Helmet Included Automatically
+            </div>
+            <p className="text-xs leading-relaxed text-slate-500">
+              Online booking requests are reviewed by our staff to confirm unit allocation.
+            </p>
+          </div>
+        ) : null}
+      </aside>
+    </div>
+  );
+}
