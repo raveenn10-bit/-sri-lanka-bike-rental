@@ -4,12 +4,14 @@ import Link from "next/link";
 import { MessageSquare, BookOpen, LayoutDashboard, CalendarClock, Users, Wallet, Wrench, Globe, ShieldCheck, ShoppingCart, LogOut, Menu, X, ExternalLink } from "lucide-react";
 import { BookingsManager } from "./BookingsManager";
 import { MembersManager } from "./MembersManager";
-import { ModuleTable, DemoControls } from "./ModuleTable";
+import { ModuleTable } from "./ModuleTable";
 import { Overview } from "./Overview";
 import { StaffManager } from "./StaffManager";
 import { WebsiteEditor } from "./WebsiteEditor";
 import { SmsCenter } from "./SmsCenter";
 import { Guide } from "./Guide";
+import { DailyReport } from "./DailyReport";
+import { BackupPanel } from "./BackupPanel";
 
 type Access = { role: "admin" | "staff"; user: string; perms: string[] };
 type Key = "overview" | "rentals" | "customers" | "finance" | "fleet" | "sms" | "website" | "access" | "guide";
@@ -24,7 +26,7 @@ const NAV: { key: Key; label: string; icon: React.ComponentType<{ className?: st
   { key: "access", label: "Staff & Access", icon: ShieldCheck, admin: true },
   { key: "guide", label: "Guide", icon: BookOpen },
 ];
-const TABS: Partial<Record<Key, string[]>> = { rentals: ["All", "Pending", "Active", "Returned"], finance: ["Payments", "Expenses"], fleet: ["Bikes & prices", "Number plates", "Job cards", "Spare parts"], access: ["Staff", "Audit log", "Test data"], sms: ["Send", "Templates", "Settings", "Log"] };
+const TABS: Partial<Record<Key, string[]>> = { overview: ["Dashboard", "Daily report"], rentals: ["All", "Pending", "Active", "Returned"], finance: ["Payments", "Expenses", "Parts sales"], fleet: ["Bikes & prices", "Number plates", "Job cards", "Spare parts"], access: ["Staff", "Backup & demo", "Audit log"], sms: ["Send", "Templates", "Settings", "Log"] };
 
 export function AdminApp({ portal }: { portal: "admin" | "erp" }) {
   const [me, setMe] = useState<Access | null>(null);
@@ -59,7 +61,10 @@ export function AdminApp({ portal }: { portal: "admin" | "erp" }) {
         <button key={l} onClick={() => setTab(i)} className={`whitespace-nowrap border-b-2 px-3 py-2.5 text-sm font-bold ${i === tab ? "border-brand-red text-brand-red" : "border-transparent text-slate-500"}`}>{l}</button>)}</div>}
       <main className="space-y-4 p-3 sm:p-6">
         {!me && <p className="text-sm text-slate-500">Loading…</p>}
-        {me && view === "overview" && <Overview />}
+        {me && t === "Dashboard" && <Overview />}
+        {me && t === "Daily report" && <DailyReport />}
+        {me && t === "Parts sales" && <ModuleTable table="part_sales" />}
+        {me && t === "Backup & demo" && <BackupPanel />}
         {me && view === "rentals" && <BookingsManager key={t} status={t === "All" ? undefined : t?.toLowerCase()} />}
         {me && view === "customers" && <MembersManager />}
         {me && t === "Payments" && <ModuleTable table="payments" />}
@@ -73,7 +78,6 @@ export function AdminApp({ portal }: { portal: "admin" | "erp" }) {
         {me && t === "Audit log" && <ModuleTable table="audit_logs" />}
         {me && view === "sms" && <SmsCenter tab={t ?? "Send"} />}
         {me && view === "guide" && <Guide />}
-        {me && t === "Test data" && <DemoControls />}
       </main>
     </div>
   );

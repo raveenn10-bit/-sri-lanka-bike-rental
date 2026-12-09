@@ -26,7 +26,11 @@ export const TABLES: Record<string, TableCfg> = {
     money("parts_cost_lkr", "Parts"), money("labour_lkr", "Labour"), { key: "garage", label: "Garage" }, { key: "next_service_km", label: "Next service km", type: "number" },
     { key: "next_service_date", label: "Next service date", type: "date" }, { key: "status", label: "Status", type: "select", options: ["open", "in_progress", "done"] }] },
   spare_parts: { section: "fleet", table: "spare_parts", title: "Spare parts stock", order: "name", cols: [
-    { key: "sku", label: "SKU" }, { key: "name", label: "Part" }, { key: "qty", label: "Qty", type: "number" }, money("unit_cost_lkr", "Unit cost"), { key: "reorder_level", label: "Reorder at", type: "number" }] },
+    { key: "sku", label: "SKU" }, { key: "name", label: "Part" }, { key: "qty", label: "In stock", type: "number" }, { key: "sold_qty", label: "Sold", type: "number" },
+    money("unit_cost_lkr", "Buy price"), money("sell_price_lkr", "Sell price"), { key: "reorder_level", label: "Reorder at", type: "number" }] },
+  part_sales: { section: "finance", table: "part_sales", title: "Parts sales", order: "created_at DESC", readOnly: true, cols: [
+    { key: "created_at", label: "Time" }, { key: "sale_no", label: "Sale no." }, { key: "customer_name", label: "Customer" }, money("subtotal_lkr", "Subtotal"), money("discount_lkr", "Discount"),
+    money("total_lkr", "Total"), money("cost_lkr", "Cost"), { key: "method", label: "Method" }] },
   staff: { section: "website", table: "staff", title: "Staff members", order: "created_at DESC", adminOnly: true, cols: [
     { key: "full_name", label: "Name" }, { key: "role", label: "Role", type: "select", options: ["admin", "employee", "cashier", "mechanic"] }, { key: "phone", label: "Phone" }, { key: "email", label: "Email" }, { key: "is_active", label: "Active", type: "bool" }] },
   sms_logs: { section: "customers", table: "sms_logs", title: "SMS log (simulated until gateway configured)", order: "created_at DESC", cols: [

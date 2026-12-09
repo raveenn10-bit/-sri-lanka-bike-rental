@@ -8,16 +8,16 @@ export function Overview() {
   const [d, setD] = useState<R | null>(null); const [err, setErr] = useState("");
   useEffect(() => { fetch("/api/admin/reports").then(async (r) => { const j = await r.json(); r.ok ? setD(j) : setErr(j.error); }); }, []);
   if (!d) return <div className="grid gap-3 sm:grid-cols-4">{err ? <p className="text-sm text-brand-red">{err}</p> : Array.from({ length: 8 }).map((_, i) => <div key={i} className="h-24 animate-pulse rounded-2xl bg-white" />)}</div>;
-  const net = d.collected - d.expenses - d.workshop;
+  const net = d.collected + d.partsProfit - d.expenses - d.workshop;
   const kpi: [string, string, React.ComponentType<{ className?: string }>, string][] = [
     ["Bookings", String(d.bookings), CalendarClock, "bg-blue-50 text-blue-600"], ["Active rentals", String(d.active), KeyRound, "bg-emerald-50 text-emerald-600"],
     ["Pending approval", String(d.pending), Hourglass, "bg-amber-50 text-amber-600"], ["Customers", String(d.customers), Users, "bg-violet-50 text-violet-600"],
     ["Collected", formatLKR(d.collected), Banknote, "bg-emerald-50 text-emerald-600"], ["Expenses", formatLKR(d.expenses), Receipt, "bg-red-50 text-brand-red"],
-    ["Workshop costs", formatLKR(d.workshop), Wrench, "bg-orange-50 text-orange-600"], ["Net profit", formatLKR(net), TrendingUp, net >= 0 ? "bg-emerald-50 text-emerald-600" : "bg-red-50 text-brand-red"],
+    ["Workshop costs", formatLKR(d.workshop), Wrench, "bg-orange-50 text-orange-600"], ["Parts sales", formatLKR(d.partsSales), Package, "bg-sky-50 text-sky-600"], ["Parts profit", formatLKR(d.partsProfit), TrendingUp, "bg-emerald-50 text-emerald-600"], [net >= 0 ? "Net profit" : "Net loss", formatLKR(net), TrendingUp, net >= 0 ? "bg-emerald-50 text-emerald-600" : "bg-red-50 text-brand-red"],
   ];
   return (
     <div className="space-y-4">
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">{kpi.map(([l, v, I, c]) =>
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">{kpi.map(([l, v, I, c]) =>
         <div key={l} className="rounded-2xl border bg-white p-4 shadow-sm"><div className={`mb-2 inline-flex rounded-xl p-2 ${c}`}><I className="h-4 w-4" /></div>
           <p className="text-[11px] font-bold uppercase tracking-wide text-slate-500">{l}</p><p className="mt-0.5 truncate text-lg font-extrabold text-brand-charcoal sm:text-xl">{v}</p></div>)}</div>
       <div className="grid gap-4 lg:grid-cols-3">

@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { isAdmin } from "@/lib/auth/requireAdmin";
 import { cfEnv, uid } from "@/lib/cf";
-const DEMO_TABLES = ["payments", "bookings", "customers", "expenses", "job_cards", "spare_parts", "staff", "sms_logs"];
+const DEMO_TABLES = ["part_sales", "payments", "bookings", "customers", "expenses", "job_cards", "spare_parts", "staff", "sms_logs"];
 
 // POST = load fictional demo data (is_demo=1). DELETE = remove ONLY is_demo=1 rows; real data is never touched.
 export async function POST() {
@@ -25,7 +25,7 @@ export async function POST() {
   s.push(DB.prepare(`INSERT INTO job_cards (id,job_date,bike,odometer,work,parts_cost_lkr,labour_lkr,garage,next_service_km,next_service_date,status,is_demo) VALUES (?,?,?,?,?,?,?,?,?,?,?,1)`)
     .bind(uid(), day(-5), "Yamaha FZ V2 (unit 2)", 6350, "Oil change + chain adjust", 3200, 1500, "Maharagama Motors", 9350, day(85), "done"));
   for (const [sku, n, q, c] of [["DEMO-OIL-1L", "Engine oil 1L", 12, 1850], ["DEMO-BRK-PAD", "Brake pads (Dio)", 1, 1400], ["DEMO-SPARK", "Spark plug", 8, 650]] as const)
-    s.push(DB.prepare(`INSERT INTO spare_parts (id,sku,name,qty,unit_cost_lkr,reorder_level,is_demo) VALUES (?,?,?,?,?,2,1)`).bind(uid(), sku, n, q, c));
+    s.push(DB.prepare(`INSERT INTO spare_parts (id,sku,name,qty,unit_cost_lkr,sell_price_lkr,reorder_level,is_demo) VALUES (?,?,?,?,?,?,2,1)`).bind(uid(), sku, n, q, c, Math.round(c * 1.3)));
   s.push(DB.prepare(`INSERT INTO staff (id,full_name,role,phone,is_demo) VALUES (?,?,?,?,1)`).bind(uid(), "Demo Employee", "employee", "0774444444"));
   s.push(DB.prepare(`INSERT INTO sms_logs (id,phone,template,message,status,is_demo) VALUES (?,?,?,?,?,1)`).bind(uid(), "0771111111", "booking_confirmation", "Your booking is confirmed. (demo)", "simulated"));
   try { await DB.batch(s); } catch (e) { return NextResponse.json({ error: "Demo data already loaded? " + (e as Error).message }, { status: 409 }); }
