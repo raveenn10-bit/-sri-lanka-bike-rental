@@ -12,6 +12,7 @@ import { SmsCenter } from "./SmsCenter";
 import { Guide } from "./Guide";
 import { DailyReport } from "./DailyReport";
 import { BackupPanel } from "./BackupPanel";
+import { RequestsPanel } from "./RequestsPanel";
 
 type Access = { role: "admin" | "staff"; user: string; perms: string[] };
 type Key = "overview" | "rentals" | "customers" | "finance" | "fleet" | "sms" | "website" | "access" | "guide";
@@ -26,7 +27,7 @@ const NAV: { key: Key; label: string; icon: React.ComponentType<{ className?: st
   { key: "access", label: "Staff & Access", icon: ShieldCheck, admin: true },
   { key: "guide", label: "Guide", icon: BookOpen },
 ];
-const TABS: Partial<Record<Key, string[]>> = { overview: ["Dashboard", "Daily report"], rentals: ["All", "Pending", "Active", "Returned"], finance: ["Payments", "Expenses", "Parts sales"], fleet: ["Bikes & prices", "Number plates", "Job cards", "Spare parts"], access: ["Staff", "Backup & demo", "Audit log"], sms: ["Send", "Templates", "Settings", "Log"] };
+const TABS: Partial<Record<Key, string[]>> = { customers: ["Customers", "Account requests"], overview: ["Dashboard", "Daily report"], rentals: ["All", "Pending", "Active", "Returned"], finance: ["Payments", "Expenses", "Parts sales"], fleet: ["Bikes & prices", "Number plates", "Job cards", "Spare parts"], access: ["Staff", "Backup & demo", "Audit log"], sms: ["Send", "Templates", "Settings", "Log"] };
 
 export function AdminApp({ portal }: { portal: "admin" | "erp" }) {
   const [me, setMe] = useState<Access | null>(null);
@@ -66,7 +67,8 @@ export function AdminApp({ portal }: { portal: "admin" | "erp" }) {
         {me && t === "Parts sales" && <ModuleTable table="part_sales" />}
         {me && t === "Backup & demo" && <BackupPanel />}
         {me && view === "rentals" && <BookingsManager key={t} status={t === "All" ? undefined : t?.toLowerCase()} />}
-        {me && view === "customers" && <MembersManager />}
+        {me && t === "Customers" && <MembersManager />}
+        {me && t === "Account requests" && <RequestsPanel />}
         {me && t === "Payments" && <ModuleTable table="payments" />}
         {me && t === "Expenses" && <ModuleTable table="expenses" />}
         {me && t === "Bikes & prices" && <ModuleTable table="bike_models" />}

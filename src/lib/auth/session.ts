@@ -1,5 +1,5 @@
 // Signed portal session (HMAC-SHA256, Web Crypto — works in middleware & routes)
-export type Portal = "admin" | "erp";
+export type Portal = "admin" | "erp" | "customer";
 export const COOKIE = (p: Portal) => `slbr_${p}_session`;
 const MAX_AGE = 60 * 60 * 8;
 

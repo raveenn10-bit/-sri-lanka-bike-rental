@@ -3,7 +3,7 @@ import { cfEnv } from "@/lib/cf";
 import { computeInvoice, whatsappSummary, type BookingRow } from "@/lib/billing/invoice";
 import { BUSINESS_INFO } from "@/lib/constants/business";
 import { formatLKR } from "@/lib/utils";
-import { PrintButton } from "@/components/admin/PrintButton";
+import { PrintButton, BackButton } from "@/components/admin/PrintButton";
 
 export const dynamic = "force-dynamic";
 export default async function InvoicePage({ params }: { params: Promise<{ id: string }> }) {
@@ -19,7 +19,7 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
     <div className="min-h-screen bg-slate-200 py-6 print:bg-white print:py-0">
       <style>{`@page{size:A4;margin:0}@media print{html,body{width:210mm}}`}</style>
       <div className="mx-auto mb-4 flex max-w-[210mm] flex-wrap gap-2 px-2 print:hidden">
-        <a href="javascript:history.back()" className="rounded-lg bg-white px-4 py-2 text-sm font-bold">← Back</a>
+        <BackButton />
         <PrintButton />
         <a href={wa} target="_blank" rel="noopener noreferrer" className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-bold text-white">Share summary on WhatsApp</a>
       </div>

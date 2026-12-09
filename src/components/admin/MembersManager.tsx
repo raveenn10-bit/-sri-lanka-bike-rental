@@ -1,39 +1,65 @@
 "use client";
 import { useEffect, useState } from "react";
-type M = { id?: string; full_name: string; nic?: string; phone: string; whatsapp?: string; email?: string; address?: string; bookings?: number };
+import { IdCard, Upload } from "lucide-react";
+type M = { id?: string; full_name: string; nic?: string; phone: string; whatsapp?: string; email?: string; address?: string; bookings?: number; id_front_key?: string; id_back_key?: string; licence_key?: string; is_demo?: number };
+const DOCS = [["id_front_key", "NIC / Passport — front"], ["id_back_key", "NIC — back"], ["licence_key", "Driving licence"]] as const;
+const docUrl = (k: string) => `/api/admin/doc?key=${encodeURIComponent(k)}`;
+
+function DocUpload({ value, label, onChange }: { value?: string; label: string; onChange: (k: string) => void }) {
+  const [busy, setBusy] = useState(false); const [err, setErr] = useState("");
+  async function pick(f?: File) { if (!f) return; setBusy(true); setErr(""); const fd = new FormData(); fd.append("file", f); const r = await fetch("/api/admin/doc", { method: "POST", body: fd }); const d = await r.json(); setBusy(false); r.ok ? onChange(d.key) : setErr(d.error); }
+  return (
+    <div className="rounded-xl border p-2 text-center">
+      <p className="mb-1 text-[11px] font-bold text-slate-500">{label}</p>
+      {value ? (value.endsWith(".pdf") ? <a href={docUrl(value)} target="_blank" rel="noreferrer" className="block py-6 text-xs font-bold text-brand-red">View PDF</a>
+        // eslint-disable-next-line @next/next/no-img-element
+        : <a href={docUrl(value)} target="_blank" rel="noreferrer"><img src={docUrl(value)} alt={label} className="mx-auto h-24 w-full rounded-lg object-cover" /></a>)
+        : <div className="flex h-24 items-center justify-center rounded-lg bg-slate-50 text-slate-300"><IdCard className="h-8 w-8" /></div>}
+      <label className="mt-1 flex cursor-pointer items-center justify-center gap-1 rounded-lg bg-slate-800 py-1.5 text-[11px] font-bold text-white"><Upload className="h-3 w-3" />{busy ? "Uploading…" : value ? "Replace" : "Upload / camera"}
+        <input type="file" accept="image/*,application/pdf" capture="environment" className="hidden" onChange={(e) => pick(e.target.files?.[0])} /></label>
+      {err && <p className="text-[10px] text-brand-red">{err}</p>}
+    </div>
+  );
+}
+
 export function MembersManager() {
   const [rows, setRows] = useState<M[]>([]); const [f, setF] = useState<M | null>(null); const [msg, setMsg] = useState(""); const [q, setQ] = useState("");
   const load = async () => { const r = await fetch("/api/admin/members"); const d = await r.json(); r.ok ? setRows(d.members) : setMsg(d.error); };
   useEffect(() => { load(); }, []);
   async function save() {
     const r = await fetch("/api/admin/members", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(f) });
-    const d = await r.json(); if (!r.ok) return setMsg(d.error); setMsg("Saved ✓"); setF(null); load();
+    const d = await r.json(); if (!r.ok) return setMsg(d.error); setMsg("Saved ✓ — customer can now sign in on the website with name + NIC"); setF(null); load();
   }
-  const inp = "w-full rounded-lg border border-slate-200 px-3 py-2 text-sm";
+  const inp = "w-full rounded-lg border border-slate-200 px-3 py-2.5 text-sm";
   const list = rows.filter((m) => !q || [m.full_name, m.nic, m.phone].join(" ").toLowerCase().includes(q.toLowerCase()));
+  const docs = (m: M) => DOCS.filter(([k]) => m[k]).length;
   return (
     <div>
       <div className="mb-4 flex flex-wrap gap-2">
         <input placeholder="Search name, NIC, phone…" value={q} onChange={(e) => setQ(e.target.value)} className={inp + " max-w-sm"} />
-        <button onClick={() => setF({ full_name: "", phone: "" })} className="rounded-lg bg-brand-red px-4 py-2 text-sm font-bold text-white">+ Add member</button>
-        {msg && <span className="self-center text-sm font-semibold text-brand-deep">{msg}</span>}
+        <button onClick={() => setF({ full_name: "", phone: "" })} className="rounded-lg bg-brand-red px-4 py-2 text-sm font-bold text-white">+ Add customer</button>
+        {msg && <span className="self-center text-sm font-semibold text-emerald-700">{msg}</span>}
       </div>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {list.map((m) => (
           <div key={m.id} className="rounded-2xl border bg-white p-4">
             <p className="font-extrabold">{m.full_name}</p>
             <p className="text-xs text-slate-500">NIC {m.nic || "—"} • {m.phone}</p>
-            <p className="text-xs text-slate-500">{m.email} {m.address}</p>
-            <div className="mt-2 flex items-center justify-between text-xs"><span className="font-bold">{m.bookings ?? 0} bookings</span>
+            <div className="mt-2 flex items-center justify-between text-xs"><span className="font-bold">{m.bookings ?? 0} bookings · <span className={docs(m) ? "text-emerald-600" : "text-amber-600"}>{docs(m)}/3 documents</span></span>
               <button onClick={() => setF(m)} className="font-bold text-brand-red">Edit</button></div>
           </div>))}
-        {!list.length && <p className="text-sm text-slate-400">No members yet</p>}
+        {!list.length && <p className="text-sm text-slate-400">No customers yet</p>}
       </div>
-      {f && <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-3" onClick={() => setF(null)}>
-        <div className="w-full max-w-lg space-y-2 rounded-2xl bg-white p-5" onClick={(e) => e.stopPropagation()}>
-          <h2 className="text-lg font-extrabold">{f.id ? "Edit member" : "Add member"}</h2>
-          {(["full_name", "nic", "phone", "whatsapp", "email", "address"] as const).map((k) =>
-            <input key={k} placeholder={k.replace("_", " ")} className={inp} value={f[k] || ""} onChange={(e) => setF({ ...f, [k]: e.target.value })} />)}
+      {f && <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-2 sm:items-center" onClick={() => setF(null)}>
+        <div className="max-h-[92vh] w-full max-w-lg space-y-2 overflow-y-auto rounded-2xl bg-white p-5" onClick={(e) => e.stopPropagation()}>
+          <h2 className="text-lg font-extrabold">{f.id ? "Edit customer" : "Add customer"}</h2>
+          <div className="grid gap-2 sm:grid-cols-2">
+            {([["full_name", "Full name (as on NIC)"], ["nic", "NIC / Passport no."], ["phone", "Phone"], ["whatsapp", "WhatsApp"], ["email", "Email"], ["address", "Address"]] as const).map(([k, l]) =>
+              <label key={k} className="text-xs font-bold text-slate-600">{l}<input className={inp} value={f[k] || ""} onChange={(e) => setF({ ...f, [k]: e.target.value })} /></label>)}
+          </div>
+          <p className="pt-1 text-xs font-bold uppercase text-slate-500">ID documents (private)</p>
+          <div className="grid grid-cols-3 gap-2">{DOCS.map(([k, l]) => <DocUpload key={k} label={l} value={f[k]} onChange={(v) => setF({ ...f, [k]: v })} />)}</div>
+          <p className="text-[11px] text-slate-500">Website login for this customer: their full name + NIC number.</p>
           <div className="flex justify-end gap-2 pt-2"><button onClick={() => setF(null)} className="rounded-lg border px-4 py-2 text-sm font-bold">Cancel</button>
             <button onClick={save} className="rounded-lg bg-brand-red px-5 py-2 text-sm font-bold text-white">Save</button></div>
         </div></div>}

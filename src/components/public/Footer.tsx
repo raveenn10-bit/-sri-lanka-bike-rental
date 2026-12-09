@@ -8,8 +8,8 @@ export function Footer({ info }: { info?: SiteInfo }) {
   return (
     <footer className="bg-brand-charcoal text-slate-300">
       <div className="h-1 w-full bg-gradient-to-r from-brand-red via-amber-500 to-brand-deep" />
-      <div className="mx-auto grid max-w-7xl gap-10 px-4 py-14 sm:px-6 md:grid-cols-4">
-        <div className="space-y-3">
+      <div className="mx-auto grid max-w-7xl grid-cols-2 gap-x-6 gap-y-8 px-4 py-10 sm:px-6 md:grid-cols-4 md:gap-10 md:py-14">
+        <div className="col-span-2 space-y-3 md:col-span-1">
           <div className="flex items-center gap-2.5">
             <div className="flex h-9 w-9 items-center justify-center rounded-full bg-brand-red font-extrabold text-white">
               SLBR
