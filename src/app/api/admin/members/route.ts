@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { can } from "@/lib/auth/requireAdmin";
 import { cfEnv, uid } from "@/lib/cf";
-const F = ["full_name", "nic", "phone", "whatsapp", "email", "address", "id_front_key", "id_back_key", "licence_key", "licence_back_key"] as const;
+const F = ["full_name", "nic", "phone", "whatsapp", "email", "address", "id_front_key", "id_back_key", "licence_key", "licence_back_key", "bill_key", "guarantor_id_front_key", "guarantor_id_back_key", "guarantor_name", "guarantor_nic", "guarantor_phone"] as const;
 
 export async function GET() {
   if (!(await can("customers")) && !(await can("pos"))) return NextResponse.json({ error: "Forbidden" }, { status: 403 });

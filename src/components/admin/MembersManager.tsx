@@ -1,8 +1,8 @@
 "use client";
 import { useEffect, useState } from "react";
 import { IdCard, Upload, Camera } from "lucide-react";
-type M = { id?: string; full_name: string; nic?: string; phone: string; whatsapp?: string; email?: string; address?: string; bookings?: number; id_front_key?: string; id_back_key?: string; licence_key?: string; licence_back_key?: string; is_demo?: number };
-const DOCS = [["id_front_key", "NIC / Passport — front"], ["id_back_key", "NIC — back"], ["licence_key", "Licence — front"], ["licence_back_key", "Licence — back"]] as const;
+type M = { id?: string; full_name: string; nic?: string; phone: string; whatsapp?: string; email?: string; address?: string; bookings?: number; id_front_key?: string; id_back_key?: string; licence_key?: string; licence_back_key?: string; bill_key?: string; guarantor_id_front_key?: string; guarantor_id_back_key?: string; guarantor_name?: string; guarantor_nic?: string; guarantor_phone?: string; is_demo?: number };
+const DOCS = [["id_front_key", "NIC / Passport — front"], ["id_back_key", "NIC — back"], ["licence_key", "Licence — front"], ["licence_back_key", "Licence — back"], ["bill_key", "Utility bill / Paysheet"], ["guarantor_id_front_key", "Guarantor ID — front"], ["guarantor_id_back_key", "Guarantor ID — back"]] as const;
 const docUrl = (k: string) => `/api/admin/doc?key=${encodeURIComponent(k)}`;
 
 function DocUpload({ value, label, onChange }: { value?: string; label: string; onChange: (k: string) => void }) {
@@ -48,7 +48,7 @@ export function MembersManager() {
           <div key={m.id} className="rounded-2xl border bg-white p-4">
             <p className="font-extrabold">{m.full_name}</p>
             <p className="text-xs text-slate-500">NIC {m.nic || "—"} • {m.phone}</p>
-            <div className="mt-2 flex items-center justify-between text-xs"><span className="font-bold">{m.bookings ?? 0} bookings · <span className={docs(m) ? "text-emerald-600" : "text-amber-600"}>{docs(m)}/4 documents</span></span>
+            <div className="mt-2 flex items-center justify-between text-xs"><span className="font-bold">{m.bookings ?? 0} bookings · <span className={docs(m) ? "text-emerald-600" : "text-amber-600"}>{docs(m)}/7 documents</span></span>
               <span className="flex gap-3">{docs(m) > 0 && <a href={`/pos/docs?customer=${m.id}&auto=1`} target="_blank" rel="noreferrer" className="font-bold text-slate-700">🖨 Print docs</a>}<button onClick={() => setF(m)} className="font-bold text-brand-red">Edit</button></span></div>
           </div>))}
         {!list.length && <p className="text-sm text-slate-400">No customers yet</p>}
@@ -60,7 +60,10 @@ export function MembersManager() {
             {([["full_name", "Full name (as on NIC)"], ["nic", "NIC / Passport no."], ["phone", "Phone"], ["whatsapp", "WhatsApp"], ["email", "Email"], ["address", "Address"]] as const).map(([k, l]) =>
               <label key={k} className="text-xs font-bold text-slate-600">{l}<input className={inp} value={f[k] || ""} onChange={(e) => setF({ ...f, [k]: e.target.value })} /></label>)}
           </div>
-          <p className="pt-1 text-xs font-bold uppercase text-slate-500">ID documents (private)</p>
+          <p className="pt-1 text-xs font-bold uppercase text-slate-500">Guarantor</p>
+          <div className="grid gap-2 sm:grid-cols-3">{([["guarantor_name", "Guarantor name"], ["guarantor_nic", "Guarantor NIC"], ["guarantor_phone", "Guarantor phone"]] as const).map(([k, l]) =>
+            <label key={k} className="text-xs font-bold text-slate-600">{l}<input className={inp} value={f[k] || ""} onChange={(e) => setF({ ...f, [k]: e.target.value })} /></label>)}</div>
+          <p className="pt-1 text-xs font-bold uppercase text-slate-500">Documents (private)</p>
           <div className="grid grid-cols-2 gap-2">{DOCS.map(([k, l]) => <DocUpload key={k} label={l} value={f[k]} onChange={(v) => setF({ ...f, [k]: v })} />)}</div>
           {f.id && <a href={`/pos/docs?customer=${f.id}&auto=1`} target="_blank" rel="noreferrer" className="block rounded-lg border py-2 text-center text-xs font-bold">🖨 Print saved documents</a>}
           <p className="text-[11px] text-slate-500">Website login for this customer: their full name + NIC number.</p>

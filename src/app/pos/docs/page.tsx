@@ -5,8 +5,8 @@ import { AutoPrint } from "@/components/admin/AutoPrint";
 import { PrintButton, BackButton } from "@/components/admin/PrintButton";
 
 export const dynamic = "force-dynamic";
-type C = { id: string; full_name: string; nic: string | null; phone: string; address: string | null; id_front_key: string | null; id_back_key: string | null; licence_key: string | null; licence_back_key: string | null };
-const DOCS = [["id_front_key", "NIC / Passport — Front"], ["id_back_key", "NIC — Back"], ["licence_key", "Driving Licence — Front"], ["licence_back_key", "Driving Licence — Back"]] as const;
+type C = { id: string; full_name: string; nic: string | null; phone: string; address: string | null; id_front_key: string | null; id_back_key: string | null; licence_key: string | null; licence_back_key: string | null; bill_key: string | null; guarantor_id_front_key: string | null; guarantor_id_back_key: string | null; guarantor_name: string | null; guarantor_nic: string | null; guarantor_phone: string | null };
+const DOCS = [["id_front_key", "NIC / Passport — Front"], ["id_back_key", "NIC — Back"], ["licence_key", "Driving Licence — Front"], ["licence_back_key", "Driving Licence — Back"], ["bill_key", "Utility Bill / Paysheet"], ["guarantor_id_front_key", "Guarantor ID — Front"], ["guarantor_id_back_key", "Guarantor ID — Back"]] as const;
 
 // Print-ready A4 sheet of a customer's uploaded ID documents (?customer=ID or ?booking=ID)
 export default async function PrintDocs({ searchParams }: { searchParams: Promise<{ customer?: string; booking?: string; auto?: string }> }) {
@@ -26,7 +26,7 @@ export default async function PrintDocs({ searchParams }: { searchParams: Promis
       <article className="sheet mx-auto w-[210mm] max-w-full bg-white p-[10mm] shadow-xl">
         <header className="mb-4 flex items-start justify-between border-b-2 border-brand-red pb-3 text-[10pt]">
           <div><p className="text-lg font-extrabold">Customer ID Documents</p><p className="text-slate-500">Sri Lanka Bike Rentals — EVOLUTION HOLDINGS (PRIVATE) LIMITED</p></div>
-          <div className="text-right"><p className="font-bold">{c.full_name}</p><p>NIC: {c.nic || "—"} · {c.phone}</p><p className="text-slate-500">Printed {new Date().toLocaleString("en-LK", { timeZone: "Asia/Colombo" })}</p></div>
+          <div className="text-right"><p className="font-bold">{c.full_name}</p><p>NIC: {c.nic || "—"} · {c.phone}</p>{c.guarantor_name && <p>Guarantor: <b>{c.guarantor_name}</b> · {c.guarantor_nic || "—"} · {c.guarantor_phone || "—"}</p>}<p className="text-slate-500">Printed {new Date().toLocaleString("en-LK", { timeZone: "Asia/Colombo" })}</p></div>
         </header>
         {!docs.length ? <p className="py-10 text-center text-slate-500">No documents uploaded for this customer yet.</p> :
           <div className="grid grid-cols-2 gap-4">{docs.map(([k, l]) => (
@@ -34,7 +34,7 @@ export default async function PrintDocs({ searchParams }: { searchParams: Promis
               <figcaption className="mb-1 text-[9pt] font-bold uppercase text-slate-500">{l}</figcaption>
               {String(c[k]).endsWith(".pdf") ? <a href={src(c[k]!)} target="_blank" rel="noreferrer" className="block py-10 text-center text-sm font-bold text-brand-red">PDF — open to print separately</a>
                 // eslint-disable-next-line @next/next/no-img-element
-                : <img src={src(c[k]!)} alt={l} className="max-h-[115mm] w-full object-contain" />}
+                : <img src={src(c[k]!)} alt={l} className="max-h-[78mm] w-full object-contain" />}
             </figure>))}</div>}
         <p className="mt-4 text-[8pt] text-slate-400">Confidential — for rental verification only.</p>
       </article>
