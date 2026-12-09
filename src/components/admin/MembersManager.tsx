@@ -1,8 +1,8 @@
 "use client";
 import { useEffect, useState } from "react";
-import { IdCard, Upload } from "lucide-react";
-type M = { id?: string; full_name: string; nic?: string; phone: string; whatsapp?: string; email?: string; address?: string; bookings?: number; id_front_key?: string; id_back_key?: string; licence_key?: string; is_demo?: number };
-const DOCS = [["id_front_key", "NIC / Passport — front"], ["id_back_key", "NIC — back"], ["licence_key", "Driving licence"]] as const;
+import { IdCard, Upload, Camera } from "lucide-react";
+type M = { id?: string; full_name: string; nic?: string; phone: string; whatsapp?: string; email?: string; address?: string; bookings?: number; id_front_key?: string; id_back_key?: string; licence_key?: string; licence_back_key?: string; is_demo?: number };
+const DOCS = [["id_front_key", "NIC / Passport — front"], ["id_back_key", "NIC — back"], ["licence_key", "Licence — front"], ["licence_back_key", "Licence — back"]] as const;
 const docUrl = (k: string) => `/api/admin/doc?key=${encodeURIComponent(k)}`;
 
 function DocUpload({ value, label, onChange }: { value?: string; label: string; onChange: (k: string) => void }) {
@@ -15,8 +15,11 @@ function DocUpload({ value, label, onChange }: { value?: string; label: string; 
         // eslint-disable-next-line @next/next/no-img-element
         : <a href={docUrl(value)} target="_blank" rel="noreferrer"><img src={docUrl(value)} alt={label} className="mx-auto h-24 w-full rounded-lg object-cover" /></a>)
         : <div className="flex h-24 items-center justify-center rounded-lg bg-slate-50 text-slate-300"><IdCard className="h-8 w-8" /></div>}
-      <label className="mt-1 flex cursor-pointer items-center justify-center gap-1 rounded-lg bg-slate-800 py-1.5 text-[11px] font-bold text-white"><Upload className="h-3 w-3" />{busy ? "Uploading…" : value ? "Replace" : "Upload / camera"}
-        <input type="file" accept="image/*,application/pdf" capture="environment" className="hidden" onChange={(e) => pick(e.target.files?.[0])} /></label>
+      {busy ? <p className="mt-1 py-1.5 text-[11px] font-bold text-slate-500">Uploading…</p> : <div className="mt-1 grid grid-cols-2 gap-1">
+        <label className="flex cursor-pointer items-center justify-center gap-1 rounded-lg bg-slate-800 py-1.5 text-[11px] font-bold text-white"><Camera className="h-3 w-3" />Camera
+          <input type="file" accept="image/*" capture="environment" className="hidden" onChange={(e) => { pick(e.target.files?.[0]); e.target.value = ""; }} /></label>
+        <label className="flex cursor-pointer items-center justify-center gap-1 rounded-lg bg-brand-red py-1.5 text-[11px] font-bold text-white"><Upload className="h-3 w-3" />{value ? "Replace" : "File"}
+          <input type="file" accept="image/*,application/pdf" className="hidden" onChange={(e) => { pick(e.target.files?.[0]); e.target.value = ""; }} /></label></div>}
       {err && <p className="text-[10px] text-brand-red">{err}</p>}
     </div>
   );
@@ -45,7 +48,7 @@ export function MembersManager() {
           <div key={m.id} className="rounded-2xl border bg-white p-4">
             <p className="font-extrabold">{m.full_name}</p>
             <p className="text-xs text-slate-500">NIC {m.nic || "—"} • {m.phone}</p>
-            <div className="mt-2 flex items-center justify-between text-xs"><span className="font-bold">{m.bookings ?? 0} bookings · <span className={docs(m) ? "text-emerald-600" : "text-amber-600"}>{docs(m)}/3 documents</span></span>
+            <div className="mt-2 flex items-center justify-between text-xs"><span className="font-bold">{m.bookings ?? 0} bookings · <span className={docs(m) ? "text-emerald-600" : "text-amber-600"}>{docs(m)}/4 documents</span></span>
               <button onClick={() => setF(m)} className="font-bold text-brand-red">Edit</button></div>
           </div>))}
         {!list.length && <p className="text-sm text-slate-400">No customers yet</p>}
@@ -58,7 +61,7 @@ export function MembersManager() {
               <label key={k} className="text-xs font-bold text-slate-600">{l}<input className={inp} value={f[k] || ""} onChange={(e) => setF({ ...f, [k]: e.target.value })} /></label>)}
           </div>
           <p className="pt-1 text-xs font-bold uppercase text-slate-500">ID documents (private)</p>
-          <div className="grid grid-cols-3 gap-2">{DOCS.map(([k, l]) => <DocUpload key={k} label={l} value={f[k]} onChange={(v) => setF({ ...f, [k]: v })} />)}</div>
+          <div className="grid grid-cols-2 gap-2">{DOCS.map(([k, l]) => <DocUpload key={k} label={l} value={f[k]} onChange={(v) => setF({ ...f, [k]: v })} />)}</div>
           <p className="text-[11px] text-slate-500">Website login for this customer: their full name + NIC number.</p>
           <div className="flex justify-end gap-2 pt-2"><button onClick={() => setF(null)} className="rounded-lg border px-4 py-2 text-sm font-bold">Cancel</button>
             <button onClick={save} className="rounded-lg bg-brand-red px-5 py-2 text-sm font-bold text-white">Save</button></div>

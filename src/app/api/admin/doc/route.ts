@@ -6,10 +6,11 @@ export async function POST(req: Request) {
   if (!(await can("customers")) && !(await can("pos"))) return NextResponse.json({ error: "No access" }, { status: 403 });
   const { PRIVATE_STORAGE } = await cfEnv(); if (!PRIVATE_STORAGE) return NextResponse.json({ error: "Storage not bound" }, { status: 503 });
   const f = (await req.formData()).get("file") as File | null;
-  if (!f || !/^(image\/(png|jpe?g|webp|heic|heif)|application\/pdf)$/.test(f.type)) return NextResponse.json({ error: "Upload a photo (JPG/PNG/WebP) or PDF" }, { status: 400 });
-  if (f.size > 8 * 1024 * 1024) return NextResponse.json({ error: "Max 8 MB" }, { status: 400 });
-  const key = `customer-docs/${uid()}.${f.type === "application/pdf" ? "pdf" : f.type.split("/")[1].replace("jpeg", "jpg")}`;
-  await PRIVATE_STORAGE.put(key, await f.arrayBuffer(), { httpMetadata: { contentType: f.type } });
+  if (!f || !(f.type.startsWith("image/") || f.type === "application/pdf" || /\.(heic|heif|jpe?g|png|webp|pdf)$/i.test(f.name))) return NextResponse.json({ error: "Upload a photo (JPG/PNG/WebP) or PDF" }, { status: 400 });
+  if (f.size > 15 * 1024 * 1024) return NextResponse.json({ error: "Max 15 MB" }, { status: 400 });
+  const ext = (f.name.split(".").pop() || f.type.split("/")[1] || "jpg").toLowerCase().replace("jpeg", "jpg").replace(/[^a-z0-9]/g, "").slice(0, 5);
+  const key = `customer-docs/${uid()}.${ext}`;
+  await PRIVATE_STORAGE.put(key, await f.arrayBuffer(), { httpMetadata: { contentType: f.type || (ext === "pdf" ? "application/pdf" : "image/" + ext) } });
   return NextResponse.json({ key });
 }
 export async function GET(req: Request) {
