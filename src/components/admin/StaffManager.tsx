@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 type S = { id?: string; full_name: string; username: string; role?: string; phone?: string; email?: string; permissions?: string | string[]; is_active?: number | boolean; password?: string };
-const LABEL: Record<string, string> = { rentals: "Rentals", pos: "POS", customers: "Customers", finance: "Finance", fleet: "Fleet & Workshop", reports: "Reports", website: "Website" };
+const LABEL: Record<string, string> = { rentals: "Rentals", pos: "POS", customers: "Customers", finance: "Finance", fleet: "Fleet & Workshop", reports: "Reports", website: "Website", sms: "SMS" };
 export function StaffManager() {
   const [rows, setRows] = useState<S[]>([]); const [sections, setSections] = useState<string[]>([]); const [f, setF] = useState<S | null>(null); const [msg, setMsg] = useState("");
   const load = async () => { const r = await fetch("/api/admin/staff"); const d = await r.json(); if (!r.ok) return setMsg(d.error); setRows(d.staff); setSections(d.sections); };

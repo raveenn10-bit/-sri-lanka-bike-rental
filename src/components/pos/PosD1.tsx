@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ArrowLeft, Search, CheckCircle2 } from "lucide-react";
 import { computeInvoice, type BookingRow } from "@/lib/billing/invoice";
 import { formatLKR, cutoutSrc } from "@/lib/utils";
+import { PosManage } from "./PosManage";
 import type { PublicBikeModel } from "@/types/database";
 
 const local = (d: Date) => new Date(d.getTime() + 5.5 * 3.6e6).toISOString().slice(0, 16);
@@ -19,6 +20,7 @@ export function PosD1() {
   const [advance, setAdvance] = useState(""); const [method, setMethod] = useState("cash"); const [odo, setOdo] = useState("");
   const [msg, setMsg] = useState(""); const [done, setDone] = useState<{ id: string; booking_number: string; total: number; balance: number } | null>(null); const [busy, setBusy] = useState(false);
   const [key, setKey] = useState(() => crypto.randomUUID());
+  const [mode, setMode] = useState<"new" | "return" | "extend">("new"); const [plate, setPlate] = useState("");
   useEffect(() => { fetch("/api/pos").then(async (r) => { const d = await r.json(); r.ok ? setBikes(d.bikes) : setMsg(d.error); }); }, []);
   const end = useMemo(() => local(new Date(new Date(iso(start)).getTime() + PLAN_H[plan] * units * 3.6e6)), [start, plan, units]);
   const quote = bike ? computeInvoice({ rental_plan: plan, pickup_at: iso(start), return_at: iso(end), daily_rate_lkr: bike.daily_rate_lkr, weekly_rate_lkr: bike.weekly_rate_lkr, monthly_rate_lkr: bike.monthly_rate_lkr,
@@ -30,10 +32,10 @@ export function PosD1() {
   }
   async function submit() {
     if (!bike) return setMsg("Select a bike"); setBusy(true); setMsg("");
-    const r = await fetch("/api/pos", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...c, model_id: bike.id, plan, pickup_at: iso(start), return_at: iso(end), advance, method, odometer_out: odo, idempotency_key: key }) });
+    const r = await fetch("/api/pos", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...c, model_id: bike.id, plan, pickup_at: iso(start), return_at: iso(end), advance, method, odometer_out: odo, unit_plate: plate, idempotency_key: key }) });
     const d = await r.json(); setBusy(false); if (!r.ok) return setMsg(d.error); setDone(d);
   }
-  const reset = () => { setDone(null); setBike(null); setC({ full_name: "", phone: "", nic: "" }); setAdvance(""); setOdo(""); setLookup(""); setKey(crypto.randomUUID()); setMsg(""); };
+  const reset = () => { setDone(null); setBike(null); setC({ full_name: "", phone: "", nic: "" }); setAdvance(""); setOdo(""); setPlate(""); setLookup(""); setKey(crypto.randomUUID()); setMsg(""); };
   const inp = "w-full rounded-xl border border-slate-200 bg-white px-3 py-3 text-base";
 
   if (done) return (
@@ -47,7 +49,10 @@ export function PosD1() {
     <div className="min-h-screen bg-slate-100 pb-28 lg:pb-6">
       <header className="sticky top-0 z-20 flex items-center gap-3 bg-brand-charcoal px-4 py-3 text-white">
         <Link href="/erp" className="rounded-lg bg-white/10 p-2"><ArrowLeft className="h-5 w-5" /></Link><h1 className="text-lg font-extrabold">Rental POS</h1>
-        <span className="ml-auto text-xs text-slate-300">{msg}</span></header>
+        <span className="ml-auto hidden text-xs text-slate-300 sm:inline">{msg}</span></header>
+      <div className="sticky top-[60px] z-10 grid grid-cols-3 gap-1 border-b bg-white p-2">{([["new", "➕ New rental"], ["return", "↩️ Return bike"], ["extend", "⏱️ Extend / Pay"]] as const).map(([k, l]) =>
+        <button key={k} onClick={() => setMode(k)} className={`rounded-xl py-2.5 text-sm font-extrabold ${mode === k ? "bg-brand-red text-white" : "bg-slate-100 text-slate-600"}`}>{l}</button>)}</div>
+      {mode !== "new" ? <div className="mx-auto max-w-7xl p-3 sm:p-4"><PosManage key={mode} mode={mode} /></div> : <>
       <div className="mx-auto grid max-w-7xl gap-4 p-3 sm:p-4 lg:grid-cols-[1fr_380px]">
         <section>
           <h2 className="mb-2 text-sm font-extrabold uppercase text-slate-500">1. Choose bike</h2>
@@ -75,6 +80,7 @@ export function PosD1() {
                 <span className="w-6 text-center text-lg font-extrabold">{units}</span><button onClick={() => setUnits(units + 1)} className="h-11 w-11 rounded-xl bg-slate-100 text-xl font-bold">+</button></div></div>
             <label className="mt-3 block text-xs font-bold text-slate-500">Pickup<input type="datetime-local" className={inp} value={start} onChange={(e) => setStart(e.target.value)} /></label>
             <p className="mt-1 text-xs text-slate-500">Return by: <b>{end.replace("T", " ")}</b></p>
+            <label className="mt-3 block text-xs font-bold text-slate-500">Number plate<input className={inp + " uppercase"} placeholder="e.g. BFC 1234" value={plate} onChange={(e) => setPlate(e.target.value)} /></label>
             <label className="mt-3 block text-xs font-bold text-slate-500">Odometer at handover (km)<input inputMode="numeric" className={inp} value={odo} onChange={(e) => setOdo(e.target.value.replace(/\D/g, ""))} /></label>
             <label className="mt-3 block text-xs font-bold text-slate-500">Advance received (Rs)<input inputMode="numeric" className={inp} value={advance} onChange={(e) => setAdvance(e.target.value.replace(/\D/g, ""))} /></label>
             <div className="mt-2 grid grid-cols-3 gap-1">{["cash", "bank transfer", "card"].map((m) => <button key={m} onClick={() => setMethod(m)} className={`rounded-lg border py-2 text-xs font-bold capitalize ${method === m ? "border-brand-red bg-red-50 text-brand-red" : ""}`}>{m}</button>)}</div>
@@ -88,7 +94,7 @@ export function PosD1() {
       </div>
       <div className="fixed inset-x-0 bottom-0 z-20 border-t bg-white p-3 lg:static lg:mx-auto lg:max-w-7xl lg:border-0 lg:bg-transparent lg:px-4">
         <button disabled={busy || !bike || !c.full_name || !c.phone} onClick={submit} className="w-full rounded-2xl bg-brand-red py-4 text-lg font-extrabold text-white shadow-lg disabled:opacity-40 lg:ml-auto lg:block lg:w-[380px]">
-          {busy ? "Saving…" : `Start rental${quote ? " · " + formatLKR(quote.total) : ""}`}</button></div>
+          {busy ? "Saving…" : `Start rental${quote ? " · " + formatLKR(quote.total) : ""}`}</button></div></>}
     </div>
   );
 }

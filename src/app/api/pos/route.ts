@@ -3,11 +3,19 @@ import { can } from "@/lib/auth/requireAdmin";
 import { getPublicCatalogue } from "@/lib/data/catalogue";
 import { computeInvoice, type BookingRow } from "@/lib/billing/invoice";
 import { cfEnv, uid } from "@/lib/cf";
+import { autoSms } from "@/lib/sms";
+
+const fmtDate = (s: string) => new Date(s).toLocaleString("en-LK", { timeZone: "Asia/Colombo", dateStyle: "medium", timeStyle: "short" });
 
 export async function GET(req: Request) {
   if (!(await can("pos"))) return NextResponse.json({ error: "No POS access" }, { status: 403 });
   const q = new URL(req.url).searchParams.get("lookup");
   const { DB } = await cfEnv();
+  if (new URL(req.url).searchParams.get("active") && DB) {
+    const { results } = await DB.prepare(`SELECT b.*, m.name AS model_name, m.daily_rate_lkr, m.weekly_rate_lkr, m.monthly_rate_lkr FROM bookings b JOIN bike_models m ON m.id=b.model_id
+      WHERE b.status IN ('active','approved','returned') ORDER BY b.return_at`).all();
+    return NextResponse.json({ rentals: results });
+  }
   if (q && DB) {
     const { results } = await DB.prepare("SELECT * FROM customers WHERE nic=? OR phone=? LIMIT 1").bind(q.trim(), q.trim()).all();
     return NextResponse.json({ customer: results[0] ?? null });
@@ -38,5 +46,45 @@ export async function POST(req: Request) {
   ];
   if (advance) stmts.push(DB.prepare(`INSERT INTO payments (id,booking_id,amount_lkr,method,kind,reference,status) VALUES (?,?,?,?,'advance',?,'confirmed')`).bind(uid(), id, advance, b.method || "cash", `RCPT-${num}`));
   try { await DB.batch(stmts); } catch (e) { return NextResponse.json({ error: String(e).includes("idempotency") ? "This sale was already saved" : "Could not save: " + (e as Error).message }, { status: 409 }); }
+  const vars = { name: b.full_name, bike: bike.name, plate: String(b.unit_plate || "").toUpperCase(), booking: num, amount: advance, balance: total - advance, total, return_date: fmtDate(b.return_at) };
+  if (b.unit_plate) await DB.prepare("UPDATE bookings SET unit_plate=? WHERE id=?").bind(String(b.unit_plate).toUpperCase(), id).run();
+  if (advance) await autoSms(DB, "advance_received", b.phone, vars);
+  await autoSms(DB, "rental_started", b.phone, vars);
   return NextResponse.json({ ok: true, id, booking_number: num, total, balance: total - advance }, { status: 201 });
+}
+
+// Return / extend / take payment on an existing rental
+export async function PATCH(req: Request) {
+  if (!(await can("pos"))) return NextResponse.json({ error: "No POS access" }, { status: 403 });
+  const { DB } = await cfEnv(); if (!DB) return NextResponse.json({ error: "Database not bound" }, { status: 503 });
+  const b = (await req.json()) as Record<string, string>;
+  const row = (await DB.prepare(`SELECT b.*, m.name AS model_name, m.daily_rate_lkr, m.weekly_rate_lkr, m.monthly_rate_lkr FROM bookings b JOIN bike_models m ON m.id=b.model_id WHERE b.id=?`).bind(b.id).all<BookingRow>()).results[0];
+  if (!row) return NextResponse.json({ error: "Rental not found" }, { status: 404 });
+  const n = (v: unknown) => Math.max(0, Math.round(Number(v) || 0));
+  const pay = n(b.amount);
+  const upd: Record<string, unknown> = {};
+  if (b.action === "extend") {
+    const days = Math.max(1, Math.min(60, n(b.days) || 1));
+    upd.extra_days = (row.extra_days || 0) + days;
+    upd.return_at = new Date(new Date(row.return_at).getTime() + days * 864e5).toISOString();
+  } else if (b.action === "return") {
+    const oi = b.odometer_in === "" || b.odometer_in == null ? null : n(b.odometer_in);
+    if (oi != null && row.odometer_out != null && oi < row.odometer_out) return NextResponse.json({ error: `Return odometer must be ≥ ${row.odometer_out}` }, { status: 400 });
+    Object.assign(upd, { odometer_in: oi, fuel_charge_lkr: n(b.fuel), damage_charge_lkr: n(b.damage), late_fee_lkr: n(b.late), discount_lkr: n(b.discount) });
+  } else if (b.action !== "pay") return NextResponse.json({ error: "Unknown action" }, { status: 400 });
+  if (pay) upd.paid_lkr = (row.paid_lkr || 0) + pay;
+  const next = { ...row, ...upd } as BookingRow;
+  const inv = computeInvoice(next);
+  if (b.action === "return") upd.status = inv.balance <= 0 ? "completed" : "returned";
+  const keys = Object.keys(upd);
+  const st = [DB.prepare(`UPDATE bookings SET ${keys.map((k) => `${k}=?`).join(",")}, updated_at=CURRENT_TIMESTAMP WHERE id=?`).bind(...keys.map((k) => upd[k]), row.id),
+    DB.prepare("INSERT INTO audit_logs (actor,action,entity,entity_id,detail) VALUES ('pos',?,'bookings',?,?)").bind(`pos_${b.action}`, row.id, JSON.stringify(upd))];
+  if (pay) st.push(DB.prepare("INSERT INTO payments (id,booking_id,amount_lkr,method,kind,reference,status) VALUES (?,?,?,?,?,?,'confirmed')").bind(uid(), row.id, pay, b.method || "cash", b.action === "return" ? "balance" : "partial", `RCPT-${row.booking_number}-${Date.now().toString(36)}`));
+  if (b.action === "return" && row.unit_plate) st.push(DB.prepare("UPDATE bike_units SET status='inspection', odometer=COALESCE(?,odometer) WHERE plate_no=?").bind(upd.odometer_in ?? null, row.unit_plate));
+  await DB.batch(st);
+  const vars = { name: row.customer_name, bike: row.model_name, plate: row.unit_plate || "", booking: row.booking_number, amount: pay, balance: inv.balance, total: inv.total, return_date: fmtDate(String(next.return_at)) };
+  if (b.action === "extend") await autoSms(DB, "rental_extended", row.customer_phone, vars);
+  if (b.action === "return") await autoSms(DB, "returned_thanks", row.customer_phone, vars);
+  else if (pay) await autoSms(DB, "payment_received", row.customer_phone, vars);
+  return NextResponse.json({ ok: true, id: row.id, total: inv.total, balance: inv.balance, status: upd.status ?? row.status });
 }

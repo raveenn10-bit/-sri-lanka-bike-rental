@@ -12,7 +12,8 @@ export const EXCESS_KM_RATE = 25;
 export function computeInvoice(b: BookingRow) {
   const plan = (PLAN as Record<string, { h: number; km: number }>)[b.rental_plan] ?? PLAN.daily;
   const rate = b.rental_plan === "weekly" ? b.weekly_rate_lkr : b.rental_plan === "monthly" ? b.monthly_rate_lkr : b.daily_rate_lkr;
-  const hours = Math.max(1, (new Date(b.return_at).getTime() - new Date(b.pickup_at).getTime()) / 3.6e6);
+  // return_at already includes extension days; bill those separately at the daily rate
+  const hours = Math.max(1, (new Date(b.return_at).getTime() - new Date(b.pickup_at).getTime()) / 3.6e6 - (b.extra_days || 0) * 24);
   const units = Math.max(1, Math.ceil(hours / plan.h - 0.001));
   const base = rate * units;
   const extension = (b.extra_days || 0) * b.daily_rate_lkr;

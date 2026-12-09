@@ -1,7 +1,7 @@
 import { cookies } from "next/headers";
 import { COOKIE, verifyToken } from "./session";
 import { cfEnv } from "@/lib/cf";
-export const SECTIONS = ["rentals", "pos", "customers", "finance", "fleet", "reports", "website"] as const;
+export const SECTIONS = ["rentals", "pos", "customers", "finance", "fleet", "reports", "website", "sms"] as const;
 export type Section = (typeof SECTIONS)[number];
 export type Access = { role: "admin" | "staff"; user: string; perms: string[] };
 

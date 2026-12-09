@@ -1,26 +1,30 @@
 "use client";
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { LayoutDashboard, CalendarClock, Users, Wallet, Wrench, Globe, ShieldCheck, ShoppingCart, LogOut, Menu, X, ExternalLink } from "lucide-react";
+import { MessageSquare, BookOpen, LayoutDashboard, CalendarClock, Users, Wallet, Wrench, Globe, ShieldCheck, ShoppingCart, LogOut, Menu, X, ExternalLink } from "lucide-react";
 import { BookingsManager } from "./BookingsManager";
 import { MembersManager } from "./MembersManager";
 import { ModuleTable, DemoControls } from "./ModuleTable";
 import { Overview } from "./Overview";
 import { StaffManager } from "./StaffManager";
 import { WebsiteEditor } from "./WebsiteEditor";
+import { SmsCenter } from "./SmsCenter";
+import { Guide } from "./Guide";
 
 type Access = { role: "admin" | "staff"; user: string; perms: string[] };
-type Key = "overview" | "rentals" | "customers" | "finance" | "fleet" | "website" | "access";
+type Key = "overview" | "rentals" | "customers" | "finance" | "fleet" | "sms" | "website" | "access" | "guide";
 const NAV: { key: Key; label: string; icon: React.ComponentType<{ className?: string }>; perm?: string; admin?: boolean }[] = [
   { key: "overview", label: "Overview", icon: LayoutDashboard, perm: "reports" },
   { key: "rentals", label: "Rentals", icon: CalendarClock, perm: "rentals" },
   { key: "customers", label: "Customers", icon: Users, perm: "customers" },
   { key: "finance", label: "Finance", icon: Wallet, perm: "finance" },
   { key: "fleet", label: "Fleet & Workshop", icon: Wrench, perm: "fleet" },
+  { key: "sms", label: "SMS", icon: MessageSquare, perm: "sms" },
   { key: "website", label: "Website", icon: Globe, admin: true },
   { key: "access", label: "Staff & Access", icon: ShieldCheck, admin: true },
+  { key: "guide", label: "Guide", icon: BookOpen },
 ];
-const TABS: Partial<Record<Key, string[]>> = { rentals: ["All", "Pending", "Active", "Returned"], finance: ["Payments", "Expenses"], fleet: ["Bikes & prices", "Number plates", "Job cards", "Spare parts"], access: ["Staff", "Audit log", "SMS log", "Test data"] };
+const TABS: Partial<Record<Key, string[]>> = { rentals: ["All", "Pending", "Active", "Returned"], finance: ["Payments", "Expenses"], fleet: ["Bikes & prices", "Number plates", "Job cards", "Spare parts"], access: ["Staff", "Audit log", "Test data"], sms: ["Send", "Templates", "Settings", "Log"] };
 
 export function AdminApp({ portal }: { portal: "admin" | "erp" }) {
   const [me, setMe] = useState<Access | null>(null);
@@ -67,7 +71,8 @@ export function AdminApp({ portal }: { portal: "admin" | "erp" }) {
         {me && view === "website" && <WebsiteEditor />}
         {me && t === "Staff" && <StaffManager />}
         {me && t === "Audit log" && <ModuleTable table="audit_logs" />}
-        {me && t === "SMS log" && <ModuleTable table="sms_logs" />}
+        {me && view === "sms" && <SmsCenter tab={t ?? "Send"} />}
+        {me && view === "guide" && <Guide />}
         {me && t === "Test data" && <DemoControls />}
       </main>
     </div>
