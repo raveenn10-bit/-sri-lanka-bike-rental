@@ -4,20 +4,24 @@ import { computeInvoice, whatsappSummary, type BookingRow } from "@/lib/billing/
 import { BUSINESS_INFO } from "@/lib/constants/business";
 import { formatLKR } from "@/lib/utils";
 import { PrintButton, BackButton } from "@/components/admin/PrintButton";
+import { AutoPrint } from "@/components/admin/AutoPrint";
 
 export const dynamic = "force-dynamic";
-export default async function InvoicePage({ params }: { params: Promise<{ id: string }> }) {
+export default async function InvoicePage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams?: Promise<{ print?: string }> }) {
+  const autoPrint = !!(await searchParams)?.print;
   const { id } = await params;
   const { DB } = await cfEnv(); if (!DB) notFound();
   const { results } = await DB.prepare(`SELECT b.*, m.name AS model_name, m.daily_rate_lkr, m.weekly_rate_lkr, m.monthly_rate_lkr, COALESCE(b.deposit_lkr,m.deposit_lkr) AS deposit_lkr
     FROM bookings b JOIN bike_models m ON m.id=b.model_id WHERE b.id=?`).bind(id).all<BookingRow>();
   const b = results[0]; if (!b) notFound();
   const i = computeInvoice(b);
+  const pays = (await DB.prepare("SELECT amount_lkr, method, kind, created_at FROM payments WHERE booking_id=? AND status='confirmed' ORDER BY created_at").bind(id).all<{ amount_lkr: number; method: string; kind: string; created_at: string }>()).results;
   const dt = (s: string) => new Date(s).toLocaleString("en-LK", { timeZone: "Asia/Colombo", dateStyle: "medium", timeStyle: "short" });
   const wa = `https://wa.me/${(b.customer_phone || "").replace(/\D/g, "").replace(/^0/, "94")}?text=${encodeURIComponent(whatsappSummary(b))}`;
   return (
     <div className="min-h-screen bg-slate-200 py-6 print:bg-white print:py-0">
       <style>{`@page{size:A4;margin:0}@media print{html,body{width:210mm}}`}</style>
+      {autoPrint && <AutoPrint />}
       <div className="mx-auto mb-4 flex max-w-[210mm] flex-wrap gap-2 px-2 print:hidden">
         <BackButton />
         <PrintButton />
@@ -68,6 +72,8 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
           </div>
         </section>
 
+        {pays.length > 0 && <section className="mt-5 text-[9pt]"><p className="mb-1 font-bold uppercase text-slate-500">Payments received</p>
+          <table className="w-full"><tbody>{pays.map((p, k) => <tr key={k} className="border-b border-slate-100"><td className="py-1">{dt(p.created_at.replace(" ", "T") + (p.created_at.includes("Z") ? "" : "Z"))}</td><td className="py-1 capitalize">{p.kind}</td><td className="py-1 capitalize">{p.method}</td><td className="py-1 text-right font-semibold">{formatLKR(p.amount_lkr)}</td></tr>)}</tbody></table></section>}
         {b.notes && <p className="mt-5 text-[9pt] text-slate-600"><b>Notes:</b> {b.notes}</p>}
         <footer className="mt-auto border-t pt-4 text-center text-[8pt] text-slate-500">
           Excess mileage Rs. {25}/km • Late return Rs. 3,000 per 24h after 1-hour grace • One free helmet included<br />

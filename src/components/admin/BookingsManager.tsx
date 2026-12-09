@@ -37,7 +37,7 @@ export function BookingsManager({ status }: { status?: string } = {}) {
       <input type={type} className={inp} value={(edit?.[k] as string | number | null) ?? ""} onChange={(e) => setEdit({ ...edit!, [k]: e.target.value })} /></label>);
   const preview = edit?.model_id && edit.pickup_at && edit.return_at ? (() => {
     const base = rows.find((r) => r.model_id === edit.model_id); if (!base) return null;
-    return computeInvoice({ ...base, ...edit, extra_days: +(edit.extra_days || 0), odometer_in: edit.odometer_in ? +edit.odometer_in : null, odometer_out: edit.odometer_out ? +edit.odometer_out : null,
+    return computeInvoice({ ...base, ...edit, extra_days: +(edit.extra_days || 0), odometer_in: edit.odometer_in ? +edit.odometer_in : null, odometer_out: edit.odometer_out ? +edit.odometer_out : null, extra_km_manual: edit.extra_km_manual ? +edit.extra_km_manual : null,
       late_fee_lkr: +(edit.late_fee_lkr || 0), fuel_charge_lkr: +(edit.fuel_charge_lkr || 0), damage_charge_lkr: +(edit.damage_charge_lkr || 0), discount_lkr: +(edit.discount_lkr || 0), paid_lkr: +(edit.paid_lkr || 0) } as BookingRow);
   })() : null;
 
@@ -90,7 +90,7 @@ export function BookingsManager({ status }: { status?: string } = {}) {
               <div className="flex items-end gap-1 text-xs font-bold">Extra days: {edit.extra_days || 0}
                 <button type="button" onClick={() => extend(1)} className="ml-1 rounded bg-emerald-600 px-2 py-1 text-white">+1 day</button>
                 <button type="button" onClick={() => (edit.extra_days || 0) > 0 && extend(-1)} className="rounded bg-slate-200 px-2 py-1">−1</button></div>
-              {F("unit_plate", "Number plate")}{F("odometer_out", "Odometer out (km)", "number")}{F("odometer_in", "Odometer in (km)", "number")}{F("late_fee_lkr", "Late fee (Rs)", "number")}
+              {F("unit_plate", "Number plate")}{F("odometer_out", "Odometer out (km)", "number")}{F("odometer_in", "Odometer in (km)", "number")}{F("extra_km_manual", "Extra km (manual, overrides)", "number")}{F("late_fee_lkr", "Late fee (Rs)", "number")}
               {F("fuel_charge_lkr", "Fuel charge (Rs)", "number")}{F("damage_charge_lkr", "Damage (Rs)", "number")}{F("discount_lkr", "Discount (Rs)", "number")}
               {F("paid_lkr", "Total paid (Rs)", "number")}{F("deposit_lkr", "Deposit (Rs)", "number")}
               <label className="text-xs font-bold text-slate-600">Payment method<select className={inp} value={edit.payment_method || ""} onChange={(e) => setEdit({ ...edit, payment_method: e.target.value })}>

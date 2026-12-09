@@ -4,7 +4,7 @@ export type BookingRow = {
   model_id: string; model_name?: string; rental_plan: string; pickup_at: string; return_at: string; status: string;
   daily_rate_lkr: number; weekly_rate_lkr: number; monthly_rate_lkr: number; deposit_lkr: number;
   extra_days: number; odometer_out: number | null; odometer_in: number | null; late_fee_lkr: number; fuel_charge_lkr: number;
-  damage_charge_lkr: number; discount_lkr: number; paid_lkr: number; payment_method: string | null; notes: string | null; created_at: string; unit_plate?: string | null;
+  damage_charge_lkr: number; discount_lkr: number; paid_lkr: number; payment_method: string | null; notes: string | null; created_at: string; unit_plate?: string | null; extra_km_manual?: number | null;
 };
 const PLAN = { daily: { h: 24, km: 100 }, weekly: { h: 168, km: 700 }, monthly: { h: 720, km: 3000 } } as const;
 export const EXCESS_KM_RATE = 25;
@@ -19,7 +19,7 @@ export function computeInvoice(b: BookingRow) {
   const extension = (b.extra_days || 0) * b.daily_rate_lkr;
   const allowanceKm = units * plan.km + (b.extra_days || 0) * 100;
   const usedKm = b.odometer_in != null && b.odometer_out != null ? Math.max(0, b.odometer_in - b.odometer_out) : null;
-  const excessKm = usedKm == null ? 0 : Math.max(0, usedKm - allowanceKm);
+  const excessKm = b.extra_km_manual != null && Number(b.extra_km_manual) > 0 ? Number(b.extra_km_manual) : usedKm == null ? 0 : Math.max(0, usedKm - allowanceKm);
   const excessCharge = excessKm * EXCESS_KM_RATE;
   const subtotal = base + extension + excessCharge + b.late_fee_lkr + b.fuel_charge_lkr + b.damage_charge_lkr;
   const total = Math.max(0, subtotal - b.discount_lkr);

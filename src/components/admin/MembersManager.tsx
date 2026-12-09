@@ -49,7 +49,7 @@ export function MembersManager() {
             <p className="font-extrabold">{m.full_name}</p>
             <p className="text-xs text-slate-500">NIC {m.nic || "—"} • {m.phone}</p>
             <div className="mt-2 flex items-center justify-between text-xs"><span className="font-bold">{m.bookings ?? 0} bookings · <span className={docs(m) ? "text-emerald-600" : "text-amber-600"}>{docs(m)}/4 documents</span></span>
-              <button onClick={() => setF(m)} className="font-bold text-brand-red">Edit</button></div>
+              <span className="flex gap-3">{docs(m) > 0 && <a href={`/pos/docs?customer=${m.id}&auto=1`} target="_blank" rel="noreferrer" className="font-bold text-slate-700">🖨 Print docs</a>}<button onClick={() => setF(m)} className="font-bold text-brand-red">Edit</button></span></div>
           </div>))}
         {!list.length && <p className="text-sm text-slate-400">No customers yet</p>}
       </div>
@@ -62,6 +62,7 @@ export function MembersManager() {
           </div>
           <p className="pt-1 text-xs font-bold uppercase text-slate-500">ID documents (private)</p>
           <div className="grid grid-cols-2 gap-2">{DOCS.map(([k, l]) => <DocUpload key={k} label={l} value={f[k]} onChange={(v) => setF({ ...f, [k]: v })} />)}</div>
+          {f.id && <a href={`/pos/docs?customer=${f.id}&auto=1`} target="_blank" rel="noreferrer" className="block rounded-lg border py-2 text-center text-xs font-bold">🖨 Print saved documents</a>}
           <p className="text-[11px] text-slate-500">Website login for this customer: their full name + NIC number.</p>
           <div className="flex justify-end gap-2 pt-2"><button onClick={() => setF(null)} className="rounded-lg border px-4 py-2 text-sm font-bold">Cancel</button>
             <button onClick={save} className="rounded-lg bg-brand-red px-5 py-2 text-sm font-bold text-white">Save</button></div>

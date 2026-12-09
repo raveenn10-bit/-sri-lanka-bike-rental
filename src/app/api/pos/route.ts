@@ -47,10 +47,11 @@ export async function POST(req: Request) {
   if (advance) stmts.push(DB.prepare(`INSERT INTO payments (id,booking_id,amount_lkr,method,kind,reference,status) VALUES (?,?,?,?,'advance',?,'confirmed')`).bind(uid(), id, advance, b.method || "cash", `RCPT-${num}`));
   try { await DB.batch(stmts); } catch (e) { return NextResponse.json({ error: String(e).includes("idempotency") ? "This sale was already saved" : "Could not save: " + (e as Error).message }, { status: 409 }); }
   const vars = { name: b.full_name, bike: bike.name, plate: String(b.unit_plate || "").toUpperCase(), booking: num, amount: advance, balance: total - advance, total, return_date: fmtDate(b.return_at) };
+  const cust = (await DB.prepare("SELECT id FROM customers WHERE (nic=? AND nic IS NOT NULL) OR phone=? LIMIT 1").bind(b.nic || null, b.phone).all<{ id: string }>()).results[0];
   if (b.unit_plate) await DB.prepare("UPDATE bookings SET unit_plate=? WHERE id=?").bind(String(b.unit_plate).toUpperCase(), id).run();
   if (advance) await autoSms(DB, "advance_received", b.phone, vars);
   await autoSms(DB, "rental_started", b.phone, vars);
-  return NextResponse.json({ ok: true, id, booking_number: num, total, balance: total - advance }, { status: 201 });
+  return NextResponse.json({ ok: true, id, booking_number: num, total, balance: total - advance, customer_id: cust?.id ?? null }, { status: 201 });
 }
 
 // Return / extend / take payment on an existing rental
@@ -69,6 +70,8 @@ export async function PATCH(req: Request) {
     upd.return_at = new Date(new Date(row.return_at).getTime() + days * 864e5).toISOString();
   } else if (b.action === "return") {
     const oi = b.odometer_in === "" || b.odometer_in == null ? null : n(b.odometer_in);
+    if (row.odometer_out == null && b.odometer_out) { upd.odometer_out = n(b.odometer_out); row.odometer_out = n(b.odometer_out); }
+    if (b.extra_km !== undefined && b.extra_km !== "") upd.extra_km_manual = n(b.extra_km) || null;
     if (oi != null && row.odometer_out != null && oi < row.odometer_out) return NextResponse.json({ error: `Return odometer must be ≥ ${row.odometer_out}` }, { status: 400 });
     Object.assign(upd, { odometer_in: oi, fuel_charge_lkr: n(b.fuel), damage_charge_lkr: n(b.damage), late_fee_lkr: n(b.late), discount_lkr: n(b.discount) });
   } else if (b.action !== "pay") return NextResponse.json({ error: "Unknown action" }, { status: 400 });
@@ -86,5 +89,5 @@ export async function PATCH(req: Request) {
   if (b.action === "extend") await autoSms(DB, "rental_extended", row.customer_phone, vars);
   if (b.action === "return") await autoSms(DB, "returned_thanks", row.customer_phone, vars);
   else if (pay) await autoSms(DB, "payment_received", row.customer_phone, vars);
-  return NextResponse.json({ ok: true, id: row.id, total: inv.total, balance: inv.balance, status: upd.status ?? row.status });
+  return NextResponse.json({ ok: true, id: row.id, total: inv.total, balance: inv.balance, paid: next.paid_lkr, received: pay, lines: inv.lines, usedKm: inv.usedKm, allowanceKm: inv.allowanceKm, status: upd.status ?? row.status, customer_id: (await DB.prepare("SELECT id FROM customers WHERE (nic=? AND nic IS NOT NULL) OR phone=? LIMIT 1").bind(row.customer_nic, row.customer_phone).all<{ id: string }>()).results[0]?.id ?? null });
 }
