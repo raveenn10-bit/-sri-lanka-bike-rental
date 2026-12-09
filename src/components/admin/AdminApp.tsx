@@ -27,7 +27,7 @@ const NAV: { key: Key; label: string; icon: React.ComponentType<{ className?: st
   { key: "access", label: "Staff & Access", icon: ShieldCheck, admin: true },
   { key: "guide", label: "Guide", icon: BookOpen },
 ];
-const TABS: Partial<Record<Key, string[]>> = { customers: ["Customers", "Account requests"], overview: ["Dashboard", "Daily report"], rentals: ["All", "Pending", "Active", "Returned"], finance: ["Payments", "Expenses", "Parts sales"], fleet: ["Bikes & prices", "Number plates", "Job cards", "Spare parts"], access: ["Staff", "Backup & demo", "Audit log"], sms: ["Send", "Templates", "Settings", "Log"] };
+const TABS: Partial<Record<Key, string[]>> = { website: ["Site details", "Customer reviews"], customers: ["Customers", "Account requests"], overview: ["Dashboard", "Daily report"], rentals: ["All", "Pending", "Active", "Returned"], finance: ["Payments", "Expenses", "Parts sales"], fleet: ["Bikes & prices", "Number plates", "Job cards", "Spare parts"], access: ["Staff", "Backup & demo", "Audit log"], sms: ["Send", "Templates", "Settings", "Log"] };
 
 export function AdminApp({ portal }: { portal: "admin" | "erp" }) {
   const [me, setMe] = useState<Access | null>(null);
@@ -75,7 +75,8 @@ export function AdminApp({ portal }: { portal: "admin" | "erp" }) {
         {me && t === "Number plates" && <ModuleTable table="bike_units" />}
         {me && t === "Job cards" && <ModuleTable table="job_cards" />}
         {me && t === "Spare parts" && <ModuleTable table="spare_parts" />}
-        {me && view === "website" && <WebsiteEditor />}
+        {me && t === "Site details" && <WebsiteEditor />}
+        {me && t === "Customer reviews" && <ModuleTable table="reviews" />}
         {me && t === "Staff" && <StaffManager />}
         {me && t === "Audit log" && <ModuleTable table="audit_logs" />}
         {me && view === "sms" && <SmsCenter tab={t ?? "Send"} />}

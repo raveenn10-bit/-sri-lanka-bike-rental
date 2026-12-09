@@ -37,6 +37,9 @@ export const TABLES: Record<string, TableCfg> = {
     { key: "phone", label: "Phone" }, { key: "template", label: "Template", type: "select", options: ["booking_confirmation", "payment_confirmation", "expiry_reminder", "late_charge", "final_invoice", "manual"] },
     { key: "message", label: "Message" }, { key: "status", label: "Status" }] },
   settings: { section: "website", table: "settings", title: "Website & business settings", order: "setting_key", adminOnly: true, cols: [{ key: "setting_key", label: "Setting" }, { key: "value", label: "Value" }] },
+  reviews: { section: "website", table: "reviews", title: "Customer reviews (only real feedback, with the customer's permission)", order: "created_at DESC", cols: [
+    { key: "name", label: "Customer name" }, { key: "country", label: "Country / city" }, { key: "rating", label: "Stars (1-5)", type: "number" }, { key: "text", label: "What they said" },
+    { key: "source", label: "Source", type: "select", options: ["Google", "WhatsApp", "TripAdvisor", "Facebook", "In person"] }, { key: "photo", label: "Photo", type: "image" }, { key: "is_published", label: "Show on website", type: "bool" }] },
   audit_logs: { section: "reports", table: "audit_logs", title: "Audit logs", order: "id DESC", adminOnly: true, readOnly: true, cols: [
     { key: "created_at", label: "Time" }, { key: "actor", label: "By" }, { key: "action", label: "Action" }, { key: "entity", label: "Entity" }, { key: "detail", label: "Detail" }] },
 };

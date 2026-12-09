@@ -10,8 +10,10 @@ import {
   Globe,
   UserCheck,
   Wrench,
-  ExternalLink,
 } from "lucide-react";
+import { CustomerStories, type Review } from "@/components/public/CustomerStories";
+import { cfEnv } from "@/lib/cf";
+import { getSite } from "@/lib/site";
 import { HeroShowcase } from "@/components/public/HeroShowcase";
 import { getPublicCatalogue } from "@/lib/data/catalogue";
 import { BUSINESS_INFO } from "@/lib/constants/business";
@@ -26,6 +28,9 @@ export const revalidate = 60;
 
 export default async function HomePage() {
   const bikes = await getPublicCatalogue();
+  const { DB } = await cfEnv();
+  const site = await getSite();
+  const reviews: Review[] = DB ? await DB.prepare("SELECT id,name,country,rating,text,photo,source FROM reviews WHERE is_published=1 ORDER BY created_at DESC LIMIT 9").all<Review>().then((r) => r.results).catch(() => []) : [];
 
   return (
     <div className="bg-white">
@@ -236,30 +241,8 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* 10. Genuine Customer Reviews Section (No fabricated reviews) */}
-      <section className="mx-auto max-w-7xl px-4 py-14 sm:px-6">
-        <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-sm">
-          <span className="text-xs font-bold uppercase tracking-widest text-brand-red">
-            Verified Customer Feedback
-          </span>
-          <h2 className="mt-2 text-2xl font-extrabold text-brand-charcoal">
-            Customer Reviews on Google
-          </h2>
-          <p className="mx-auto mt-2 max-w-xl text-sm text-slate-600">
-            We only publish genuine customer feedback. Read verified rider reviews or leave your own
-            experience directly on our Google Maps profile.
-          </p>
-          <a
-            href={BUSINESS_INFO.googleMapsUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="mt-5 inline-flex items-center gap-2 rounded-xl border border-slate-300 px-5 py-2.5 text-sm font-bold text-brand-charcoal transition hover:border-brand-red hover:text-brand-red"
-          >
-            View Our Google Profile
-            <ExternalLink className="h-4 w-4" />
-          </a>
-        </div>
-      </section>
+      {/* 10. Customer gallery + genuine reviews (admin-managed) */}
+      <CustomerStories reviews={reviews} googleUrl={site.googleMapsUrl} whatsappUrl={site.whatsappUrl} />
 
       {/* 11. Frequently Asked Questions */}
       <section className="mx-auto max-w-4xl px-4 py-12 sm:px-6">
