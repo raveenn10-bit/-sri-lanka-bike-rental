@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { can } from "@/lib/auth/requireAdmin";
 import { cfEnv, uid } from "@/lib/cf";
+import { consumeOtp } from "@/lib/otp";
 const F = ["full_name", "nic", "phone", "whatsapp", "email", "address", "id_front_key", "id_back_key", "licence_key", "licence_back_key", "bill_key", "guarantor_id_front_key", "guarantor_id_back_key", "guarantor_name", "guarantor_nic", "guarantor_phone"] as const;
 
 export async function GET() {
@@ -15,6 +16,7 @@ export async function POST(req: Request) {
   const b = (await req.json()) as Record<string, string>;
   if (!b.full_name || !b.phone) return NextResponse.json({ error: "Name and phone are required" }, { status: 400 });
   if (b.nic) b.nic = String(b.nic).trim().toUpperCase();
+  if (!b.id) { const err = await consumeOtp(DB, b.otp_id, b.phone); if (err) return NextResponse.json({ error: err }, { status: 400 }); }
   const vals = F.map((k) => (b[k] ? String(b[k]).trim().slice(0, 300) : null));
   try {
     if (b.id) await DB.prepare(`UPDATE customers SET ${F.map((k) => `${k}=?`).join(",")} WHERE id=?`).bind(...vals, b.id).run();

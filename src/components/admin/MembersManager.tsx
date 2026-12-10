@@ -1,7 +1,8 @@
 "use client";
 import { useEffect, useState } from "react";
 import { IdCard, Upload, Camera } from "lucide-react";
-type M = { id?: string; full_name: string; nic?: string; phone: string; whatsapp?: string; email?: string; address?: string; bookings?: number; id_front_key?: string; id_back_key?: string; licence_key?: string; licence_back_key?: string; bill_key?: string; guarantor_id_front_key?: string; guarantor_id_back_key?: string; guarantor_name?: string; guarantor_nic?: string; guarantor_phone?: string; is_demo?: number };
+import { OtpGate } from "./OtpGate";
+type M = { id?: string; full_name: string; nic?: string; phone: string; whatsapp?: string; email?: string; address?: string; bookings?: number; id_front_key?: string; id_back_key?: string; licence_key?: string; licence_back_key?: string; bill_key?: string; guarantor_id_front_key?: string; guarantor_id_back_key?: string; guarantor_name?: string; guarantor_nic?: string; guarantor_phone?: string; is_demo?: number; otp_id?: string | null };
 const DOCS = [["id_front_key", "NIC / Passport — front"], ["id_back_key", "NIC — back"], ["licence_key", "Licence — front"], ["licence_back_key", "Licence — back"], ["bill_key", "Utility bill / Paysheet"], ["guarantor_id_front_key", "Guarantor ID — front"], ["guarantor_id_back_key", "Guarantor ID — back"]] as const;
 const docUrl = (k: string) => `/api/admin/doc?key=${encodeURIComponent(k)}`;
 
@@ -65,6 +66,7 @@ export function MembersManager() {
             {([["full_name", "Full name (as on NIC)"], ["nic", "NIC / Passport no."], ["phone", "Phone"], ["whatsapp", "WhatsApp"], ["email", "Email"], ["address", "Address"]] as const).map(([k, l]) =>
               <label key={k} className="text-xs font-bold text-slate-600">{l}<input className={inp} value={f[k] || ""} onChange={(e) => setF({ ...f, [k]: e.target.value })} /></label>)}
           </div>
+          {!f.id && <OtpGate phone={f.phone || ""} purpose="add_customer" onChange={(id) => setF((x) => (x ? { ...x, otp_id: id } : x))} />}
           <p className="pt-1 text-xs font-bold uppercase text-slate-500">Guarantor</p>
           <div className="grid gap-2 sm:grid-cols-3">{([["guarantor_name", "Guarantor name"], ["guarantor_nic", "Guarantor NIC"], ["guarantor_phone", "Guarantor phone"]] as const).map(([k, l]) =>
             <label key={k} className="text-xs font-bold text-slate-600">{l}<input className={inp} value={f[k] || ""} onChange={(e) => setF({ ...f, [k]: e.target.value })} /></label>)}</div>

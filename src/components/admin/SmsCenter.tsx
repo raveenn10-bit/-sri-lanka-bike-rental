@@ -97,8 +97,17 @@ function Settings({ d, post, setMsg }: { d: { settings: Record<string, string | 
       <label className="block text-xs font-bold text-slate-600">Sender ID (max 11 chars)<input className={inp} value={s.sender} maxLength={11} onChange={(e) => setS({ ...s, sender: e.target.value })} placeholder="e.g. SLBikeRent" /></label>
       <label className="flex items-center gap-2 text-sm font-bold"><input type="checkbox" checked={s.enabled} onChange={(e) => setS({ ...s, enabled: e.target.checked })} />Enable real SMS sending</label>
       <button onClick={async () => { if (await post({ action: "settings", ...s })) setMsg("SMS settings saved ✓"); }} className="rounded-lg bg-brand-red px-5 py-2.5 text-sm font-bold text-white">Save settings</button>
+      <OtpToggle setMsg={setMsg} />
       <div className="flex gap-2 border-t pt-3"><input className="w-full rounded-lg border px-3 py-2 text-sm" placeholder="Test number 07XXXXXXXX" value={test} onChange={(e) => setTest(e.target.value)} />
         <button onClick={async () => { const j = (await post({ action: "send", audience: "one", phones: test, message: "Test SMS from Sri Lanka Bike Rentals ✓" })) as { result: Record<string, number> } | null; if (j) setMsg("Test: " + Object.keys(j.result).join(", ")); }} className="rounded-lg bg-slate-800 px-4 text-sm font-bold text-white">Test</button></div>
     </div>
   );
+}
+
+function OtpToggle({ setMsg }: { setMsg: (s: string) => void }) {
+  const [on, setOn] = useState<boolean | null>(null);
+  useEffect(() => { fetch("/api/admin/otp").then((r) => r.json()).then((d) => setOn(!!d.required)); }, []);
+  if (on == null) return null;
+  return <label className="flex items-center gap-2 border-t pt-3 text-sm font-bold"><input type="checkbox" checked={on} onChange={async (e) => { const v = e.target.checked; const r = await fetch("/api/admin/otp", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "setting", required: v }) }); if (r.ok) { setOn(v); setMsg(v ? "OTP verification ON" : "OTP verification OFF"); } }} />
+    Require customer OTP when adding a customer and when issuing a bill (new rental / return)</label>;
 }

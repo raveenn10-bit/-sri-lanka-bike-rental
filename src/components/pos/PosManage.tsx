@@ -4,11 +4,13 @@ import Link from "next/link";
 import { CheckCircle2, Search } from "lucide-react";
 import { computeInvoice, type BookingRow } from "@/lib/billing/invoice";
 import { formatLKR } from "@/lib/utils";
+import { OtpGate } from "@/components/admin/OtpGate";
 
 const dt = (s: string) => new Date(s).toLocaleString("en-LK", { timeZone: "Asia/Colombo", dateStyle: "medium", timeStyle: "short" });
 export function PosManage({ mode }: { mode: "return" | "extend" }) {
   const [rows, setRows] = useState<BookingRow[]>([]); const [q, setQ] = useState(""); const [sel, setSel] = useState<BookingRow | null>(null);
   const [f, setF] = useState({ odometer_out: "", extra_km: "", odometer_in: "", fuel: "", damage: "", late: "", discount: "", amount: "", days: "1", method: "cash" });
+  const [otpId, setOtpId] = useState<string | null>(null);
   const [msg, setMsg] = useState(""); const [done, setDone] = useState<{ id: string; total: number; balance: number; status: string; paid: number; received: number; lines: { label: string; amount: number }[]; usedKm: number | null; allowanceKm: number; customer_id: string | null } | null>(null); const [busy, setBusy] = useState(false);
   const load = () => fetch("/api/pos?active=1").then((r) => r.json()).then((d) => setRows(d.rentals || []));
   useEffect(() => { load(); }, []);
@@ -18,7 +20,7 @@ export function PosManage({ mode }: { mode: "return" | "extend" }) {
     : { extra_days: (sel.extra_days || 0) + n(f.days), return_at: new Date(new Date(sel.return_at).getTime() + n(f.days) * 864e5).toISOString() }), paid_lkr: (sel.paid_lkr || 0) + n(f.amount) }) : null;
   async function submit(action: "return" | "extend" | "pay") {
     setBusy(true); setMsg("");
-    const r = await fetch("/api/pos", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: sel!.id, action, ...f }) });
+    const r = await fetch("/api/pos", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: sel!.id, action, otp_id: otpId, ...f }) });
     const d = await r.json(); setBusy(false); if (!r.ok) return setMsg(d.error); setDone(d); load();
   }
   const inp = "w-full rounded-xl border border-slate-200 bg-white px-3 py-3 text-base";
@@ -74,6 +76,7 @@ export function PosManage({ mode }: { mode: "return" | "extend" }) {
             <div className="mt-2 flex justify-between border-t border-white/20 pt-2"><span>Total</span><b>{formatLKR(preview.total)}</b></div>
             <div className="flex justify-between text-lg font-extrabold"><span>Balance</span><span>{formatLKR(preview.balance)}</span></div></div>}
           {msg && <p className="text-sm font-bold text-brand-red">{msg}</p>}
+          {mode === "return" && <OtpGate key={sel.id} phone={sel.customer_phone || ""} purpose="final_bill" onChange={setOtpId} />}
           {mode === "return" ? <button disabled={busy} onClick={() => submit("return")} className="w-full rounded-2xl bg-brand-red py-4 text-lg font-extrabold text-white disabled:opacity-40">{busy ? "Saving…" : "Complete return"}</button>
             : <div className="grid grid-cols-2 gap-2"><button disabled={busy} onClick={() => submit("extend")} className="rounded-2xl bg-brand-red py-4 font-extrabold text-white disabled:opacity-40">Extend {f.days} day(s)</button>
               <button disabled={busy || !n(f.amount)} onClick={() => submit("pay")} className="rounded-2xl bg-emerald-600 py-4 font-extrabold text-white disabled:opacity-40">Take payment</button></div>}

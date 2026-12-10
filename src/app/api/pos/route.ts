@@ -4,6 +4,7 @@ import { getPublicCatalogue } from "@/lib/data/catalogue";
 import { computeInvoice, type BookingRow } from "@/lib/billing/invoice";
 import { cfEnv, uid } from "@/lib/cf";
 import { autoSms } from "@/lib/sms";
+import { consumeOtp } from "@/lib/otp";
 
 const fmtDate = (s: string) => new Date(s).toLocaleString("en-LK", { timeZone: "Asia/Colombo", dateStyle: "medium", timeStyle: "short" });
 
@@ -31,6 +32,7 @@ export async function POST(req: Request) {
   if (new Date(b.return_at) <= new Date(b.pickup_at)) return NextResponse.json({ error: "Return must be after pickup" }, { status: 400 });
   const bike = (await getPublicCatalogue()).find((m) => m.id === b.model_id);
   if (!bike || bike.available_quantity <= 0) return NextResponse.json({ error: "This bike is not available right now" }, { status: 409 });
+  { const err = await consumeOtp(DB, b.otp_id, b.phone); if (err) return NextResponse.json({ error: err }, { status: 400 }); }
   const advance = Math.max(0, Math.round(Number(b.advance) || 0));
   const id = uid(), num = `BK-${new Date().toISOString().slice(0, 10).replace(/-/g, "")}-${id.slice(0, 5).toUpperCase()}`;
   const row = { id, booking_number: num, rental_plan: b.plan || "daily", pickup_at: b.pickup_at, return_at: b.return_at, daily_rate_lkr: bike.daily_rate_lkr, weekly_rate_lkr: bike.weekly_rate_lkr,
@@ -69,6 +71,7 @@ export async function PATCH(req: Request) {
     upd.extra_days = (row.extra_days || 0) + days;
     upd.return_at = new Date(new Date(row.return_at).getTime() + days * 864e5).toISOString();
   } else if (b.action === "return") {
+    { const err = await consumeOtp(DB, b.otp_id, row.customer_phone); if (err) return NextResponse.json({ error: err }, { status: 400 }); }
     const oi = b.odometer_in === "" || b.odometer_in == null ? null : n(b.odometer_in);
     if (row.odometer_out == null && b.odometer_out) { upd.odometer_out = n(b.odometer_out); row.odometer_out = n(b.odometer_out); }
     if (b.extra_km !== undefined && b.extra_km !== "") upd.extra_km_manual = n(b.extra_km) || null;
