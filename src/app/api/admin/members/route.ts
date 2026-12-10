@@ -22,3 +22,17 @@ export async function POST(req: Request) {
   } catch { return NextResponse.json({ error: "A member with this NIC already exists" }, { status: 409 }); }
   return NextResponse.json({ ok: true });
 }
+
+// Admin only: delete a customer and their private documents. Bookings/invoices are kept for accounting.
+export async function DELETE(req: Request) {
+  const { isAdmin } = await import("@/lib/auth/requireAdmin");
+  if (!(await isAdmin())) return NextResponse.json({ error: "Only the admin can delete customers" }, { status: 403 });
+  const { DB, PRIVATE_STORAGE } = await cfEnv(); if (!DB) return NextResponse.json({ error: "Database not bound" }, { status: 503 });
+  const id = new URL(req.url).searchParams.get("id") || "";
+  const c = (await DB.prepare("SELECT * FROM customers WHERE id=?").bind(id).all<Record<string, string | null>>()).results[0];
+  if (!c) return NextResponse.json({ error: "Customer not found" }, { status: 404 });
+  for (const [k, v] of Object.entries(c)) if (k.endsWith("_key") && v) await (PRIVATE_STORAGE as unknown as { delete?: (k: string) => Promise<void> })?.delete?.(v).catch(() => null);
+  await DB.batch([DB.prepare("DELETE FROM customers WHERE id=?").bind(id),
+    DB.prepare("INSERT INTO audit_logs (actor,action,entity,entity_id,detail) VALUES ('admin','delete_customer','customers',?,?)").bind(id, `${c.full_name} / ${c.nic ?? ""}`)]);
+  return NextResponse.json({ ok: true });
+}
