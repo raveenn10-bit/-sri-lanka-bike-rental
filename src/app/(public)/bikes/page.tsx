@@ -4,7 +4,8 @@ import { BikesCatalogClient } from "@/components/public/BikesCatalogClient";
 import type { RentalPlan } from "@/types/database";
 
 export const metadata: Metadata = {
-  title: "Bike Catalogue & Rental Rates",
+  title: "Scooter & Motorcycle Rental Prices in Sri Lanka (LKR)",
+  alternates: { canonical: "/bikes" },
   description:
     "Browse Honda Dio BS3, Honda Dio BS4, Honda Dio DX, TVS Wego, TVS Ntorq, Bajaj Pulsar 150, Yamaha FZ V2, and Bajaj CT100 with live availability and LKR rates.",
 };

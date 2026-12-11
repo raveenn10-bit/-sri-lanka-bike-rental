@@ -4,6 +4,7 @@ import { BookingFormClient } from "@/components/public/BookingFormClient";
 import type { RentalPlan } from "@/types/database";
 
 export const metadata: Metadata = {
+  alternates: { canonical: "/booking" },
   title: "Online Bike Rental Booking",
   description:
     "Request a scooter or motorcycle rental online in Sri Lanka. Instant LKR cost & refundable deposit estimate with one free helmet included.",

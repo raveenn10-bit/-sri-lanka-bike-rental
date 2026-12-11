@@ -1,3 +1,5 @@
+import { JsonLd, businessJsonLd } from "@/lib/seo";
+import { APPROVED_BIKE_CATALOGUE } from "@/lib/constants/catalogue";
 import type { Metadata, Viewport } from "next";
 import { Plus_Jakarta_Sans, Noto_Sans_Sinhala } from "next/font/google";
 import "./globals.css";
@@ -21,35 +23,30 @@ const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://srilankabikerentals
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: {
-    default: `${BUSINESS_INFO.name} | Scooter & Motorcycle Rentals in Pannipitiya, Colombo`,
+    default: "Bike Rental Colombo & Maharagama | Scooter Rent Sri Lanka from Rs.2,000/day",
     template: `%s | ${BUSINESS_INFO.name}`,
   },
   description:
-    "Explore Sri Lanka your way with flexible daily, weekly, and monthly scooter & motorcycle rentals in Pannipitiya, Colombo. Honda Dio, TVS Ntorq, Bajaj Pulsar 150, Yamaha FZ V2. One free helmet included.",
+    "Rent a scooter or motorcycle in Maharagama, Pannipitiya & Colombo, Sri Lanka. Honda Dio, TVS Ntorq, Pulsar 150, Yamaha FZ from Rs. 2,000/day — daily, weekly & monthly bike hire for tourists and locals. Free helmet. Book on WhatsApp 077 457 8474.",
   keywords: [
-    "Bike rentals Sri Lanka",
-    "Scooter rental Colombo",
-    "Motorcycle rental Pannipitiya",
-    "Honda Dio rental Sri Lanka",
-    "Monthly bike rental Sri Lanka",
-    "Bike rental for tourists",
+    "bike rental Sri Lanka", "bike rental Colombo", "scooter rental Colombo", "bike rent Maharagama", "bike rental Pannipitiya", "scooter rent Sri Lanka",
+    "motorcycle rental Sri Lanka", "Honda Dio rent", "monthly bike rental Sri Lanka", "bike hire for tourists Sri Lanka", "rent a bike Kottawa", "rent a bike Nugegoda",
+    "බයික් කුලියට", "බයික් රෙන්ට් මහරගම", "ස්කූටර් කුලියට කොළඹ",
   ],
+  applicationName: BUSINESS_INFO.name,
+  category: "travel",
   manifest: "/manifest.json",
-  icons: {
-    icon: "/icons/icon-192.png",
-    apple: "/icons/apple-touch-icon.png",
-  },
+  icons: { icon: "/icons/icon-192.png", apple: "/icons/apple-touch-icon.png" },
   openGraph: {
-    type: "website",
-    locale: "en_LK",
-    siteName: BUSINESS_INFO.name,
-    title: `${BUSINESS_INFO.name} — ${BUSINESS_INFO.tagline}`,
-    description: BUSINESS_INFO.subTagline,
-    images: [{ url: "/images/og-image.jpg", width: 1200, height: 630, alt: BUSINESS_INFO.name }],
+    type: "website", locale: "en_LK", siteName: BUSINESS_INFO.name, url: "/",
+    title: "Bike & Scooter Rental in Colombo / Maharagama — Sri Lanka Bike Rentals",
+    description: "Daily, weekly & monthly scooter and motorcycle rentals from Rs. 2,000/day. Free helmet. Pannipitiya, Colombo.",
+    images: [{ url: "/images/og-image.jpg", width: 1200, height: 630, alt: "Sri Lanka Bike Rentals — scooter & motorcycle rental in Colombo" }],
   },
-  alternates: {
-    canonical: "/",
-  },
+  twitter: { card: "summary_large_image", title: "Bike Rental Colombo & Maharagama | Sri Lanka Bike Rentals", description: "Scooter & motorcycle rental from Rs. 2,000/day. Free helmet.", images: ["/images/og-image.jpg"] },
+  robots: { index: true, follow: true, googleBot: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1, "max-video-preview": -1 } },
+  alternates: { canonical: "/" },
+  other: { "geo.region": "LK-11", "geo.placename": "Pannipitiya, Colombo, Sri Lanka" },
 };
 
 export const viewport: Viewport = {
@@ -59,32 +56,10 @@ export const viewport: Viewport = {
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
-  const localBusinessJsonLd = {
-    "@context": "https://schema.org",
-    "@type": "LocalBusiness",
-    name: BUSINESS_INFO.name,
-    url: siteUrl,
-    telephone: BUSINESS_INFO.primaryPhone,
-    email: BUSINESS_INFO.email,
-    address: {
-      "@type": "PostalAddress",
-      streetAddress: "572/4, Subhasadhaka Mawatha, Arawwala",
-      addressLocality: "Pannipitiya",
-      addressRegion: "Western Province",
-      addressCountry: "LK",
-    },
-    openingHours: "Mo-Su 08:00-18:00",
-    priceRange: "LKR 2000 - LKR 50000",
-    sameAs: [BUSINESS_INFO.facebookUrl, BUSINESS_INFO.instagramUrl],
-  };
-
   return (
     <html lang="en" className={`${jakarta.variable} ${sinhala.variable}`}>
       <body className="min-h-screen bg-white font-sans text-brand-charcoal antialiased">
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(localBusinessJsonLd) }}
-        />
+        <JsonLd data={businessJsonLd(APPROVED_BIKE_CATALOGUE)} />
         <AppProviders>{children}</AppProviders>
       </body>
     </html>

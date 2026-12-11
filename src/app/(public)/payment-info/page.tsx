@@ -4,6 +4,7 @@ import { Building2, Landmark, CreditCard, Banknote } from "lucide-react";
 import { BUSINESS_INFO } from "@/lib/constants/business";
 
 export const metadata: Metadata = {
+  alternates: { canonical: "/payment-info" },
   title: "Payment Information",
   description: `Accepted payment methods and Bank of Ceylon transfer details for ${BUSINESS_INFO.name} (${BUSINESS_INFO.registeredCompany}).`,
 };

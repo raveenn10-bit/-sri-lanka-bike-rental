@@ -3,6 +3,7 @@ import { MapPin, Phone, Mail, Clock, MessageCircle, ExternalLink } from "lucide-
 import { BUSINESS_INFO } from "@/lib/constants/business";
 
 export const metadata: Metadata = {
+  alternates: { canonical: "/contact" },
   title: "Contact & Location",
   description: `Contact ${BUSINESS_INFO.name} at ${BUSINESS_INFO.address} or call ${BUSINESS_INFO.primaryPhone}.`,
 };

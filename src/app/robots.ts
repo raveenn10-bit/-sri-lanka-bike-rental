@@ -1,15 +1,14 @@
 import type { MetadataRoute } from "next";
-
+import { SITE_URL } from "@/lib/seo";
+const PRIVATE = ["/admin", "/erp", "/pos", "/login", "/api/", "/customer/"];
 export default function robots(): MetadataRoute.Robots {
-  const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://srilankabikerentals.lk";
   return {
     rules: [
-      {
-        userAgent: "*",
-        allow: ["/", "/bikes", "/booking", "/about", "/contact", "/terms", "/privacy"],
-        disallow: ["/admin", "/pos", "/login", "/api/"],
-      },
+      { userAgent: "*", allow: "/", disallow: PRIVATE },
+      // generative search / AI assistants (GEO)
+      { userAgent: ["GPTBot", "OAI-SearchBot", "ChatGPT-User", "ClaudeBot", "Claude-SearchBot", "PerplexityBot", "Google-Extended", "Applebot-Extended", "Bingbot"], allow: "/", disallow: PRIVATE },
     ],
-    sitemap: `${baseUrl}/sitemap.xml`,
+    sitemap: `${SITE_URL}/sitemap.xml`,
+    host: SITE_URL,
   };
 }

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { FileCheck2, ShieldCheck, Gauge, Fuel } from "lucide-react";
 
 export const metadata: Metadata = {
+  alternates: { canonical: "/how-to-rent" },
   title: "How to Rent",
   description: "Required documents, guarantor rules, mileage allowance, fuel policy, and rental steps at Sri Lanka Bike Rentals.",
 };

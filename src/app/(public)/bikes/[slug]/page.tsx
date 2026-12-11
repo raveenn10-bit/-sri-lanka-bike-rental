@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { JsonLd, bikeJsonLd } from "@/lib/seo";
 import type { Metadata } from "next";
 import { ArrowLeft, ShieldCheck, MessageCircle, CheckCircle2 } from "lucide-react";
 import { getPublicBikeBySlug, getPublicCatalogue } from "@/lib/data/catalogue";
@@ -23,8 +24,10 @@ export async function generateMetadata({
   const bike = await getPublicBikeBySlug(slug);
   if (!bike) return { title: "Bike Not Found" };
   return {
-    title: `${bike.name} Rental in Sri Lanka`,
-    description: `Rent ${bike.name} from ${formatLKR(bike.daily_rate_lkr)}/day with one free helmet included.`,
+    title: `${bike.name} for Rent in Colombo & Maharagama — ${formatLKR(bike.daily_rate_lkr)}/day`,
+    description: `Rent a ${bike.name} (${bike.engine_cc}cc, ${bike.transmission}) in Sri Lanka: ${formatLKR(bike.daily_rate_lkr)}/day, ${formatLKR(bike.weekly_rate_lkr)}/week, ${formatLKR(bike.monthly_rate_lkr)}/month. Free helmet, 100 km/day included. Pannipitiya, Colombo.`,
+    alternates: { canonical: `/bikes/${bike.slug}` },
+    openGraph: { title: `${bike.name} Rental — Sri Lanka Bike Rentals`, images: [{ url: bike.image_url, alt: `${bike.name} for rent in Sri Lanka` }] },
   };
 }
 
@@ -44,6 +47,7 @@ export default async function BikeDetailsPage({
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
+      <JsonLd data={bikeJsonLd(bike)} />
       <Link
         href="/bikes"
         className="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-600 hover:text-brand-red"

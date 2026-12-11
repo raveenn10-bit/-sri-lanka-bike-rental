@@ -5,6 +5,7 @@ import { ShieldCheck, MapPin, Clock } from "lucide-react";
 import { BUSINESS_INFO } from "@/lib/constants/business";
 
 export const metadata: Metadata = {
+  alternates: { canonical: "/about" },
   title: "About Us",
   description: `Learn about ${BUSINESS_INFO.name} in Arawwala, Pannipitiya, Sri Lanka.`,
 };
