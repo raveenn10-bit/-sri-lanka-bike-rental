@@ -41,21 +41,9 @@ export function Navbar() {
 
       <nav className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 sm:px-6">
         <Link href="/" className="flex items-center gap-2.5">
-          {BUSINESS_INFO.logoUrl ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={BUSINESS_INFO.logoUrl} alt={BUSINESS_INFO.name} className="h-10 w-10 rounded-full object-cover" />
-          ) : (
-          <div className="flex h-10 w-10 items-center justify-center rounded-full bg-brand-red font-extrabold tracking-tight text-white shadow-sm">
-            SLBR
-          </div>)}
-          <div className="leading-tight">
-            <span className="block text-base font-extrabold tracking-tight text-brand-charcoal sm:text-lg">
-              Sri Lanka <span className="text-brand-red">Bike Rentals</span>
-            </span>
-            <span className="block text-[10px] font-medium uppercase tracking-widest text-slate-500">
-              {BUSINESS_INFO.tagline}
-            </span>
-          </div>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={BUSINESS_INFO.logoUrl || "/images/logo.webp"} alt={BUSINESS_INFO.name} width={635} height={393} className="h-12 w-auto rounded-lg shadow-sm sm:h-14" />
+          <span className="hidden text-[10px] font-semibold uppercase leading-tight tracking-widest text-slate-500 md:block md:max-w-[140px]">{BUSINESS_INFO.tagline}</span>
         </Link>
 
         <div className="hidden items-center gap-5 lg:flex">

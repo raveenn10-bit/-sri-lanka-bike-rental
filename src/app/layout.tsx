@@ -36,7 +36,7 @@ export const metadata: Metadata = {
   applicationName: BUSINESS_INFO.name,
   category: "travel",
   manifest: "/manifest.json",
-  icons: { icon: "/icons/icon-192.png", apple: "/icons/apple-touch-icon.png" },
+  icons: { icon: [{ url: "/favicon.ico", sizes: "any" }, { url: "/icons/icon-48.png", sizes: "48x48", type: "image/png" }, { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" }], apple: "/icons/apple-touch-icon.png" },
   openGraph: {
     type: "website", locale: "en_LK", siteName: BUSINESS_INFO.name, url: "/",
     title: "Bike & Scooter Rental in Colombo / Maharagama — Sri Lanka Bike Rentals",

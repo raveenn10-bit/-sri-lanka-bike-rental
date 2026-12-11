@@ -10,12 +10,8 @@ export function Footer({ info }: { info?: SiteInfo }) {
       <div className="h-1 w-full bg-gradient-to-r from-brand-red via-amber-500 to-brand-deep" />
       <div className="mx-auto grid max-w-7xl grid-cols-2 gap-x-6 gap-y-8 px-4 py-10 sm:px-6 md:grid-cols-4 md:gap-10 md:py-14">
         <div className="col-span-2 space-y-3 md:col-span-1">
-          <div className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-full bg-brand-red font-extrabold text-white">
-              SLBR
-            </div>
-            <span className="text-lg font-extrabold text-white">{BUSINESS_INFO.name}</span>
-          </div>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={BUSINESS_INFO.logoUrl || "/images/logo.webp"} alt={BUSINESS_INFO.name} width={635} height={393} className="h-20 w-auto rounded-xl" />
           <p className="text-xs font-bold uppercase tracking-wider text-amber-400">
             {BUSINESS_INFO.tagline}
           </p>
