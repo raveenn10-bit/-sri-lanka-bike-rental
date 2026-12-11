@@ -2,7 +2,7 @@ import type { MetadataRoute } from "next";
 import { APPROVED_BIKE_CATALOGUE } from "@/lib/constants/catalogue";
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
+  const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://srilankabikerentals.lk";
   const staticRoutes = ["", "/bikes", "/booking", "/about", "/contact", "/terms", "/privacy"].map(
     (route) => ({
       url: `${baseUrl}${route}`,

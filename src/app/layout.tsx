@@ -16,7 +16,7 @@ const sinhala = Noto_Sans_Sinhala({
   display: "swap",
 });
 
-const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
+const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://srilankabikerentals.lk";
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
