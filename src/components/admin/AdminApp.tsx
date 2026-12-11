@@ -40,7 +40,7 @@ export function AdminApp({ portal }: { portal: "admin" | "erp" }) {
 
   const Side = (
     <nav className="flex h-full flex-col gap-1 p-3">
-      <div className="mb-4 flex items-center gap-2 px-2">{/* eslint-disable-next-line @next/next/no-img-element */}<img src="/icons/icon-192.png" alt="SLBR" className="h-10 w-10 rounded-xl" />
+      <div className="mb-4 flex items-center gap-2 px-2">{/* eslint-disable-next-line @next/next/no-img-element */}<img src="/images/logo-round.png" alt="SLBR" className="h-11 w-11 rounded-full" />
         <div className="leading-tight"><p className="text-sm font-extrabold text-white">{portal === "admin" ? "Admin" : "ERP"} Console</p><p className="text-[10px] text-slate-400">{me?.user ?? "…"} · {me?.role}</p></div></div>
       {allowed.map((n) => <button key={n.key} onClick={() => go(n.key)} className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold transition ${view === n.key ? "bg-brand-red text-white shadow" : "text-slate-300 hover:bg-white/10"}`}><n.icon className="h-4 w-4" />{n.label}</button>)}
       {(me?.role === "admin" || me?.perms.includes("pos")) && <Link href="/pos" className="mt-2 flex items-center gap-3 rounded-xl border border-white/15 px-3 py-2.5 text-sm font-bold text-white hover:bg-white/10"><ShoppingCart className="h-4 w-4" />Open POS</Link>}
