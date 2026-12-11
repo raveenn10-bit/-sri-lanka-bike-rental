@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowLeft, Search, CheckCircle2 } from "lucide-react";
@@ -18,7 +18,7 @@ export function PosD1() {
   const [bikes, setBikes] = useState<PublicBikeModel[]>([]); const [bike, setBike] = useState<PublicBikeModel | null>(null);
   const [plan, setPlan] = useState<keyof typeof PLAN_H>("daily"); const [units, setUnits] = useState(1);
   const [start, setStart] = useState(local(new Date()));
-  const [c, setC] = useState({ full_name: "", phone: "", nic: "" }); const [custId, setCustId] = useState<string | null>(null); const [otpId, setOtpId] = useState<string | null>(null); const [lookup, setLookup] = useState("");
+  const [c, setC] = useState({ full_name: "", phone: "", nic: "" }); const [custId, setCustId] = useState<string | null>(null); const [otpId, setOtpId] = useState<string | null>(null); const [otpTrig, setOtpTrig] = useState(0); const pending = useRef(false); const [lookup, setLookup] = useState("");
   const [advance, setAdvance] = useState(""); const [method, setMethod] = useState("cash"); const [odo, setOdo] = useState("");
   const [msg, setMsg] = useState(""); const [done, setDone] = useState<{ id: string; booking_number: string; total: number; balance: number; customer_id?: string | null } | null>(null); const [busy, setBusy] = useState(false);
   const [key, setKey] = useState(() => crypto.randomUUID());
@@ -32,10 +32,12 @@ export function PosD1() {
     const r = await fetch(`/api/pos?lookup=${encodeURIComponent(lookup)}`); const d = await r.json();
     if (d.customer) { setCustId(d.customer.id); setC({ full_name: d.customer.full_name, phone: d.customer.phone, nic: d.customer.nic || "" }); setMsg("Returning customer loaded ✓"); } else { setCustId(null); setC({ ...c, nic: /^\d/.test(lookup) && lookup.length > 9 ? lookup : c.nic }); setMsg("New customer — enter details"); }
   }
-  async function submit() {
+  async function submit(otpOverride?: string) {
     if (!bike) return setMsg("Select a bike"); setBusy(true); setMsg("");
-    const r = await fetch("/api/pos", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...c, model_id: bike.id, plan, pickup_at: iso(start), return_at: iso(end), advance, method, odometer_out: odo, unit_plate: plate, otp_id: otpId, idempotency_key: key }) });
-    const d = await r.json(); setBusy(false); if (!r.ok) return setMsg(d.error); setDone(d);
+    const r = await fetch("/api/pos", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...c, model_id: bike.id, plan, pickup_at: iso(start), return_at: iso(end), advance, method, odometer_out: odo, unit_plate: plate, otp_id: otpOverride ?? otpId, idempotency_key: key }) });
+    const d = await r.json(); setBusy(false);
+    if (!r.ok) { if (/OTP/i.test(d.error)) { pending.current = true; setOtpTrig((t) => t + 1); return setMsg("OTP sent — enter the customer's code"); } return setMsg(d.error); }
+    setDone(d);
   }
   const reset = () => { setDone(null); setBike(null); setC({ full_name: "", phone: "", nic: "" }); setAdvance(""); setOdo(""); setPlate(""); setLookup(""); setCustId(null); setKey(crypto.randomUUID()); setMsg(""); };
   const inp = "w-full rounded-xl border border-slate-200 bg-white px-3 py-3 text-base";
@@ -73,7 +75,7 @@ export function PosD1() {
             <div className="grid gap-2 sm:grid-cols-3"><input className={inp} placeholder="Full name" value={c.full_name} onChange={(e) => setC({ ...c, full_name: e.target.value })} />
               <input className={inp} inputMode="tel" placeholder="Phone" value={c.phone} onChange={(e) => setC({ ...c, phone: e.target.value })} />
               <input className={inp} placeholder="NIC / Passport" value={c.nic} onChange={(e) => setC({ ...c, nic: e.target.value })} /></div>
-            <OtpGate phone={c.phone} purpose="rental_bill" onChange={setOtpId} />
+            <OtpGate phone={c.phone} purpose="rental_bill" trigger={otpTrig} onChange={(id) => { setOtpId(id); if (id && pending.current) { pending.current = false; submit(id); } }} />
             {custId && <a href={`/pos/docs?customer=${custId}&auto=1`} target="_blank" rel="noreferrer" className="block rounded-xl border-2 border-dashed py-2.5 text-center text-sm font-bold text-slate-700">🖨 Print this customer&apos;s ID documents</a>}</div>
         </section>
         <aside className="space-y-3 lg:sticky lg:top-20 lg:self-start">
@@ -99,7 +101,7 @@ export function PosD1() {
         </aside>
       </div>
       <div className="fixed inset-x-0 bottom-0 z-20 border-t bg-white p-3 lg:static lg:mx-auto lg:max-w-7xl lg:border-0 lg:bg-transparent lg:px-4">
-        <button disabled={busy || !bike || !c.full_name || !c.phone} onClick={submit} className="w-full rounded-2xl bg-brand-red py-4 text-lg font-extrabold text-white shadow-lg disabled:opacity-40 lg:ml-auto lg:block lg:w-[380px]">
+        <button disabled={busy || !bike || !c.full_name || !c.phone} onClick={() => submit()} className="w-full rounded-2xl bg-brand-red py-4 text-lg font-extrabold text-white shadow-lg disabled:opacity-40 lg:ml-auto lg:block lg:w-[380px]">
           {busy ? "Saving…" : `Start rental${quote ? " · " + formatLKR(quote.total) : ""}`}</button></div></>}
     </div>
   );

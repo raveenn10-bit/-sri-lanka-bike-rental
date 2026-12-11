@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { IdCard, Upload, Camera } from "lucide-react";
 import { OtpGate } from "./OtpGate";
 type M = { id?: string; full_name: string; nic?: string; phone: string; whatsapp?: string; email?: string; address?: string; bookings?: number; id_front_key?: string; id_back_key?: string; licence_key?: string; licence_back_key?: string; bill_key?: string; guarantor_id_front_key?: string; guarantor_id_back_key?: string; guarantor_name?: string; guarantor_nic?: string; guarantor_phone?: string; is_demo?: number; otp_id?: string | null };
@@ -30,9 +30,12 @@ export function MembersManager() {
   const [rows, setRows] = useState<M[]>([]); const [f, setF] = useState<M | null>(null); const [msg, setMsg] = useState(""); const [q, setQ] = useState("");
   const load = async () => { const r = await fetch("/api/admin/members"); const d = await r.json(); r.ok ? setRows(d.members) : setMsg(d.error); };
   useEffect(() => { load(); }, []);
-  async function save() {
-    const r = await fetch("/api/admin/members", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(f) });
-    const d = await r.json(); if (!r.ok) return setMsg(d.error); setMsg("Saved ✓ — customer can now sign in on the website with name + NIC"); setF(null); load();
+  const [otpTrig, setOtpTrig] = useState(0); const pending = useRef(false);
+  async function save(override?: Partial<M>) {
+    const body = { ...f, ...override };
+    const r = await fetch("/api/admin/members", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    const d = await r.json();
+    if (!r.ok) { if (/OTP/i.test(d.error)) { pending.current = true; setOtpTrig((t) => t + 1); return setMsg("OTP sent to the customer — enter the 6-digit code to finish saving"); } return setMsg(d.error); } setMsg("Saved ✓ — customer can now sign in on the website with name + NIC"); setF(null); load();
   }
   async function del(m: M) {
     if (!confirm(`Delete ${m.full_name}? Their saved documents are removed too. Past bookings and invoices are kept.`)) return;
@@ -66,7 +69,7 @@ export function MembersManager() {
             {([["full_name", "Full name (as on NIC)"], ["nic", "NIC / Passport no."], ["phone", "Phone"], ["whatsapp", "WhatsApp"], ["email", "Email"], ["address", "Address"]] as const).map(([k, l]) =>
               <label key={k} className="text-xs font-bold text-slate-600">{l}<input className={inp} value={f[k] || ""} onChange={(e) => setF({ ...f, [k]: e.target.value })} /></label>)}
           </div>
-          {!f.id && <OtpGate phone={f.phone || ""} purpose="add_customer" onChange={(id) => setF((x) => (x ? { ...x, otp_id: id } : x))} />}
+          {!f.id && <OtpGate phone={f.phone || ""} purpose="add_customer" trigger={otpTrig} onChange={(id) => { setF((x) => (x ? { ...x, otp_id: id } : x)); if (id && pending.current) { pending.current = false; save({ otp_id: id }); } }} />}
           <p className="pt-1 text-xs font-bold uppercase text-slate-500">Guarantor</p>
           <div className="grid gap-2 sm:grid-cols-3">{([["guarantor_name", "Guarantor name"], ["guarantor_nic", "Guarantor NIC"], ["guarantor_phone", "Guarantor phone"]] as const).map(([k, l]) =>
             <label key={k} className="text-xs font-bold text-slate-600">{l}<input className={inp} value={f[k] || ""} onChange={(e) => setF({ ...f, [k]: e.target.value })} /></label>)}</div>
@@ -75,7 +78,7 @@ export function MembersManager() {
           {f.id && <a href={`/pos/docs?customer=${f.id}&auto=1`} target="_blank" rel="noreferrer" className="block rounded-lg border py-2 text-center text-xs font-bold">🖨 Print saved documents</a>}
           <p className="text-[11px] text-slate-500">Website login for this customer: their full name + NIC number.</p>
           <div className="flex justify-end gap-2 pt-2">{f.id && <button onClick={() => del(f)} className="mr-auto rounded-lg border border-red-200 px-4 py-2 text-sm font-bold text-brand-red">Delete customer</button>}<button onClick={() => setF(null)} className="rounded-lg border px-4 py-2 text-sm font-bold">Cancel</button>
-            <button onClick={save} className="rounded-lg bg-brand-red px-5 py-2 text-sm font-bold text-white">Save</button></div>
+            <button onClick={() => save()} className="rounded-lg bg-brand-red px-5 py-2 text-sm font-bold text-white">Save</button></div>
         </div></div>}
     </div>
   );
