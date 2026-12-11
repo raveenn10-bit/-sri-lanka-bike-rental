@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils";
 
 const NAV_LINKS = [
   { href: "/", label: "Home" },
-  { href: "/bikes", label: "Available Motorcycles" },
+  { href: "/bikes", label: "Bikes & Prices" },
   { href: "/how-to-rent", label: "How to Rent" },
   { href: "/booking", label: "Booking" },
   { href: "/payment-info", label: "Payment Info" },
@@ -40,19 +40,19 @@ export function Navbar() {
       </div>
 
       <nav className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 sm:px-6">
-        <Link href="/" className="flex items-center gap-2.5">
+        <Link href="/" className="flex shrink-0 items-center gap-2.5">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={BUSINESS_INFO.logoUrl || "/images/logo-dark.webp"} alt={BUSINESS_INFO.name} width={1400} height={834} className="h-14 w-auto sm:h-16" />
-          <span className="hidden text-[10px] font-semibold uppercase leading-tight tracking-widest text-slate-500 md:block md:max-w-[140px]">{BUSINESS_INFO.tagline}</span>
+          <span className="hidden text-[10px] font-semibold uppercase leading-tight tracking-widest text-slate-500 2xl:block 2xl:max-w-[140px]">{BUSINESS_INFO.tagline}</span>
         </Link>
 
-        <div className="hidden items-center gap-5 lg:flex">
+        <div className="hidden flex-nowrap items-center gap-0.5 lg:flex xl:gap-1.5">
           {NAV_LINKS.map((item) => (
             <Link
               key={item.href}
               href={item.href}
               className={cn(
-                "rounded-full px-3 py-1.5 text-xs font-bold transition-colors",
+                "whitespace-nowrap rounded-full px-2.5 py-1.5 text-xs font-bold transition-colors xl:px-3",
                 pathname === item.href
                   ? "bg-red-50 text-brand-red"
                   : "text-slate-700 hover:text-brand-red"
@@ -63,10 +63,10 @@ export function Navbar() {
           ))}
         </div>
 
-        <div className="hidden items-center gap-2.5 md:flex">
+        <div className="hidden shrink-0 items-center gap-2 md:flex">
           <Link
             href="/customer/login"
-            className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 px-3.5 py-2 text-xs font-bold text-brand-charcoal transition hover:border-brand-red hover:text-brand-red"
+            className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-slate-200 px-3.5 py-2 text-xs font-bold text-brand-charcoal transition hover:border-brand-red hover:text-brand-red"
           >
             <User className="h-3.5 w-3.5" />
             Customer Login
@@ -75,10 +75,10 @@ export function Navbar() {
             href={BUSINESS_INFO.whatsappUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 rounded-full bg-brand-red px-4 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-brand-deep"
+            className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-brand-red px-4 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-brand-deep"
           >
             <MessageCircle className="h-3.5 w-3.5" />
-            WhatsApp Inquiry
+            <span className="lg:hidden xl:inline">WhatsApp Inquiry</span><span className="hidden lg:inline xl:hidden">WhatsApp</span>
           </a>
         </div>
 
