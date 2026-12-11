@@ -6,7 +6,7 @@
   "scope": "/",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#111827",
+  "background_color": "#FFFFFF",
   "theme_color": "#DC2626",
   "categories": ["business", "productivity", "travel"],
   "icons": [

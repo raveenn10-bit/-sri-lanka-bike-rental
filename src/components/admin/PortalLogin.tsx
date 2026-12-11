@@ -24,6 +24,8 @@ export function PortalLogin({ portal }: { portal: "admin" | "erp" }) {
       <div className="absolute -bottom-40 -right-40 h-[28rem] w-[28rem] rounded-full bg-red-900/40 blur-3xl" />
       <motion.form onSubmit={submit} initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }}
         className="relative w-full max-w-md rounded-3xl border border-white/10 bg-white/95 p-8 shadow-2xl backdrop-blur">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/images/logo-dark.webp" alt="Sri Lanka Bike Rentals" className="mx-auto mb-4 h-20 w-auto" />
         <Link href="/" className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-brand-red"><ArrowLeft className="h-3.5 w-3.5" />Back to website</Link>
         <div className="mt-5 flex items-center gap-3">
           <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-brand-red text-white">{isAdmin ? <ShieldCheck className="h-6 w-6" /> : <Boxes className="h-6 w-6" />}</div>

@@ -30,7 +30,7 @@ export default async function InvoicePage({ params, searchParams }: { params: Pr
       <article className="mx-auto flex min-h-[297mm] w-[210mm] max-w-full flex-col bg-white p-[14mm] text-[11pt] text-slate-800 shadow-xl print:shadow-none">
         <header className="flex items-start justify-between border-b-4 border-brand-red pb-5">
           <div>
-            <div className="flex items-center gap-3">{/* eslint-disable-next-line @next/next/no-img-element */}<img src="/images/logo.webp" alt="Sri Lanka Bike Rentals" className="h-16 w-auto [print-color-adjust:exact] [-webkit-print-color-adjust:exact]" />
+            <div className="flex items-center gap-3">{/* eslint-disable-next-line @next/next/no-img-element */}<img src="/images/logo-dark.webp" alt="Sri Lanka Bike Rentals" className="h-16 w-auto [print-color-adjust:exact] [-webkit-print-color-adjust:exact]" />
               <div><p className="text-xl font-extrabold text-brand-charcoal">Sri Lanka <span className="text-brand-red">Bike Rentals</span></p>
                 <p className="text-[9pt] font-semibold uppercase tracking-wider text-slate-500">EVOLUTION HOLDINGS (PRIVATE) LIMITED</p></div></div>
             <p className="mt-3 text-[9pt] leading-relaxed text-slate-500">{BUSINESS_INFO.address}<br />{BUSINESS_INFO.primaryPhone} / {BUSINESS_INFO.secondaryPhone} • {BUSINESS_INFO.email}</p>
