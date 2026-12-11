@@ -13,6 +13,7 @@ import { Guide } from "./Guide";
 import { DailyReport } from "./DailyReport";
 import { BackupPanel } from "./BackupPanel";
 import { RequestsPanel } from "./RequestsPanel";
+import { AdminAccount } from "./AdminAccount";
 
 type Access = { role: "admin" | "staff"; user: string; perms: string[] };
 type Key = "overview" | "rentals" | "customers" | "finance" | "fleet" | "sms" | "website" | "access" | "guide";
@@ -27,7 +28,7 @@ const NAV: { key: Key; label: string; icon: React.ComponentType<{ className?: st
   { key: "access", label: "Staff & Access", icon: ShieldCheck, admin: true },
   { key: "guide", label: "Guide", icon: BookOpen },
 ];
-const TABS: Partial<Record<Key, string[]>> = { website: ["Site details", "Customer reviews"], customers: ["Customers", "Account requests"], overview: ["Dashboard", "Daily report"], rentals: ["All", "Pending", "Active", "Returned"], finance: ["Payments", "Expenses", "Parts sales"], fleet: ["Bikes & prices", "Number plates", "Job cards", "Spare parts"], access: ["Staff", "Backup & demo", "Audit log"], sms: ["Send", "Templates", "Settings", "Log"] };
+const TABS: Partial<Record<Key, string[]>> = { website: ["Site details", "Customer reviews"], customers: ["Customers", "Account requests"], overview: ["Dashboard", "Daily report"], rentals: ["All", "Pending", "Active", "Returned"], finance: ["Payments", "Expenses", "Parts sales"], fleet: ["Bikes & prices", "Number plates", "Job cards", "Spare parts"], access: ["Staff", "My account", "Backup & demo", "Audit log"], sms: ["Send", "Templates", "Settings", "Log"] };
 
 export function AdminApp({ portal }: { portal: "admin" | "erp" }) {
   const [me, setMe] = useState<Access | null>(null);
@@ -66,6 +67,7 @@ export function AdminApp({ portal }: { portal: "admin" | "erp" }) {
         {me && t === "Daily report" && <DailyReport />}
         {me && t === "Parts sales" && <ModuleTable table="part_sales" />}
         {me && t === "Backup & demo" && <BackupPanel />}
+        {me && t === "My account" && <AdminAccount />}
         {me && view === "rentals" && <BookingsManager key={t} status={t === "All" ? undefined : t?.toLowerCase()} />}
         {me && t === "Customers" && <MembersManager />}
         {me && t === "Account requests" && <RequestsPanel />}
