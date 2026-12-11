@@ -42,7 +42,7 @@ export function Navbar() {
       <nav className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 sm:px-6">
         <Link href="/" className="flex items-center gap-2.5">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={BUSINESS_INFO.logoUrl || "/images/logo.webp"} alt={BUSINESS_INFO.name} width={635} height={393} className="h-12 w-auto rounded-lg shadow-sm sm:h-14" />
+          <img src={BUSINESS_INFO.logoUrl || "/images/logo.webp"} alt={BUSINESS_INFO.name} width={1400} height={834} className="h-12 w-auto drop-shadow-[0_1px_1px_rgba(0,0,0,0.25)] sm:h-14" />
           <span className="hidden text-[10px] font-semibold uppercase leading-tight tracking-widest text-slate-500 md:block md:max-w-[140px]">{BUSINESS_INFO.tagline}</span>
         </Link>
 

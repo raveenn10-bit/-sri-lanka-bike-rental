@@ -11,7 +11,7 @@ export function Footer({ info }: { info?: SiteInfo }) {
       <div className="mx-auto grid max-w-7xl grid-cols-2 gap-x-6 gap-y-8 px-4 py-10 sm:px-6 md:grid-cols-4 md:gap-10 md:py-14">
         <div className="col-span-2 space-y-3 md:col-span-1">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={BUSINESS_INFO.logoUrl || "/images/logo.webp"} alt={BUSINESS_INFO.name} width={635} height={393} className="h-20 w-auto rounded-xl" />
+          <img src={BUSINESS_INFO.logoUrl || "/images/logo.webp"} alt={BUSINESS_INFO.name} width={1400} height={834} className="h-20 w-auto" />
           <p className="text-xs font-bold uppercase tracking-wider text-amber-400">
             {BUSINESS_INFO.tagline}
           </p>

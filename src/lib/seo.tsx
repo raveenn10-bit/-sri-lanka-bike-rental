@@ -16,7 +16,7 @@ export function businessJsonLd(bikes: PublicBikeModel[]) {
         alternateName: ["SLB Rentals", "Sri Lanka Bike Rental", "Bike Rentals Maharagama"],
         slogan: BUSINESS_INFO.tagline,
         description: "Scooter and motorcycle rental in Maharagama / Pannipitiya, Colombo, Sri Lanka. Daily, weekly and monthly bike hire for tourists and locals with a free helmet.",
-        url: SITE_URL, logo: `${SITE_URL}/icons/icon-512.png`, image: `${SITE_URL}/images/og-image.jpg`,
+        url: SITE_URL, logo: `${SITE_URL}/images/logo.png`, image: `${SITE_URL}/images/og-image.jpg`,
         telephone: "+94774578474", email: BUSINESS_INFO.email,
         address: { "@type": "PostalAddress", streetAddress: "572/4, Subhasadhaka Mawatha, Arawwala", addressLocality: "Pannipitiya", addressRegion: "Western Province", postalCode: "10230", addressCountry: "LK" },
         hasMap: BUSINESS_INFO.googleMapsUrl,
