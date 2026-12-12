@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { CheckCircle2, MessageCircle, ShieldCheck, AlertCircle } from "lucide-react";
@@ -9,14 +9,30 @@ import { bookingRequestSchema, type BookingRequestInput } from "@/lib/validation
 import { buildWhatsAppBookingUrl, calculateRentalQuote } from "@/lib/pricing";
 import { formatLKR } from "@/lib/utils";
 
-function defaultDates() {
-  const now = new Date();
-  const pickup = new Date(now.getTime() + 2 * 60 * 60 * 1000);
-  const ret = new Date(pickup.getTime() + 24 * 60 * 60 * 1000);
-  return {
-    pickup: pickup.toISOString().slice(0, 16),
-    ret: ret.toISOString().slice(0, 16),
-  };
+// Sri Lanka time (UTC+05:30, no DST) — works the same on any visitor device/timezone.
+const SL_OFFSET_MS = 330 * 60 * 1000;
+const PLAN_DAYS: Record<string, number> = { daily: 1, weekly: 7, monthly: 30 };
+
+/** Format an instant as "YYYY-MM-DDTHH:mm" in Sri Lanka time (for datetime-local inputs). */
+function toSLInput(ms: number) {
+  return new Date(ms + SL_OFFSET_MS).toISOString().slice(0, 16);
+}
+/** Parse a datetime-local value as Sri Lanka time. */
+function fromSLInput(v: string) {
+  return new Date(`${v}:00+05:30`).getTime();
+}
+
+function defaultDates(plan: string) {
+  // Next full hour at least 2h from now, kept within 8:00–18:00 Sri Lanka time.
+  const now = Date.now();
+  const sl = new Date(now + SL_OFFSET_MS + 2 * 60 * 60 * 1000);
+  sl.setUTCMinutes(0, 0, 0);
+  sl.setUTCHours(sl.getUTCHours() + 1);
+  if (sl.getUTCHours() < 8) sl.setUTCHours(9);
+  else if (sl.getUTCHours() > 18) { sl.setUTCDate(sl.getUTCDate() + 1); sl.setUTCHours(9); }
+  const pickupMs = sl.getTime() - SL_OFFSET_MS;
+  const days = PLAN_DAYS[plan] ?? 1;
+  return { pickup: toSLInput(pickupMs), ret: toSLInput(pickupMs + days * 86400000) };
 }
 
 export function BookingFormClient({
@@ -28,7 +44,7 @@ export function BookingFormClient({
   initialSlug?: string;
   initialPlan?: RentalPlan;
 }) {
-  const defaults = useMemo(() => defaultDates(), []);
+  const defaults = useMemo(() => defaultDates(initialPlan), [initialPlan]);
   const initialBike =
     bikes.find((b) => b.slug === initialSlug && b.available_quantity > 0) ||
     bikes.find((b) => b.available_quantity > 0) ||
@@ -48,6 +64,7 @@ export function BookingFormClient({
     register,
     handleSubmit,
     watch,
+    setValue,
     formState: { errors, isSubmitting },
   } = useForm<BookingRequestInput>({
     resolver: zodResolver(bookingRequestSchema),
@@ -68,6 +85,17 @@ export function BookingFormClient({
   const watchedPickup = watch("pickup_at");
   const watchedReturn = watch("return_at");
   const watchedName = watch("customer_name");
+
+  // Auto-set return date when plan or pickup changes (daily +1, weekly +7, monthly +30 days).
+  const firstRun = useRef(true);
+  useEffect(() => {
+    if (firstRun.current) { firstRun.current = false; return; }
+    if (!watchedPickup) return;
+    const start = fromSLInput(watchedPickup);
+    if (Number.isNaN(start)) return;
+    const days = PLAN_DAYS[watchedPlan] ?? 1;
+    setValue("return_at", toSLInput(start + days * 86400000), { shouldValidate: true });
+  }, [watchedPlan, watchedPickup, setValue]);
   const watchedPhone = watch("customer_phone");
   const watchedNotes = watch("additional_requirements");
 
