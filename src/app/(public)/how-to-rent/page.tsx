@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { JsonLd, breadcrumbJsonLd, howToRentJsonLd } from "@/lib/seo";
 import { FileCheck2, ShieldCheck, Gauge, Fuel } from "lucide-react";
 
 export const metadata: Metadata = {
@@ -63,6 +64,8 @@ export default function HowToRentPage() {
           Submit Booking Request
         </Link>
       </div>
+      <JsonLd data={howToRentJsonLd()} />
+      <JsonLd data={breadcrumbJsonLd("How to Rent", "/how-to-rent")} />
     </div>
   );
 }

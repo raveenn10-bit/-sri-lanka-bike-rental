@@ -208,16 +208,16 @@ export function FaqAccordion() {
             <button
               type="button"
               onClick={() => setOpenIdx(isOpen ? null : idx)}
+              aria-expanded={isOpen}
               className="flex w-full items-center justify-between px-5 py-4 text-left text-sm font-bold text-brand-charcoal"
             >
-              <span>{item.q}</span>
+              <span className="faq-q">{item.q}</span>
               <ChevronDown className={`h-4 w-4 text-slate-500 transition ${isOpen ? "rotate-180 text-brand-red" : ""}`} />
             </button>
-            {isOpen && (
-              <div className="border-t border-slate-100 px-5 py-3.5 text-sm leading-relaxed text-slate-600">
-                {item.a}
-              </div>
-            )}
+            {/* Always in the HTML so search engines and AI crawlers can read every answer */}
+            <div hidden={!isOpen} className="faq-a border-t border-slate-100 px-5 py-3.5 text-sm leading-relaxed text-slate-600">
+              {item.a}
+            </div>
           </div>
         );
       })}

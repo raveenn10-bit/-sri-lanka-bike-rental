@@ -73,4 +73,28 @@ export const FAQS = [
     q: "How do I pay and what is the bank account for transfers?",
     a: "We accept Cash, Card, and Bank Transfer to Bank of Ceylon (Maharagama Branch), Account Name: EVOLUTION HOLDINGS PVT LTD, Account No: 89443722.",
   },
+  {
+    q: "How much does it cost to rent a bike in Colombo?",
+    a: "Scooter and motorcycle rentals at Sri Lanka Bike Rentals start from Rs. 2,000 per day. Weekly and monthly plans are cheaper per day, and a free helmet is included with every rental. See all bikes and prices at srilankabikerentals.lk/bikes.",
+  },
+  {
+    q: "Where is Sri Lanka Bike Rentals located?",
+    a: "We are at 572/4, Subhasadhaka Mawatha, Arawwala, Pannipitiya (Maharagama), close to Colombo. We serve Maharagama, Pannipitiya, Kottawa, Nugegoda, Homagama, Colombo and nearby areas, with airport pickup on request.",
+  },
+  {
+    q: "What are your opening hours?",
+    a: "We are open every day, including weekends, from 8:00 AM to 6:00 PM Sri Lanka time. You can also message us on WhatsApp at 077 457 8474.",
+  },
+  {
+    q: "Can I rent a bike for a week or a month?",
+    a: "Yes. The Weekly plan covers 7 days (7 x 24 hours) with 700 km included, and the Monthly plan covers 30 days with 3,000 km included. Both cost less per day than the Daily plan.",
+  },
+  {
+    q: "How do I book a scooter or motorcycle?",
+    a: "Choose a bike and plan on srilankabikerentals.lk/booking, pick your dates and send the request, or message us on WhatsApp at 077 457 8474. We confirm availability and approve the booking before pickup.",
+  },
+  {
+    q: "Do tourists need a guarantor to rent a bike?",
+    a: "A guarantor with an original NIC is compulsory for every rental. International visitors also need a valid passport and a driving authorisation recognised in Sri Lanka.",
+  },
 ] as const;

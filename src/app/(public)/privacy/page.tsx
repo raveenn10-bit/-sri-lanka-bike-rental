@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { BUSINESS_INFO } from "@/lib/constants/business";
 
 export const metadata: Metadata = {
+  alternates: { canonical: "/privacy" },
   title: "Privacy Policy",
 };
 

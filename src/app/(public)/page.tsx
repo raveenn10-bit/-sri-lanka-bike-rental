@@ -27,6 +27,9 @@ import {
 
 export const revalidate = 60;
 
+import type { Metadata } from "next";
+export const metadata: Metadata = { alternates: { canonical: "/" } };
+
 export default async function HomePage() {
   const bikes = await getPublicCatalogue();
   const { DB } = await cfEnv();

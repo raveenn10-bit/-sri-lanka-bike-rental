@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { FaqAccordion } from "@/components/public/HomeInteractive";
-import { JsonLd, faqJsonLd } from "@/lib/seo";
+import { JsonLd, faqJsonLd, breadcrumbJsonLd } from "@/lib/seo";
 
 export const metadata: Metadata = {
   title: "Bike Rental FAQ — Documents, Deposit, Mileage & Late Fees",
@@ -17,6 +17,7 @@ export default function FaqPage() {
       </h1>
       <FaqAccordion />
       <JsonLd data={faqJsonLd()} />
+      <JsonLd data={breadcrumbJsonLd("FAQ", "/faq")} />
     </div>
   );
 }
