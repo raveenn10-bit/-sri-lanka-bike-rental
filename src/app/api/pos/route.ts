@@ -1,3 +1,4 @@
+import { parseSL, toIsoSL } from "@/lib/time";
 import { NextResponse } from "next/server";
 import { can } from "@/lib/auth/requireAdmin";
 import { getPublicCatalogue } from "@/lib/data/catalogue";
@@ -6,7 +7,7 @@ import { cfEnv, uid } from "@/lib/cf";
 import { autoSms } from "@/lib/sms";
 import { consumeOtp } from "@/lib/otp";
 
-const fmtDate = (s: string) => new Date(s).toLocaleString("en-LK", { timeZone: "Asia/Colombo", dateStyle: "medium", timeStyle: "short" });
+const fmtDate = (s: string) => parseSL(s).toLocaleString("en-LK", { timeZone: "Asia/Colombo", dateStyle: "medium", timeStyle: "short" });
 
 export async function GET(req: Request) {
   if (!(await can("pos"))) return NextResponse.json({ error: "No POS access" }, { status: 403 });
@@ -29,6 +30,8 @@ export async function POST(req: Request) {
   const { DB } = await cfEnv(); if (!DB) return NextResponse.json({ error: "Database not bound" }, { status: 503 });
   const b = (await req.json()) as Record<string, string>;
   if (!b.full_name || !b.phone || !b.model_id || !b.pickup_at || !b.return_at) return NextResponse.json({ error: "Customer name, phone, bike and dates are required" }, { status: 400 });
+  b.pickup_at = toIsoSL(b.pickup_at); b.return_at = toIsoSL(b.return_at);
+  if (Number.isNaN(Date.parse(b.pickup_at)) || Number.isNaN(Date.parse(b.return_at))) return NextResponse.json({ error: "Invalid pickup/return date" }, { status: 400 });
   if (new Date(b.return_at) <= new Date(b.pickup_at)) return NextResponse.json({ error: "Return must be after pickup" }, { status: 400 });
   const bike = (await getPublicCatalogue()).find((m) => m.id === b.model_id);
   if (!bike || bike.available_quantity <= 0) return NextResponse.json({ error: "This bike is not available right now" }, { status: 409 });
@@ -69,7 +72,7 @@ export async function PATCH(req: Request) {
   if (b.action === "extend") {
     const days = Math.max(1, Math.min(60, n(b.days) || 1));
     upd.extra_days = (row.extra_days || 0) + days;
-    upd.return_at = new Date(new Date(row.return_at).getTime() + days * 864e5).toISOString();
+    upd.return_at = new Date(parseSL(row.return_at).getTime() + days * 864e5).toISOString();
   } else if (b.action === "return") {
     { const err = await consumeOtp(DB, b.otp_id, row.customer_phone); if (err) return NextResponse.json({ error: err }, { status: 400 }); }
     const oi = b.odometer_in === "" || b.odometer_in == null ? null : n(b.odometer_in);
