@@ -34,3 +34,9 @@ export async function autoSms(DB: D1Database, key: string, phone: string | null 
   const t = (await DB.prepare("SELECT body, auto_send FROM sms_templates WHERE id=?").bind(key).all<{ body: string; auto_send: number }>()).results[0];
   if (t?.auto_send) await sendSms(DB, phone, render(t.body, vars), key).catch(() => null);
 }
+
+/** When a rental's return time changes, let the 6h/3h reminders and late notices run again for the new time. */
+export async function resetDueReminders(DB: D1Database, bookingId: string) {
+  await DB.prepare("UPDATE bookings SET reminder_sent_at=NULL, late_notices_sent=0 WHERE id=?").bind(bookingId).run().catch(() => null);
+  await DB.prepare("UPDATE bookings SET reminder3_sent_at=NULL WHERE id=?").bind(bookingId).run().catch(() => null);
+}

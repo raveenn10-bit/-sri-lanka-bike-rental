@@ -4,7 +4,7 @@ import { can } from "@/lib/auth/requireAdmin";
 import { getPublicCatalogue } from "@/lib/data/catalogue";
 import { computeInvoice, type BookingRow } from "@/lib/billing/invoice";
 import { cfEnv, uid } from "@/lib/cf";
-import { autoSms } from "@/lib/sms";
+import { autoSms, resetDueReminders } from "@/lib/sms";
 import { consumeOtp } from "@/lib/otp";
 
 const fmtDate = (s: string) => parseSL(s).toLocaleString("en-LK", { timeZone: "Asia/Colombo", dateStyle: "medium", timeStyle: "short" });
@@ -91,6 +91,7 @@ export async function PATCH(req: Request) {
   if (pay) st.push(DB.prepare("INSERT INTO payments (id,booking_id,amount_lkr,method,kind,reference,status) VALUES (?,?,?,?,?,?,'confirmed')").bind(uid(), row.id, pay, b.method || "cash", b.action === "return" ? "balance" : "partial", `RCPT-${row.booking_number}-${Date.now().toString(36)}`));
   if (b.action === "return" && row.unit_plate) st.push(DB.prepare("UPDATE bike_units SET status='inspection', odometer=COALESCE(?,odometer) WHERE plate_no=?").bind(upd.odometer_in ?? null, row.unit_plate));
   await DB.batch(st);
+  if (b.action === "extend") await resetDueReminders(DB, row.id);
   const vars = { name: row.customer_name, bike: row.model_name, plate: row.unit_plate || "", booking: row.booking_number, amount: pay, balance: inv.balance, total: inv.total, return_date: fmtDate(String(next.return_at)) };
   if (b.action === "extend") await autoSms(DB, "rental_extended", row.customer_phone, vars);
   if (b.action === "return") await autoSms(DB, "returned_thanks", row.customer_phone, vars);
