@@ -205,7 +205,7 @@ export default async function HomePage() {
               <ul className="mt-5 space-y-3 text-sm text-slate-600">
                 <li className="flex items-start gap-2.5">
                   <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-brand-red" />
-                  Affordable daily, weekly, and monthly commuter packages starting from LKR 2,000/day.
+                  Affordable daily, weekly, and monthly commuter packages starting from LKR 2,500/day.
                 </li>
                 <li className="flex items-start gap-2.5">
                   <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-brand-red" />
@@ -253,7 +253,7 @@ export default async function HomePage() {
       <section className="bg-white py-14">
         <div className="mx-auto max-w-5xl px-4 sm:px-6">
           <h2 className="text-2xl font-extrabold text-brand-charcoal sm:text-3xl">Bike &amp; Scooter Rental in Colombo, Maharagama and Pannipitiya</h2>
-          <p className="mt-3 text-sm leading-relaxed text-slate-600">Sri Lanka Bike Rentals offers <b>daily, weekly and monthly scooter and motorcycle rentals</b> from our office in Arawwala, Pannipitiya — minutes from Maharagama, Kottawa and Nugegoda, and easy to reach from Colombo city. Choose a fuel-efficient <b>Honda Dio, TVS Wego or TVS Ntorq scooter</b> for city rides, or a <b>Bajaj Pulsar 150 or Yamaha FZ</b> for long trips to Kandy, Ella, Galle and the hill country. Prices start from <b>Rs. 2,000 per day</b>, every rental includes a <b>free helmet</b> and 100 km per day, and monthly plans are popular with tourists, students and working professionals.</p>
+          <p className="mt-3 text-sm leading-relaxed text-slate-600">Sri Lanka Bike Rentals offers <b>daily, weekly and monthly scooter and motorcycle rentals</b> from our office in Arawwala, Pannipitiya — minutes from Maharagama, Kottawa and Nugegoda, and easy to reach from Colombo city. Choose a fuel-efficient <b>Honda Dio, TVS Wego or TVS Ntorq scooter</b> for city rides, or a <b>Bajaj Pulsar 150 or Yamaha FZ</b> for long trips to Kandy, Ella, Galle and the hill country. Prices start from <b>Rs. 2,500 per day</b>, every rental includes a <b>free helmet</b> and 100 km per day, and monthly plans are popular with tourists, students and working professionals.</p>
           <p className="mt-3 text-sm leading-relaxed text-slate-600">To rent, bring your NIC or passport, a valid driving licence and a utility bill — international visitors need a passport and a driving permit recognised in Sri Lanka. Book online or message us on WhatsApp (077 457 8474) and pick up your bike the same day.</p>
           <div className="mt-4 flex flex-wrap gap-2">{AREA_PAGES.map((a) => <Link key={a.slug} href={`/bike-rental/${a.slug}`} className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600 hover:bg-brand-red hover:text-white">Bike rental {a.name}</Link>)}</div>
         </div>

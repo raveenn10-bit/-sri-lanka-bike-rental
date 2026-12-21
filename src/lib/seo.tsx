@@ -21,7 +21,7 @@ export function businessJsonLd(bikes: PublicBikeModel[]) {
         address: { "@type": "PostalAddress", streetAddress: "572/4, Subhasadhaka Mawatha, Arawwala", addressLocality: "Pannipitiya", addressRegion: "Western Province", postalCode: "10230", addressCountry: "LK" },
         hasMap: BUSINESS_INFO.googleMapsUrl,
         openingHoursSpecification: [{ "@type": "OpeningHoursSpecification", dayOfWeek: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"], opens: "08:00", closes: "18:00" }],
-        priceRange: "LKR 2,000 – 50,000", currenciesAccepted: "LKR, USD", paymentAccepted: "Cash, Bank transfer, Card",
+        priceRange: "From LKR 2,500 per day", currenciesAccepted: "LKR, USD", paymentAccepted: "Cash, Bank transfer, Card",
         areaServed: AREAS.map((a) => ({ "@type": "Place", name: `${a}, Sri Lanka` })),
         knowsAbout: ["Scooter rental", "Motorcycle rental", "Bike hire in Sri Lanka", "Tourist bike rental Colombo", "Monthly bike rental", "Airport bike delivery Katunayake", "Scooter rental for foreigners in Sri Lanka", "Motorbike touring Sri Lanka"],
         contactPoint: [{ "@type": "ContactPoint", telephone: "+94774578474", contactType: "customer service", availableLanguage: ["English", "Sinhala"], areaServed: "LK" }],
@@ -63,7 +63,7 @@ export const breadcrumbJsonLd = (name: string, path: string) => ({
 export const howToRentJsonLd = () => ({
   "@context": "https://schema.org", "@type": "HowTo", name: "How to rent a scooter or motorcycle in Sri Lanka",
   description: "Steps to rent a bike from Sri Lanka Bike Rentals in Maharagama / Pannipitiya, Colombo.",
-  estimatedCost: { "@type": "MonetaryAmount", currency: "LKR", value: 2000 },
+  estimatedCost: { "@type": "MonetaryAmount", currency: "LKR", value: 2500 },
   supply: [{ "@type": "HowToSupply", name: "NIC (Sri Lankans) or passport (foreigners)" }, { "@type": "HowToSupply", name: "Valid driving licence" }, { "@type": "HowToSupply", name: "Utility bill or paysheet (Sri Lankans only)" }, { "@type": "HowToSupply", name: "Guarantor NIC (Sri Lankans only)" }],
   step: [
     { "@type": "HowToStep", position: 1, name: "Choose a bike and plan", text: "Pick a scooter or motorcycle and a Daily, Weekly or Monthly plan.", url: `${SITE_URL}/bikes` },

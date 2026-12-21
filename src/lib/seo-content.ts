@@ -3,16 +3,16 @@ export type QA = { q: string; a: string };
 export type AreaPage = { slug: string; name: string; title: string; description: string; h1: string; answer: string; body: string[]; nearby: string[]; delivery?: string; faqs: QA[] };
 
 const COMMON = (place: string): QA[] => [
-  { q: `How much does it cost to rent a scooter in ${place}?`, a: `Scooters and motorbikes start from LKR 2,000 per day with a free helmet. Weekly and monthly plans cost less per day. Locals and tourists pay the same price; prices are shown in LKR and USD.` },
+  { q: `How much does it cost to rent a scooter in ${place}?`, a: `Scooters and motorbikes start from LKR 2,500 per day with a free helmet. Weekly and monthly plans cost less per day. Locals and tourists pay the same price; prices are shown in LKR and USD.` },
   { q: `What do I need to rent a bike in ${place}?`, a: `Sri Lankans need their NIC, driving licence, a guarantor's NIC and a utility bill or paysheet, plus a LKR 10,000 deposit. Foreigners need a passport and a valid driving licence (no guarantor), plus a LKR 30,000 or USD-equivalent deposit.` },
 ];
 
 export const AREA_PAGES: AreaPage[] = [
   {
     slug: "colombo", name: "Colombo", h1: "Bike & Scooter Rental in Colombo",
-    title: "Bike Rental Colombo — Scooter & Motorbike Hire from LKR 2,000/day",
-    description: "Rent a scooter or motorbike for Colombo from Sri Lanka Bike Rentals. Daily, weekly and monthly hire from LKR 2,000/day, free helmet, same price for tourists and locals. Call 077 457 8474.",
-    answer: "Sri Lanka Bike Rentals rents scooters and motorbikes for riding in Colombo from LKR 2,000 per day, with a free helmet and weekly or monthly plans. Bikes are collected from our office in Arawwala, Pannipitiya, on the southern side of Colombo.",
+    title: "Bike Rental Colombo — Scooter & Motorbike Hire from LKR 2,500/day",
+    description: "Rent a scooter or motorbike for Colombo from Sri Lanka Bike Rentals. Daily, weekly and monthly hire from LKR 2,500/day, free helmet, same price for tourists and locals. Call 077 457 8474.",
+    answer: "Sri Lanka Bike Rentals rents scooters and motorbikes for riding in Colombo from LKR 2,500 per day, with a free helmet and weekly or monthly plans. Bikes are collected from our office in Arawwala, Pannipitiya, on the southern side of Colombo.",
     body: [
       "Colombo traffic moves faster on two wheels. An automatic scooter such as a Honda Dio or TVS Ntorq is the easiest way to get between Fort, Kollupitiya, Bambalapitiya, Wellawatte and the suburbs without waiting for tuk-tuks or taxis.",
       "Our office is in Arawwala, Pannipitiya, close to the High Level Road and the Southern Expressway entrance at Kottawa, so you can collect a bike and be in the city or on the expressway towards the south coast quickly.",
@@ -24,8 +24,8 @@ export const AREA_PAGES: AreaPage[] = [
   {
     slug: "maharagama", name: "Maharagama", h1: "Bike Rental in Maharagama",
     title: "Bike Rent Maharagama — Scooter & Motorcycle Hire Near You",
-    description: "Scooter and motorbike rental in Maharagama from LKR 2,000/day. Our office is minutes away in Arawwala, Pannipitiya. Daily, weekly, monthly plans, free helmet. Call 077 457 8474.",
-    answer: "Sri Lanka Bike Rentals is the nearest dedicated bike rental to Maharagama, a few minutes away in Arawwala, Pannipitiya. Scooters and motorbikes start from LKR 2,000 per day with a free helmet.",
+    description: "Scooter and motorbike rental in Maharagama from LKR 2,500/day. Our office is minutes away in Arawwala, Pannipitiya. Daily, weekly, monthly plans, free helmet. Call 077 457 8474.",
+    answer: "Sri Lanka Bike Rentals is the nearest dedicated bike rental to Maharagama, a few minutes away in Arawwala, Pannipitiya. Scooters and motorbikes start from LKR 2,500 per day with a free helmet.",
     body: [
       "Maharagama is our home area. Customers from Maharagama town, Navinna, Pamunuwa and Wattegedara usually reach our Arawwala office within a few minutes, which makes pickup and return easy.",
       "Many Maharagama customers rent monthly for daily commuting to Colombo. The Monthly plan includes 3,000 km and SMS reminders before your return time so you never miss it.",
@@ -36,8 +36,8 @@ export const AREA_PAGES: AreaPage[] = [
   {
     slug: "pannipitiya", name: "Pannipitiya", h1: "Scooter & Motorbike Rental in Pannipitiya",
     title: "Bike Rental Pannipitiya — Our Office in Arawwala | Sri Lanka Bike Rentals",
-    description: "Sri Lanka Bike Rentals is located at 572/4 Subhasadhaka Mawatha, Arawwala, Pannipitiya. Rent scooters and motorbikes from LKR 2,000/day, open daily 8 AM–6 PM. Call 077 457 8474.",
-    answer: "Sri Lanka Bike Rentals is based at 572/4, Subhasadhaka Mawatha, Arawwala, Pannipitiya, and is open every day from 8 AM to 6 PM. Pickup from the office is free; scooters and motorbikes start from LKR 2,000 per day.",
+    description: "Sri Lanka Bike Rentals is located at 572/4 Subhasadhaka Mawatha, Arawwala, Pannipitiya. Rent scooters and motorbikes from LKR 2,500/day, open daily 8 AM–6 PM. Call 077 457 8474.",
+    answer: "Sri Lanka Bike Rentals is based at 572/4, Subhasadhaka Mawatha, Arawwala, Pannipitiya, and is open every day from 8 AM to 6 PM. Pickup from the office is free; scooters and motorbikes start from LKR 2,500 per day.",
     body: [
       "Our office and fleet are in Arawwala, Pannipitiya. Every bike is checked before handover, and you leave with a free helmet and a recorded fuel level and odometer reading.",
       "Pannipitiya customers can book online for a future date. The bike is reserved for you and you get an SMS confirmation with the model and the pickup and return times.",
@@ -48,9 +48,9 @@ export const AREA_PAGES: AreaPage[] = [
   },
   {
     slug: "nugegoda", name: "Nugegoda", h1: "Bike Rental for Nugegoda",
-    title: "Bike Rental Nugegoda — Scooter Hire from LKR 2,000/day",
-    description: "Rent a scooter or motorbike for Nugegoda, Gangodawila and Delkanda. Daily, weekly and monthly plans from LKR 2,000/day with a free helmet. Pickup in Pannipitiya. Call 077 457 8474.",
-    answer: "Nugegoda riders rent scooters and motorbikes from Sri Lanka Bike Rentals in nearby Pannipitiya, from LKR 2,000 per day with a free helmet. Monthly plans include 3,000 km and are popular with commuters.",
+    title: "Bike Rental Nugegoda — Scooter Hire from LKR 2,500/day",
+    description: "Rent a scooter or motorbike for Nugegoda, Gangodawila and Delkanda. Daily, weekly and monthly plans from LKR 2,500/day with a free helmet. Pickup in Pannipitiya. Call 077 457 8474.",
+    answer: "Nugegoda riders rent scooters and motorbikes from Sri Lanka Bike Rentals in nearby Pannipitiya, from LKR 2,500 per day with a free helmet. Monthly plans include 3,000 km and are popular with commuters.",
     body: [
       "Nugegoda sits between Colombo and Maharagama on the High Level Road, so a scooter is a quick way to commute in either direction.",
       "Students and working professionals in Nugegoda, Gangodawila, Delkanda and Mirihana often choose the Weekly or Monthly plan for lower daily costs.",
@@ -61,8 +61,8 @@ export const AREA_PAGES: AreaPage[] = [
   {
     slug: "kottawa", name: "Kottawa", h1: "Scooter & Motorbike Rental near Kottawa",
     title: "Rent a Bike Kottawa — Scooters & Motorcycles near the Expressway",
-    description: "Bike rental near Kottawa from LKR 2,000/day. Collect from Arawwala, Pannipitiya, close to Kottawa town. Free helmet, weekly and monthly discounts. Call 077 457 8474.",
-    answer: "Sri Lanka Bike Rentals in Arawwala, Pannipitiya is close to Kottawa town. Scooters and motorbikes start from LKR 2,000 per day with a free helmet, and weekly and monthly plans are cheaper per day.",
+    description: "Bike rental near Kottawa from LKR 2,500/day. Collect from Arawwala, Pannipitiya, close to Kottawa town. Free helmet, weekly and monthly discounts. Call 077 457 8474.",
+    answer: "Sri Lanka Bike Rentals in Arawwala, Pannipitiya is close to Kottawa town. Scooters and motorbikes start from LKR 2,500 per day with a free helmet, and weekly and monthly plans are cheaper per day.",
     body: [
       "Kottawa is a busy junction for buses and the Southern Expressway, but motorbikes are not allowed on expressways, so most riders head south along the A2 or inland roads.",
       "If you live in Kottawa, Rukmalgama or Malapalla, our office is a short ride away for pickup and return.",
@@ -72,8 +72,8 @@ export const AREA_PAGES: AreaPage[] = [
   {
     slug: "homagama", name: "Homagama", h1: "Bike Rental for Homagama",
     title: "Bike Rental Homagama — Daily, Weekly & Monthly Scooter Hire",
-    description: "Rent a scooter or motorcycle for Homagama from LKR 2,000/day. Monthly plans with 3,000 km included, free helmet. Pickup in Pannipitiya. Call 077 457 8474.",
-    answer: "Homagama riders rent from Sri Lanka Bike Rentals in Pannipitiya. Scooters and motorbikes start from LKR 2,000 per day; the Monthly plan includes 3,000 km and suits daily commuting.",
+    description: "Rent a scooter or motorcycle for Homagama from LKR 2,500/day. Monthly plans with 3,000 km included, free helmet. Pickup in Pannipitiya. Call 077 457 8474.",
+    answer: "Homagama riders rent from Sri Lanka Bike Rentals in Pannipitiya. Scooters and motorbikes start from LKR 2,500 per day; the Monthly plan includes 3,000 km and suits daily commuting.",
     body: [
       "Homagama, Godagama and Meegoda are a short ride from our Pannipitiya office along the High Level Road.",
       "Students at nearby universities and institutes often rent scooters monthly. Sri Lankan customers need a guarantor; foreign students and visitors need a passport and a valid licence.",
@@ -83,8 +83,8 @@ export const AREA_PAGES: AreaPage[] = [
   {
     slug: "battaramulla", name: "Battaramulla", h1: "Bike Rental for Battaramulla & Rajagiriya",
     title: "Bike Rental Battaramulla — Scooter Hire for Commuters",
-    description: "Scooter and motorbike rental for Battaramulla, Rajagiriya and Koswatte from LKR 2,000/day. Free helmet, monthly plans with 3,000 km. Call 077 457 8474.",
-    answer: "Battaramulla and Rajagiriya commuters rent scooters and motorbikes from Sri Lanka Bike Rentals from LKR 2,000 per day with a free helmet. Monthly plans include 3,000 km.",
+    description: "Scooter and motorbike rental for Battaramulla, Rajagiriya and Koswatte from LKR 2,500/day. Free helmet, monthly plans with 3,000 km. Call 077 457 8474.",
+    answer: "Battaramulla and Rajagiriya commuters rent scooters and motorbikes from Sri Lanka Bike Rentals from LKR 2,500 per day with a free helmet. Monthly plans include 3,000 km.",
     body: [
       "Battaramulla is home to many government offices and the Parliament area, and traffic around Rajagiriya is heavy at peak times, which makes a scooter practical for daily trips.",
       "Collect your bike from Pannipitiya and use it for the full rental period with the mileage allowance of your plan.",
@@ -94,7 +94,7 @@ export const AREA_PAGES: AreaPage[] = [
   {
     slug: "katunayake-airport", name: "Katunayake Airport", h1: "Bike Rental with Katunayake Airport Pickup",
     title: "Bike Rental Katunayake Airport (BIA) — Scooter Pickup & Drop-off",
-    description: "Get your rental scooter or motorbike at Katunayake / Bandaranaike International Airport. Pickup or drop-off LKR 5,000, bikes from LKR 2,000/day, passport + licence, no guarantor for tourists.",
+    description: "Get your rental scooter or motorbike at Katunayake / Bandaranaike International Airport. Pickup or drop-off LKR 5,000, bikes from LKR 2,500/day, passport + licence, no guarantor for tourists.",
     answer: "Sri Lanka Bike Rentals offers pickup and drop-off at Katunayake (Bandaranaike International Airport area) for LKR 5,000 each way. Tourists need a passport and a valid driving licence, no guarantor, and a LKR 30,000 or USD-equivalent deposit.",
     body: [
       "Arriving at Bandaranaike International Airport (BIA)? Book online, choose Katunayake as your pickup or drop-off location, and the charge is added to your bill automatically.",
@@ -111,8 +111,8 @@ export const AREA_PAGES: AreaPage[] = [
   {
     slug: "dikwella", name: "Dikwella", h1: "Bike Rental with Dikwella Pickup & Drop-off",
     title: "Bike Rental Dikwella — Scooter Drop-off on the South Coast",
-    description: "Ride the south coast: collect or drop your rental scooter or motorbike in Dikwella for LKR 5,000. One-way rentals between Colombo area and Dikwella, from LKR 2,000/day.",
-    answer: "Sri Lanka Bike Rentals offers pickup and drop-off in Dikwella on the south coast for LKR 5,000 each way, so you can ride one way between Pannipitiya and Dikwella. Bikes start from LKR 2,000 per day.",
+    description: "Ride the south coast: collect or drop your rental scooter or motorbike in Dikwella for LKR 5,000. One-way rentals between Colombo area and Dikwella, from LKR 2,500/day.",
+    answer: "Sri Lanka Bike Rentals offers pickup and drop-off in Dikwella on the south coast for LKR 5,000 each way, so you can ride one way between Pannipitiya and Dikwella. Bikes start from LKR 2,500 per day.",
     body: [
       "Dikwella sits on the southern coast between Matara and Tangalle, close to Hiriketiya beach. Many riders collect a bike near Colombo and finish their trip in Dikwella, or the other way round.",
       "Choose Dikwella as your pickup or drop-off location when booking. The charge is shown separately on your bill.",
@@ -134,10 +134,10 @@ export const GUIDES: Guide[] = [
     title: "Renting a Scooter in Sri Lanka as a Tourist (2026 Guide)",
     description: "Everything tourists need to rent a scooter or motorbike in Sri Lanka in 2026: documents, licence, deposit, prices, airport pickup, safety and road rules.",
     h1: "How to Rent a Scooter in Sri Lanka as a Tourist (2026)",
-    answer: "Tourists can rent a scooter in Sri Lanka with a passport, a valid driving licence and a Sri Lankan permit for that licence. At Sri Lanka Bike Rentals the deposit is LKR 30,000 or the USD equivalent, no guarantor is needed, and bikes start from LKR 2,000 per day with a free helmet.",
+    answer: "Tourists can rent a scooter in Sri Lanka with a passport, a valid driving licence and a Sri Lankan permit for that licence. At Sri Lanka Bike Rentals the deposit is LKR 30,000 or the USD equivalent, no guarantor is needed, and bikes start from LKR 2,500 per day with a free helmet.",
     sections: [
       { h: "What you need", p: ["A passport, a valid driving licence for motorcycles, and a Sri Lankan temporary licence or a locally endorsed International Driving Permit. Sri Lanka Bike Rentals asks foreign customers for the passport and licence only — no guarantor and no utility bill.", "The security deposit is LKR 30,000 or the USD equivalent and is refunded after the return inspection."] },
-      { h: "How much it costs", p: ["Daily hire starts from LKR 2,000 and includes 100 km. Weekly (700 km) and Monthly (3,000 km) plans are cheaper per day. Prices are shown in LKR and USD; bills are charged in LKR. Tourists and locals pay the same rates."] },
+      { h: "How much it costs", p: ["Daily hire starts from LKR 2,500 and includes 100 km. Weekly (700 km) and Monthly (3,000 km) plans are cheaper per day. Prices are shown in LKR and USD; bills are charged in LKR. Tourists and locals pay the same rates."] },
       { h: "Picking up the bike", p: ["Collect from our office in Pannipitiya for free, or choose pickup or drop-off at Katunayake (airport area) or Dikwella for LKR 5,000 each way. A helmet is included; missing helmets are charged at LKR 4,300."] },
       { h: "Road tips", p: ["Traffic drives on the left. Motorbikes are not allowed on expressways. Watch for buses, tuk-tuks, dogs and cattle, avoid riding at night on rural roads, and always wear your helmet — it is required by law."] },
       { h: "Booking rules", p: ["Book online or call 077 457 8474. Once a booking is confirmed, cancellations, refunds and changes are not permitted. You will get SMS reminders 6 hours and 3 hours before your return time."] },
@@ -172,9 +172,9 @@ export const GUIDES: Guide[] = [
   {
     slug: "scooter-vs-motorbike-sri-lanka", updated: "2026-12-21",
     title: "Scooter or Motorbike? Choosing the Right Rental for Sri Lanka",
-    description: "Should you rent a scooter or a motorbike in Sri Lanka? Compare automatic scooters and motorcycles for Colombo, the south coast and the hill country, with prices from LKR 2,000/day.",
+    description: "Should you rent a scooter or a motorbike in Sri Lanka? Compare automatic scooters and motorcycles for Colombo, the south coast and the hill country, with prices from LKR 2,500/day.",
     h1: "Scooter vs Motorbike: Which Should You Rent in Sri Lanka?",
-    answer: "Rent an automatic scooter for city riding, beach towns and short trips; rent a motorcycle for long distances, two people with luggage, or the hill country. Both are available from LKR 2,000 per day with a free helmet.",
+    answer: "Rent an automatic scooter for city riding, beach towns and short trips; rent a motorcycle for long distances, two people with luggage, or the hill country. Both are available from LKR 2,500 per day with a free helmet.",
     sections: [
       { h: "Automatic scooters", p: ["Scooters such as the Honda Dio and TVS Ntorq have no gears, are light and easy to park, and are ideal for Colombo traffic and beach towns. They have a small under-seat storage space."] },
       { h: "Motorcycles", p: ["Geared motorcycles such as the Bajaj Pulsar and Yamaha FZ are more stable at higher speeds, handle hills better and are more comfortable on long rides such as Colombo to the south coast."] },

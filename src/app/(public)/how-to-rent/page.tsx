@@ -14,7 +14,7 @@ export default function HowToRentPage() {
     <div className="mx-auto max-w-5xl px-4 py-12 sm:px-6">
       <span className="text-xs font-bold uppercase tracking-widest text-brand-red">Rental Guide</span>
       <h1 className="mt-1 text-3xl font-extrabold text-brand-charcoal">How to Rent a Scooter or Motorbike in Sri Lanka</h1>
-      <p className="mt-3 max-w-3xl text-slate-600"><b>Quick answer:</b> Sri Lankans bring their NIC, driving licence, a guarantor's NIC and a utility bill or paysheet, and pay a LKR 10,000 deposit. Foreign tourists bring only a passport and a valid driving licence and pay a LKR 30,000 (or USD equivalent) deposit. Prices are the same for everyone and start from LKR 2,000 per day with a free helmet.</p>
+      <p className="mt-3 max-w-3xl text-slate-600"><b>Quick answer:</b> Sri Lankans bring their NIC, driving licence, a guarantor's NIC and a utility bill or paysheet, and pay a LKR 10,000 deposit. Foreign tourists bring only a passport and a valid driving licence and pay a LKR 30,000 (or USD equivalent) deposit. Prices are the same for everyone and start from LKR 2,500 per day with a free helmet.</p>
 
       <div className="mt-8 grid gap-6 md:grid-cols-2">
         <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">

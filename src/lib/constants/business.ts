@@ -63,7 +63,7 @@ export const FAQS = [
   },
   {
     q: "How much does it cost to rent a bike in Sri Lanka?",
-    a: "Scooter and motorcycle rentals start from LKR 2,000 per day, the same price for locals and tourists. Weekly and monthly plans cost less per day. Prices are shown in LKR and USD on srilankabikerentals.lk/bikes; bills are charged in LKR.",
+    a: "Scooter and motorcycle rentals start from LKR 2,500 per day, the same price for locals and tourists. Weekly and monthly plans cost less per day. Prices are shown in LKR and USD on srilankabikerentals.lk/bikes; bills are charged in LKR.",
   },
   {
     q: "Is a helmet included with every rental?",
