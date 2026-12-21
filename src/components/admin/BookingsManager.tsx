@@ -48,12 +48,36 @@ export function BookingsManager({ status }: { status?: string } = {}) {
   return (
     <div>
       <div className="mb-4 flex flex-wrap gap-2">
-        <input placeholder="Search booking, name, phone, NIC, plate…" value={q} onChange={(e) => setQ(e.target.value)} className={inp + " max-w-sm"} />
+        <input placeholder="🔍 Search name, phone, NIC, plate…" value={q} onChange={(e) => setQ(e.target.value)} className={inp + " w-full bg-white py-2.5 sm:max-w-sm"} />
         <button onClick={() => setEdit({ rental_plan: "daily", status: "approved", extra_days: 0, pickup_at: new Date().toISOString(), return_at: new Date(Date.now() + 864e5).toISOString() })}
-          className="rounded-lg bg-brand-red px-4 py-2 text-sm font-bold text-white">+ New booking</button>
+          className="w-full rounded-xl bg-brand-red px-4 py-3 text-sm font-bold text-white shadow sm:w-auto sm:py-2">+ New booking</button>
         {msg && <span className="self-center text-sm font-semibold text-brand-deep">{msg}</span>}
       </div>
-      <div className="overflow-x-auto rounded-2xl border bg-white">
+      {/* Phone: rental cards */}
+      <div className="space-y-2 md:hidden">
+        {list.map((b) => { const i = computeInvoice(b); const late = b.status === "active" && new Date(b.return_at) < new Date(); const ST: Record<string, string> = { pending: "bg-amber-100 text-amber-700", approved: "bg-blue-100 text-blue-700", active: "bg-emerald-100 text-emerald-700", returned: "bg-violet-100 text-violet-700", completed: "bg-slate-100 text-slate-600", cancelled: "bg-slate-100 text-slate-400" }; return (
+          <div key={b.id} className={`rounded-2xl bg-white p-3 shadow-sm ${late ? "ring-2 ring-brand-red" : ""}`}>
+            <div className="flex items-start justify-between gap-2">
+              <div className="min-w-0"><span className="inline-block rounded-md border border-yellow-500 bg-yellow-300 px-2 py-0.5 font-mono text-xs font-extrabold">{b.unit_plate || "No plate"}</span>
+                <p className="mt-1 truncate text-base font-extrabold text-slate-900">{b.customer_name}</p>
+                <p className="truncate text-xs text-slate-500">{b.model_name} · {b.rental_plan}{b.extra_days ? ` +${b.extra_days}d` : ""} · {b.booking_number}</p></div>
+              <span className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-extrabold uppercase ${late ? "bg-red-100 text-brand-red" : ST[b.status] || "bg-slate-100"}`}>{late ? "Overdue" : b.status}</span>
+            </div>
+            <div className="mt-2 grid grid-cols-2 gap-2 rounded-xl bg-slate-50 p-2 text-xs">
+              <div><p className="font-bold uppercase text-slate-400">Start</p><p className="font-semibold">{toLocal(b.started_at || b.pickup_at).replace("T", " ")}</p></div>
+              <div><p className="font-bold uppercase text-slate-400">{b.actual_return_at ? "Returned" : "Due back"}</p><p className="font-semibold">{toLocal(b.actual_return_at || b.return_at).replace("T", " ")}</p></div>
+              <div><p className="font-bold uppercase text-slate-400">Final bill</p><p className="text-sm font-extrabold">{formatLKR(i.total)}</p></div>
+              <div><p className="font-bold uppercase text-slate-400">Balance</p><p className={`text-sm font-extrabold ${i.balance > 0 ? "text-brand-red" : "text-emerald-600"}`}>{i.balance > 0 ? formatLKR(i.balance) : "Settled"}</p></div>
+            </div>
+            <div className="mt-2 grid grid-cols-3 gap-1.5 text-xs font-bold">
+              <Link href={`/admin/invoice/${b.id}`} className="rounded-lg bg-slate-900 py-2 text-center text-white">Invoice</Link>
+              <a target="_blank" rel="noopener noreferrer" className="rounded-lg bg-emerald-600 py-2 text-center text-white" href={`https://wa.me/${(b.customer_phone || "").replace(/\D/g, "").replace(/^0/, "94")}?text=${encodeURIComponent(whatsappSummary(b))}`}>WhatsApp</a>
+              {(admin || !started(b)) ? <button onClick={() => setEdit(b)} className="rounded-lg bg-red-50 py-2 text-brand-red">Edit</button> : <a href={`tel:${b.customer_phone}`} className="rounded-lg bg-slate-100 py-2 text-center">Call</a>}
+            </div>
+          </div>); })}
+        {!list.length && <p className="rounded-2xl bg-white p-8 text-center text-sm text-slate-400">No bookings yet</p>}
+      </div>
+      <div className="hidden overflow-x-auto rounded-2xl border bg-white md:block">
         <table className="w-full text-left text-sm">
           <thead className="bg-slate-100 text-xs uppercase text-slate-500"><tr>{["Booking", "Plate", "Customer", "Start", "Expected close", "Actual return", "Rental", "Deposit", "Extras", "Final bill", "Balance", "Status", ""].map((h) => <th key={h} className="px-3 py-2">{h}</th>)}</tr></thead>
           <tbody>{list.map((b) => { const i = computeInvoice(b); return (
@@ -84,11 +108,11 @@ export function BookingsManager({ status }: { status?: string } = {}) {
       </div>
 
       {edit && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-2 sm:items-center" onClick={() => setEdit(null)}>
-          <div className="max-h-[92vh] w-full max-w-3xl overflow-y-auto rounded-2xl bg-white p-5" onClick={(e) => e.stopPropagation()}>
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 sm:items-center sm:p-2" onClick={() => setEdit(null)}>
+          <div className="max-h-[92vh] w-full max-w-3xl overflow-y-auto rounded-t-3xl bg-white p-5 pb-[max(env(safe-area-inset-bottom),20px)] sm:rounded-2xl" onClick={(e) => e.stopPropagation()}>
             <h2 className="mb-3 text-lg font-extrabold">{edit.id ? `Edit ${edit.booking_number}` : "New booking"}</h2>
             {edit.id && started(edit) && <p className="mb-3 rounded-lg bg-amber-50 p-2 text-xs font-bold text-amber-800">This rental has started — Admin edit. Every change is saved to the audit log with before/after values.</p>}
-            <div className="grid gap-3 sm:grid-cols-3">
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
               {F("customer_name", "Customer name")}{F("customer_phone", "Phone")}{F("customer_nic", "NIC")}
               <label className="text-xs font-bold text-slate-600">Bike<select className={inp} value={edit.model_id || ""} onChange={(e) => setEdit({ ...edit, model_id: e.target.value })}>
                 <option value="">Select…</option>{models.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}</select></label>
