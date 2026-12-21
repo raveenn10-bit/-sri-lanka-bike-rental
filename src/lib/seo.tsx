@@ -30,7 +30,7 @@ export function businessJsonLd(bikes: PublicBikeModel[]) {
         hasOfferCatalog: { "@type": "OfferCatalog", name: "Scooter & motorcycle rentals", itemListElement: bikes.map((b) => ({
           "@type": "Offer", url: `${SITE_URL}/bikes/${b.slug}`, priceCurrency: "LKR", price: b.daily_rate_lkr,
           priceSpecification: { "@type": "UnitPriceSpecification", price: b.daily_rate_lkr, priceCurrency: "LKR", unitText: "DAY" },
-          itemOffered: { "@type": "Product", name: `${b.name} rental`, category: b.category } })) },
+          itemOffered: { "@type": "Service", name: `${b.name} rental`, serviceType: b.category === "scooter" ? "Scooter rental" : "Motorcycle rental", url: `${SITE_URL}/bikes/${b.slug}`, provider: { "@id": `${SITE_URL}/#business` } } })) },
       },
       ...[["Bike pickup & drop-off — Katunayake (Airport)", 5000], ["Bike pickup & drop-off — Dikwella", 5000]].map(([name, price], i) => ({
         "@type": "Service", "@id": `${SITE_URL}/#delivery-${i}`, name, serviceType: "Motorbike delivery", provider: { "@id": `${SITE_URL}/#business` }, areaServed: { "@type": "Place", name: String(name).split("— ")[1] + ", Sri Lanka" },
