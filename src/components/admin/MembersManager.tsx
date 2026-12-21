@@ -34,10 +34,10 @@ export function MembersManager() {
   useEffect(() => { load(); }, []);
   const [otpTrig, setOtpTrig] = useState(0); const pending = useRef(false); const [gTrig, setGTrig] = useState(0);
   async function ban(m: M, action: "ban" | "unban") {
-    const reason = action === "ban" ? prompt(`Reason for banning ${m.full_name} (fraud, illegal activity, serious misconduct…)`) : "";
+    const reason = action === "ban" ? prompt(`Reason for blacklisting ${m.full_name} (fraud, illegal activity, serious misconduct…)`) : "";
     if (action === "ban" && !reason) return;
     const r = await fetch("/api/admin/members", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: m.id, action, reason }) });
-    const d = await r.json(); setMsg(r.ok ? (action === "ban" ? "Customer banned" : "Ban removed ✓") : d.error); if (r.ok) { setF(null); load(); }
+    const d = await r.json(); setMsg(r.ok ? (action === "ban" ? "Customer blacklisted" : "Removed from blacklist ✓") : d.error); if (r.ok) { setF(null); load(); }
   }
   async function save(override?: Partial<M>) {
     const body = { ...f, ...override };
@@ -63,11 +63,11 @@ export function MembersManager() {
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {list.map((m) => (
           <div key={m.id} className="rounded-2xl border bg-white p-4">
-            <p className="flex flex-wrap items-center gap-1 font-extrabold">{m.full_name}<span className="rounded bg-slate-100 px-1.5 text-[10px] uppercase">{m.customer_type === "foreign" ? "Foreign" : "Local"}</span>{m.is_banned ? <span className="rounded bg-brand-red px-1.5 text-[10px] text-white">BANNED</span> : null}{m.ratings ? <span className="text-xs text-amber-600">★ {m.avg_rating} ({m.ratings})</span> : null}</p>
+            <p className="flex flex-wrap items-center gap-1 font-extrabold">{m.full_name}<span className="rounded bg-slate-100 px-1.5 text-[10px] uppercase">{m.customer_type === "foreign" ? "Foreign" : "Local"}</span>{m.is_banned ? <span className="rounded bg-brand-red px-1.5 text-[10px] text-white">BLACKLISTED</span> : null}{m.ratings ? <span className="text-xs text-amber-600">★ {m.avg_rating} ({m.ratings})</span> : null}</p>
             {m.is_banned ? <p className="text-xs text-brand-red">{m.ban_reason}</p> : null}
             <p className="text-xs text-slate-500">NIC {m.nic || "—"} • {m.phone}</p>
             <div className="mt-2 flex items-center justify-between text-xs"><span className="font-bold">{m.bookings ?? 0} bookings · <span className={docs(m) ? "text-emerald-600" : "text-amber-600"}>{docs(m)} key documents {m.customer_type === "foreign" ? "" : docs(m) >= 3 ? "✓" : "(need 3)"}</span></span>
-              <span className="flex gap-3">{docs(m) > 0 && <a href={`/pos/docs?customer=${m.id}&auto=1`} target="_blank" rel="noreferrer" className="font-bold text-slate-700">🖨 Print docs</a>}<button onClick={() => setF(m)} className="font-bold text-brand-red">Edit</button><button onClick={() => del(m)} className="font-bold text-slate-400">Delete</button></span></div>
+              <span className="flex gap-3">{docs(m) > 0 && <a href={`/pos/docs?customer=${m.id}&auto=1`} target="_blank" rel="noreferrer" className="font-bold text-slate-700">🖨 Print docs</a>}<button onClick={() => setF(m)} className="font-bold text-brand-red">Edit</button>{m.is_banned ? <button onClick={() => ban(m, "unban")} className="font-bold text-emerald-700">Unblacklist</button> : <button onClick={() => ban(m, "ban")} className="font-bold text-slate-900">🚫 Blacklist</button>}<button onClick={() => del(m)} className="font-bold text-slate-400">Delete</button></span></div>
           </div>))}
         {!list.length && <p className="text-sm text-slate-400">No customers yet</p>}
       </div>
@@ -90,8 +90,8 @@ export function MembersManager() {
             {DOCS.filter(([k]) => f.customer_type !== "foreign" || FOREIGN_DOCS.includes(k)).map(([k, l]) => <DocUpload key={k} label={f.customer_type === "foreign" && k === "id_front_key" ? "Passport — photo page" : l} value={f[k]} onChange={(v) => setF({ ...f, [k]: v })} />)}</div>
           {f.id && <a href={`/pos/docs?customer=${f.id}&auto=1`} target="_blank" rel="noreferrer" className="block rounded-lg border py-2 text-center text-xs font-bold">🖨 Print saved documents</a>}
           <p className="text-[11px] text-slate-500">Website login for this customer: their full name + NIC number.</p>
-          {f.id && <div className="flex gap-2">{f.is_banned ? <button onClick={() => ban(f, "unban")} className="rounded-lg border px-3 py-2 text-xs font-bold">Remove ban (admin)</button> : <button onClick={() => ban(f, "ban")} className="rounded-lg bg-slate-900 px-3 py-2 text-xs font-bold text-white">🚫 Ban customer</button>}
-            {f.is_banned ? <span className="self-center text-xs text-brand-red">Banned by {f.banned_by}: {f.ban_reason}</span> : null}</div>}
+          {f.id && <div className="flex gap-2">{f.is_banned ? <button onClick={() => ban(f, "unban")} className="rounded-lg border px-3 py-2 text-xs font-bold">Remove from blacklist (admin)</button> : <button onClick={() => ban(f, "ban")} className="rounded-lg bg-slate-900 px-3 py-2 text-xs font-bold text-white">🚫 Blacklist customer</button>}
+            {f.is_banned ? <span className="self-center text-xs text-brand-red">Blacklisted by {f.banned_by}: {f.ban_reason}</span> : null}</div>}
           <div className="flex justify-end gap-2 pt-2">{f.id && <button onClick={() => del(f)} className="mr-auto rounded-lg border border-red-200 px-4 py-2 text-sm font-bold text-brand-red">Delete customer</button>}<button onClick={() => setF(null)} className="rounded-lg border px-4 py-2 text-sm font-bold">Cancel</button>
             <button onClick={() => save()} className="rounded-lg bg-brand-red px-5 py-2 text-sm font-bold text-white">Save</button></div>
         </div></div>}

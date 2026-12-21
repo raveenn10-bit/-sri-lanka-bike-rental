@@ -52,12 +52,14 @@ export async function PATCH(req: Request) {
   const acc = await getAccess();
   if (!acc || (acc.role !== "admin" && !acc.perms.includes("customers") && !acc.perms.includes("pos"))) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   const { DB } = await cfEnv(); if (!DB) return NextResponse.json({ error: "Database not bound" }, { status: 503 });
-  const b = (await req.json()) as { id: string; action: "ban" | "unban"; reason?: string };
+  const b = (await req.json()) as { id?: string; phone?: string; action: "ban" | "unban"; reason?: string };
+  if (!b.id && b.phone) b.id = (await DB.prepare("SELECT id FROM customers WHERE phone=? LIMIT 1").bind(b.phone).all<{ id: string }>()).results[0]?.id;
+  if (!b.id) return NextResponse.json({ error: "Customer record not found — register the customer first" }, { status: 404 });
   if (b.action === "ban") {
-    if (!b.reason || b.reason.trim().length < 3) return NextResponse.json({ error: "Enter the reason for banning" }, { status: 400 });
+    if (!b.reason || b.reason.trim().length < 3) return NextResponse.json({ error: "Enter the reason for blacklisting" }, { status: 400 });
     await DB.prepare("UPDATE customers SET is_banned=1, ban_reason=?, banned_at=CURRENT_TIMESTAMP, banned_by=? WHERE id=?").bind(b.reason.trim().slice(0, 500), acc.user, b.id).run();
   } else {
-    if (acc.role !== "admin") return NextResponse.json({ error: "Only the admin can remove a ban" }, { status: 403 });
+    if (acc.role !== "admin") return NextResponse.json({ error: "Only the Admin can remove a customer from the blacklist" }, { status: 403 });
     await DB.prepare("UPDATE customers SET is_banned=0 WHERE id=?").bind(b.id).run();
   }
   await DB.prepare("INSERT INTO audit_logs (actor,action,entity,entity_id,detail) VALUES (?,?,'customers',?,?)").bind(acc.user, b.action, b.id, b.reason || "").run();

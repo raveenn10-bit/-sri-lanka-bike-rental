@@ -8,7 +8,7 @@ import { formatLKR } from "@/lib/utils";
 const nowLocal = () => new Date(Date.now() + 5.5 * 3.6e6).toISOString().slice(0, 16);
 const isoL = (v: string) => new Date(v + ":00+05:30").toISOString();
 const latePeriods = (due: string, actual: string) => { const over = new Date(actual).getTime() - new Date(due).getTime() - 3.6e6; return over < 0 ? 0 : 1 + Math.floor(over / 864e5); };
-const EMPTY = { odometer_out: "", extra_km: "", odometer_in: "", fuel: "", damage: "", late: "", discount: "", amount: "", days: "1", method: "cash", actual_return_at: "", service_kind: "", service_charge: "1000", helmets_in: "", helmet_rate: "4300", rating: "", rating_note: "", helmets_out: "", unit_plate: "" };
+const EMPTY = { odometer_out: "", extra_km: "", odometer_in: "", fuel: "", damage: "", late: "", discount: "", amount: "", days: "1", method: "cash", actual_return_at: "", service_kind: "wash_oil", service_charge: "1000", helmets_in: "", helmet_rate: "4300", rating: "", rating_note: "", helmets_out: "", unit_plate: "" };
 const dt = (s: string) => new Date(s).toLocaleString("en-LK", { timeZone: "Asia/Colombo", dateStyle: "medium", timeStyle: "short" });
 export function PosManage({ mode }: { mode: "return" | "extend" }) {
   const [rows, setRows] = useState<BookingRow[]>([]); const [q, setQ] = useState(""); const [sel, setSel] = useState<BookingRow | null>(null);
@@ -23,6 +23,11 @@ export function PosManage({ mode }: { mode: "return" | "extend" }) {
   const preview = sel ? computeInvoice({ ...sel, ...(mode === "return" ? { odometer_out: sel.odometer_out ?? (f.odometer_out ? n(f.odometer_out) : null), extra_km_manual: f.extra_km ? n(f.extra_km) : sel.extra_km_manual, odometer_in: f.odometer_in ? n(f.odometer_in) : sel.odometer_in, fuel_charge_lkr: n(f.fuel), damage_charge_lkr: n(f.damage), late_fee_lkr: f.late === "" ? autoLate : n(f.late), discount_lkr: n(f.discount),
       service_kind: f.service_kind || null, service_charge_lkr: n(f.service_charge), helmets_in: f.helmets_in === "" ? (sel.helmets_out ?? 1) : n(f.helmets_in), helmet_rate_lkr: n(f.helmet_rate) }
     : { extra_days: (sel.extra_days || 0) + n(f.days), return_at: new Date(new Date(sel.return_at).getTime() + n(f.days) * 864e5).toISOString() }), paid_lkr: (sel.paid_lkr || 0) + n(f.amount) }) : null;
+  async function blacklist() {
+    const reason = prompt(`Blacklist ${sel!.customer_name}? Enter the reason (fraud, illegal activity, serious misconduct…)`); if (!reason) return;
+    const r = await fetch("/api/admin/members", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: (sel as { customer_id?: string }).customer_id, phone: sel!.customer_phone, action: "ban", reason }) });
+    const d = await r.json(); setMsg(r.ok ? "Customer blacklisted — they cannot make new bookings" : d.error);
+  }
   async function submit(action: "return" | "extend" | "pay" | "start") {
     if (action === "return" && !n(f.rating)) return setMsg("Select a 1–5 star customer rating first");
     setBusy(true); setMsg("");
@@ -74,11 +79,15 @@ export function PosManage({ mode }: { mode: "return" | "extend" }) {
               <p className="col-span-2 -mt-1 text-[11px] text-slate-500">Agreed return {dt(sel.return_at)} · late fee Rs {(sel.late_rate_lkr ?? 3000).toLocaleString()} / 24h → auto {formatLKR(autoLate)}</p>
               {([["fuel", "Fuel charge"], ["damage", "Damage"], ["late", "Late fee (auto if blank)"], ["discount", "Discount"]] as const).map(([k, l]) =>
                 <label key={k} className="text-xs font-bold text-slate-500">{l} (Rs)<input inputMode="numeric" className={inp} placeholder={k === "late" ? String(autoLate) : ""} value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value.replace(/\D/g, "") })} /></label>)}
-              <label className={`col-span-2 flex items-center gap-3 rounded-lg border-2 p-3 text-sm font-bold ${f.service_kind ? "border-brand-red bg-red-50 text-brand-red" : ""}`}><input type="checkbox" className="h-5 w-5" checked={!!f.service_kind} onChange={(e) => setF({ ...f, service_kind: e.target.checked ? "wash_oil" : "" })} />Wash &amp; wax / Oil spray (+Rs 1,000)</label>
+              <div className="col-span-2 rounded-lg border-2 p-3">
+                <p className="text-xs font-bold text-slate-500">Wash &amp; wax / Oil spray</p>
+                <label className={`mt-1 flex items-center gap-3 text-sm font-bold ${!f.service_kind ? "text-emerald-700" : ""}`}><input type="checkbox" className="h-5 w-5" checked={!f.service_kind} onChange={(e) => setF({ ...f, service_kind: e.target.checked ? "" : "wash_oil" })} />Customer already did Wash &amp; wax / Oil spray — no charge</label>
+                {f.service_kind ? <p className="mt-1 text-xs font-bold text-brand-red">Not done by customer → Rs {Number(f.service_charge || 0).toLocaleString()} added to the bill</p> : null}
+              </div>
               {f.service_kind && <label className="col-span-2 text-xs font-bold text-slate-500">Service charge (Rs)<input inputMode="numeric" className={inp} value={f.service_charge} onChange={(e) => setF({ ...f, service_charge: e.target.value.replace(/\D/g, "") })} /></label>}
               <label className="text-xs font-bold text-slate-500">Helmets returned (out: {sel.helmets_out ?? 1})<input inputMode="numeric" className={inp} placeholder={String(sel.helmets_out ?? 1)} value={f.helmets_in} onChange={(e) => setF({ ...f, helmets_in: e.target.value.replace(/\D/g, "") })} /></label>
               <label className="text-xs font-bold text-slate-500">Missing helmet charge (Rs each)<input inputMode="numeric" className={inp} value={f.helmet_rate} onChange={(e) => setF({ ...f, helmet_rate: e.target.value.replace(/\D/g, "") })} /></label>
-              <div className="col-span-2 rounded-xl border-2 border-amber-200 bg-amber-50 p-2"><p className="text-xs font-bold text-amber-800">Customer rating (required to close)</p>
+              <div className="col-span-2 rounded-xl border-2 border-amber-200 bg-amber-50 p-2"><p className="flex items-center justify-between text-xs font-bold text-amber-800">Customer rating (required to close)<button type="button" onClick={() => blacklist()} className="rounded-md bg-slate-900 px-2 py-1 text-[11px] text-white">🚫 Blacklist customer</button></p>
                 <div className="mt-1 flex gap-1">{[1, 2, 3, 4, 5].map((k) => <button key={k} type="button" onClick={() => setF({ ...f, rating: String(k) })} className={`h-11 flex-1 rounded-lg text-xl ${n(f.rating) >= k ? "bg-amber-400 text-white" : "bg-white text-slate-300"}`}>★</button>)}</div>
                 <input className={inp + " mt-1"} placeholder="Rating note (optional)" value={f.rating_note} onChange={(e) => setF({ ...f, rating_note: e.target.value })} /></div>
             </div> : <div className="flex items-center justify-between"><span className="text-sm font-bold">Add days</span>

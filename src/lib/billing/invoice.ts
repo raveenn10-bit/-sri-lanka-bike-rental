@@ -44,7 +44,7 @@ export function computeInvoice(b: BookingRow) {
     ...(b.fuel_charge_lkr ? [{ label: "Fuel shortage", qty: 1, rate: b.fuel_charge_lkr, amount: b.fuel_charge_lkr }] : []),
     ...(b.damage_charge_lkr ? [{ label: "Approved damage charges", qty: 1, rate: b.damage_charge_lkr, amount: b.damage_charge_lkr }] : []),
     ...(location ? [{ label: `Pickup / drop-off${b.pickup_location || b.dropoff_location ? ` (${[b.pickup_location, b.dropoff_location].filter(Boolean).join(" → ")})` : ""}`, qty: 1, rate: location, amount: location }] : []),
-    ...(service ? [{ label: "Wash & wax / Oil spray", qty: 1, rate: service, amount: service }] : []),
+    ...(service ? [{ label: "Wash & wax / Oil spray (not done by customer)", qty: 1, rate: service, amount: service }] : []),
     ...(helmetCharge ? [{ label: `Missing helmets × ${missingHelmets}`, qty: missingHelmets, rate: Number(b.helmet_rate_lkr ?? 4300), amount: helmetCharge }] : []),
   ];
   return { units, rate, allowanceKm, usedKm, excessKm, lines, subtotal, discount, pctDiscount, discountPct: pct, calcBase, missingHelmets, helmetCharge, total, balance, deposit: b.deposit_lkr };
