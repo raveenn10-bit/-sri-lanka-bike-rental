@@ -22,7 +22,7 @@ export async function GET() {
 - Foreign customers: passport + valid driving licence only, no guarantor, no utility bill; deposit LKR 30,000 or USD equivalent
 - Pickup / drop-off: Pannipitiya office (free), Katunayake airport area LKR 5,000, Dikwella LKR 5,000
 - Helmets: one free per rental; missing helmet LKR 4,300
-- Optional at return: Wash & wax / Oil spray, LKR 1,000
+- At return: LKR 1,000 Wash & wax / Oil spray charge unless the customer already had it done
 - Bookings: future bookings reserve the bike; once confirmed, cancellations, refunds and changes are not permitted
 - Payment: cash, bank transfer (Bank of Ceylon, Maharagama), card
 - Online booking: ${SITE_URL}/booking

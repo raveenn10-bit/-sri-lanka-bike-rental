@@ -59,7 +59,7 @@ export default function HowToRentPage() {
             <li>&bull; One safety-checked helmet is provided free with every rental</li>
             <li>&bull; Return with the same fuel level as recorded at handover</li>
             <li>&bull; Missing helmets: LKR 4,300 each</li>
-            <li>&bull; Optional Wash &amp; wax / Oil spray at return: LKR 1,000</li>
+            <li>&bull; Return the bike after a Wash &amp; wax / Oil spray, or LKR 1,000 is charged</li>
             <li>&bull; Pickup / drop-off at Katunayake (airport) or Dikwella: LKR 5,000 each</li>
           </ul>
         </div>
