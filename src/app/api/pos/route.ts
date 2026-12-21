@@ -111,7 +111,7 @@ export async function PATCH(req: Request) {
     if (b.extra_km !== undefined && b.extra_km !== "") upd.extra_km_manual = n(b.extra_km) || null;
     if (oi != null && row.odometer_out != null && oi < row.odometer_out) return NextResponse.json({ error: `Return odometer must be ≥ ${row.odometer_out}` }, { status: 400 });
     const actual = has(b.actual_return_at) ? toIsoSL(b.actual_return_at) : new Date().toISOString();
-    const service = b.service_kind === "wash_wax" || b.service_kind === "oil_spray" ? b.service_kind : null;
+    const service = ["wash_oil", "wash_wax", "oil_spray"].includes(b.service_kind) ? "wash_oil" : null;
     Object.assign(upd, { odometer_in: oi, fuel_charge_lkr: n(b.fuel), damage_charge_lkr: n(b.damage), late_fee_lkr: n(b.late), discount_lkr: n(b.discount), actual_return_at: actual,
       service_kind: service, service_charge_lkr: service ? (has(b.service_charge) ? n(b.service_charge) : 1000) : 0,
       helmets_in: has(b.helmets_in) ? n(b.helmets_in) : (row.helmets_out ?? 1), helmet_rate_lkr: has(b.helmet_rate) ? n(b.helmet_rate) : (row.helmet_rate_lkr ?? 4300),

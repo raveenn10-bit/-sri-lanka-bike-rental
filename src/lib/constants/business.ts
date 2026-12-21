@@ -87,7 +87,7 @@ export const FAQS = [
   },
   {
     q: "What is the fuel policy?",
-    a: "Return the bike with the same fuel level as at handover. An optional Wash & Wax or Oil Spray service is available at return for LKR 1,000.",
+    a: "Return the bike with the same fuel level as at handover. An optional Wash & wax / Oil spray service is available at return for LKR 1,000.",
   },
   {
     q: "How do I pay?",
