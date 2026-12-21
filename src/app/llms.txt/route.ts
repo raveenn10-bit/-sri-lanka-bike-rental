@@ -7,17 +7,22 @@ export async function GET() {
   const bikes = await getPublicCatalogue();
   const t = `# ${BUSINESS_INFO.name}
 
-> Scooter and motorcycle rental company in Maharagama / Pannipitiya (Colombo), Sri Lanka, operated by EVOLUTION HOLDINGS (PRIVATE) LIMITED. Daily, weekly and monthly bike hire for tourists and locals. One free helmet with every rental.
+> Scooter and motorcycle rental company in Maharagama / Pannipitiya (Colombo), Sri Lanka, operated by EVOLUTION HOLDINGS (PRIVATE) LIMITED. Slogan: RIDE THE ISLAND. LIVE THE FREEDOM. Daily, weekly and monthly scooter and motorbike hire for tourists and locals at the same price. One free helmet with every rental. Prices shown in LKR and USD; billed in LKR.
 
 ## Key facts
 - Address: ${BUSINESS_INFO.address}
-- Phone / WhatsApp: 077 457 8474, 071 457 8474 (https://wa.me/${BUSINESS_INFO.whatsappNumberRaw})
+- Phone / WhatsApp: 077 457 8474 (main), 071 457 8474 (https://wa.me/${BUSINESS_INFO.whatsappNumberRaw})
 - Email: ${BUSINESS_INFO.email}
 - Opening hours: every day 8:00 AM – 6:00 PM (Asia/Colombo)
 - Areas served: ${AREAS.join(", ")}
 - Mileage allowance: 100 km/day, 700 km/week, 3,000 km/month; extra km Rs. 25/km
-- Late return: 1-hour grace, then Rs. 3,000 per 24 hours
-- Documents: NIC or passport, valid driving licence, utility bill, guarantor
+- Late return: 1-hour grace, then the late fee agreed at rental start per 24 hours; SMS reminders 6h and 3h before return time
+- Sri Lankan customers: NIC, valid driving licence, guarantor NIC, utility bill or paysheet (minimum 3 documents); customer + guarantor OTP at first registration; deposit LKR 10,000
+- Foreign customers: passport + valid driving licence only, no guarantor, no utility bill; deposit LKR 30,000 or USD equivalent
+- Pickup / drop-off: Pannipitiya office (free), Katunayake airport area LKR 5,000, Dikwella LKR 5,000
+- Helmets: one free per rental; missing helmet LKR 4,300
+- Optional at return: Wash & Wax or Oil Spray, LKR 1,000
+- Bookings: future bookings reserve the bike; once confirmed, cancellations, refunds and changes are not permitted
 - Payment: cash, bank transfer (Bank of Ceylon, Maharagama), card
 - Online booking: ${SITE_URL}/booking
 
@@ -33,6 +38,8 @@ ${FAQS.map((f) => `### ${f.q}\n${f.a}`).join("\n\n")}
 - [Payment information](${SITE_URL}/payment-info)
 - [Rental terms](${SITE_URL}/terms)
 - [Contact & location](${SITE_URL}/contact)
+- [FAQ](${SITE_URL}/faq)
+- [Book online](${SITE_URL}/booking)
 `;
   return new Response(t, { headers: { "Content-Type": "text/plain; charset=utf-8" } });
 }
