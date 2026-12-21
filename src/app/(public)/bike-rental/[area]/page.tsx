@@ -9,7 +9,6 @@ import { RentalRequirements } from "@/components/public/RentalRequirements";
 import { FxNote } from "@/components/public/Usd";
 
 export const revalidate = 3600;
-export const dynamicParams = false;
 export function generateStaticParams() { return AREA_PAGES.map((a) => ({ area: a.slug })); }
 
 export async function generateMetadata({ params }: { params: Promise<{ area: string }> }): Promise<Metadata> {

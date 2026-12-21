@@ -6,7 +6,7 @@ import { JsonLd, SITE_URL } from "@/lib/seo";
 import { QuickAnswer, FaqList, BookCta } from "@/components/public/SeoBlocks";
 import { BUSINESS_INFO } from "@/lib/constants/business";
 
-export const dynamicParams = false;
+export const revalidate = 86400;
 export function generateStaticParams() { return GUIDES.map((g) => ({ slug: g.slug })); }
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
