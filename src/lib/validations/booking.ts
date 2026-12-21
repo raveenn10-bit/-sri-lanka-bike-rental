@@ -16,6 +16,9 @@ export const bookingRequestSchema = z
     additional_requirements: z.string().max(500).optional().default(""),
     pickup_location: z.string().max(60).optional().default("office"),
     dropoff_location: z.string().max(60).optional().default("office"),
+    pickup_address: z.string().max(200).optional().default(""),
+    dropoff_address: z.string().max(200).optional().default(""),
+    customer_type: z.enum(["local", "foreign"]).optional().default("local"),
   })
   .refine((data) => new Date(data.return_at) > new Date(data.pickup_at), {
     message: "Return date/time must be after pickup date/time",

@@ -23,13 +23,19 @@ export async function POST(request: Request) {
     if (banned) return NextResponse.json({ error: "We are unable to accept a booking for this customer. Please contact us on 077 457 8474." }, { status: 403 });
     const avail = await checkAvailability(DB, bike.id, toIsoSL(input.pickup_at), toIsoSL(input.return_at));
     if (avail) return NextResponse.json({ error: avail }, { status: 409 });
-    loc = await locationCharge(DB, (input as Record<string, unknown>).pickup_location as string, (input as Record<string, unknown>).dropoff_location as string);
+    const inp = input as Record<string, string>;
+    loc = await locationCharge(DB, inp.pickup_location, inp.dropoff_location);
+    // "Other" = customer's hotel / address; the team confirms availability and charge.
+    if (inp.pickup_location === "other") loc.pickup = `Other: ${String(inp.pickup_address || "address to confirm").slice(0, 150)}`;
+    if (inp.dropoff_location === "other") loc.dropoff = `Other: ${String(inp.dropoff_address || "address to confirm").slice(0, 150)}`;
+    const foreign = inp.customer_type === "foreign";
     const fx = await getFx(DB).catch(() => null);
     try {
-      await DB.prepare(`INSERT INTO bookings (id,booking_number,model_id,customer_name,customer_phone,customer_email,rental_plan,pickup_at,return_at,estimated_rental_lkr,deposit_lkr,notes,idempotency_key,pickup_location,dropoff_location,location_charge_lkr,usd_rate)
-        VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).bind(uid(), booking_number, bike.id, input.customer_name, input.customer_phone, input.customer_email || null, input.rental_plan,
-        toIsoSL(input.pickup_at), toIsoSL(input.return_at), quote.estimatedRentalLkr + loc.charge, quote.securityDepositLkr,
-        input.additional_requirements || "", request.headers.get("idempotency-key"), loc.pickup, loc.dropoff, loc.charge, fx?.rate ?? null).run();
+      await DB.prepare(`INSERT INTO bookings (id,booking_number,model_id,customer_name,customer_phone,customer_email,rental_plan,pickup_at,return_at,estimated_rental_lkr,deposit_lkr,notes,idempotency_key,pickup_location,dropoff_location,location_charge_lkr,usd_rate,customer_type)
+        VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).bind(uid(), booking_number, bike.id, input.customer_name, input.customer_phone, input.customer_email || null, input.rental_plan,
+        toIsoSL(input.pickup_at), toIsoSL(input.return_at), quote.estimatedRentalLkr + loc.charge, foreign ? 30000 : quote.securityDepositLkr,
+        [input.additional_requirements, loc.pickup?.startsWith("Other") ? `Pickup: ${loc.pickup}` : "", loc.dropoff?.startsWith("Other") ? `Drop-off: ${loc.dropoff}` : ""].filter(Boolean).join(" | "),
+        request.headers.get("idempotency-key"), loc.pickup, loc.dropoff, loc.charge, fx?.rate ?? null, foreign ? "foreign" : "local").run();
     } catch { return NextResponse.json({ error: "Duplicate booking request" }, { status: 409 }); }
   }
   return NextResponse.json({ booking: { booking_number, bike_name: bike.name, status: "pending", requires_approval: true,

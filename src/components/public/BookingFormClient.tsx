@@ -42,10 +42,12 @@ export function BookingFormClient({
   bikes,
   initialSlug,
   initialPlan = "daily",
+  initialLocations,
 }: {
   bikes: PublicBikeModel[];
   initialSlug?: string;
   initialPlan?: RentalPlan;
+  initialLocations?: { id: string; name: string; pickup_charge_lkr: number; dropoff_charge_lkr: number }[];
 }) {
   const defaults = useMemo(() => defaultDates(initialPlan), [initialPlan]);
   const initialBike =
@@ -77,6 +79,9 @@ export function BookingFormClient({
       pickup_at: defaults.pickup,
       return_at: defaults.ret,
       customer_name: "",
+      customer_type: "local",
+      pickup_location: "office",
+      dropoff_location: "office",
       customer_phone: "",
       customer_email: "",
       additional_requirements: "",
@@ -100,9 +105,10 @@ export function BookingFormClient({
     setValue("return_at", toSLInput(start + days * 86400000), { shouldValidate: true });
   }, [watchedPlan, watchedPickup, setValue]);
   const watchedPhone = watch("customer_phone");
-  const [locations, setLocations] = useState<{ id: string; name: string; pickup_charge_lkr: number; dropoff_charge_lkr: number }[]>([{ id: "office", name: "Our office (Pannipitiya)", pickup_charge_lkr: 0, dropoff_charge_lkr: 0 }]);
+  const [locations, setLocations] = useState<{ id: string; name: string; pickup_charge_lkr: number; dropoff_charge_lkr: number }[]>(initialLocations?.length ? initialLocations : [{ id: "office", name: "Our office (Pannipitiya)", pickup_charge_lkr: 0, dropoff_charge_lkr: 0 }]);
   useEffect(() => { fetch("/api/locations").then((r) => r.json()).then((d) => d.locations?.length && setLocations(d.locations)).catch(() => null); }, []);
   const wPick = watch("pickup_location"), wDrop = watch("dropoff_location");
+  const ctype = watch("customer_type");
   const locCharge = (locations.find((l) => l.id === wPick)?.pickup_charge_lkr || 0) + (locations.find((l) => l.id === wDrop)?.dropoff_charge_lkr || 0);
   const watchedNotes = watch("additional_requirements");
 
@@ -335,14 +341,33 @@ export function BookingFormClient({
           )}
         </div>
 
-        <div className="grid gap-3 sm:grid-cols-2">
-          {(["pickup_location", "dropoff_location"] as const).map((k) => (
-            <div key={k}>
-              <label className="mb-1.5 block text-xs font-bold uppercase tracking-wide text-slate-600">{k === "pickup_location" ? "Pickup location" : "Drop-off location"}</label>
-              <select {...register(k)} className="w-full rounded-xl border border-slate-200 bg-brand-surface px-3.5 py-2.5 text-sm">
-                {locations.map((l) => { const c = k === "pickup_location" ? l.pickup_charge_lkr : l.dropoff_charge_lkr; return <option key={l.id} value={l.id}>{l.name}{c ? ` (+${formatLKR(c)})` : ""}</option>; })}
-              </select>
-            </div>))}
+        <div>
+          <label className="mb-1.5 block text-xs font-bold uppercase tracking-wide text-slate-600">I am a</label>
+          <div className="grid grid-cols-2 gap-2">
+            {([["local", "🇱🇰 Sri Lankan"], ["foreign", "🌍 Foreign tourist"]] as const).map(([v, l]) => (
+              <label key={v} className={`flex cursor-pointer items-center justify-center gap-2 rounded-xl border-2 px-3 py-2.5 text-sm font-bold ${ctype === v ? "border-brand-red bg-red-50 text-brand-red" : "border-slate-200 text-slate-600"}`}>
+                <input type="radio" value={v} {...register("customer_type")} className="sr-only" />{l}</label>))}
+          </div>
+          <p className="mt-1.5 text-[11px] text-slate-500">{ctype === "foreign" ? "Bring your passport and a valid driving licence. No guarantor needed. Deposit LKR 30,000 or USD equivalent." : "Bring NIC, driving licence, guarantor NIC and a utility bill or paysheet. Deposit LKR 10,000."}</p>
+        </div>
+
+        <div className="rounded-2xl border border-slate-200 bg-white p-3">
+          <p className="mb-2 text-xs font-bold uppercase tracking-wide text-slate-600">📍 Pickup & drop-off</p>
+          <div className="grid gap-3 sm:grid-cols-2">
+            {(["pickup_location", "dropoff_location"] as const).map((k) => {
+              const v = k === "pickup_location" ? wPick : wDrop; const addr = k === "pickup_location" ? "pickup_address" : "dropoff_address";
+              return (
+                <div key={k}>
+                  <label className="mb-1.5 block text-xs font-bold text-slate-600">{k === "pickup_location" ? "Where do you want to collect the bike?" : "Where will you return it?"}</label>
+                  <select {...register(k)} className="w-full rounded-xl border border-slate-200 bg-brand-surface px-3.5 py-3 text-sm font-semibold">
+                    {locations.map((l) => { const c = k === "pickup_location" ? l.pickup_charge_lkr : l.dropoff_charge_lkr; return <option key={l.id} value={l.id}>{l.name}{c ? ` (+${formatLKR(c)})` : " (free)"}</option>; })}
+                    <option value="other">Other place — hotel / villa / address</option>
+                  </select>
+                  {v === "other" && <input {...register(addr)} placeholder="Hotel name or address" className="mt-2 w-full rounded-xl border border-amber-300 bg-amber-50 px-3.5 py-2.5 text-sm" />}
+                  {v === "other" && <p className="mt-1 text-[11px] text-amber-700">Our team will confirm availability and the delivery charge by phone or WhatsApp.</p>}
+                </div>);
+            })}
+          </div>
         </div>
         <RentalRequirements compact />
         <label className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs font-semibold text-amber-900">
@@ -415,7 +440,7 @@ export function BookingFormClient({
             <div className="flex justify-between">
               <span className="text-slate-600">Refundable Security Deposit</span>
               <span className="font-bold text-brand-charcoal">
-                {formatLKR(quote.securityDepositLkr)} <Usd lkr={quote.securityDepositLkr} /><span className="block text-[11px] font-normal text-slate-500">Foreign customers: LKR 30,000 or USD equivalent</span>
+                {formatLKR(ctype === "foreign" ? 30000 : quote.securityDepositLkr)} <Usd lkr={ctype === "foreign" ? 30000 : quote.securityDepositLkr} /><span className="block text-[11px] font-normal text-slate-500">{ctype === "foreign" ? "Foreign customer deposit" : "Sri Lankan customer deposit"}</span>
               </span>
             </div>
             <div className="flex justify-between border-t border-slate-200 pt-3 text-base font-extrabold">

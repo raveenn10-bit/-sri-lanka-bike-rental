@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { getPublicCatalogue } from "@/lib/data/catalogue";
+import { cfEnv } from "@/lib/cf";
+import { getLocations } from "@/lib/rental";
 import { BookingFormClient } from "@/components/public/BookingFormClient";
 import type { RentalPlan } from "@/types/database";
 
@@ -19,6 +21,8 @@ export default async function BookingPage({
 }) {
   const sp = await searchParams;
   const bikes = await getPublicCatalogue();
+  const { DB } = await cfEnv().catch(() => ({ DB: undefined }));
+  const locations = DB ? await getLocations(DB) : [];
   const initialPlan: RentalPlan =
     sp.plan === "weekly" || sp.plan === "monthly" ? sp.plan : "daily";
 
@@ -37,7 +41,7 @@ export default async function BookingPage({
         </p>
       </div>
 
-      <BookingFormClient bikes={bikes} initialSlug={sp.model} initialPlan={initialPlan} />
+      <BookingFormClient bikes={bikes} initialSlug={sp.model} initialPlan={initialPlan} initialLocations={locations} />
     </div>
   );
 }
