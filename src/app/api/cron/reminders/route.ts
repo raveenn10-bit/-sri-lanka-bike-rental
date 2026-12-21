@@ -29,6 +29,7 @@ export async function POST(req: Request) {
 
   // one-time, idempotent schema/template setup (safe to run every time)
   await DB.prepare("ALTER TABLE bookings ADD COLUMN late_notices_sent INTEGER NOT NULL DEFAULT 0").run().catch(() => null);
+  await DB.prepare("UPDATE sms_templates SET body=replace(body,'Rs.3,000 per 24h','Rs.{late_rate} per 24h') WHERE id='late_notice'").run().catch(() => null);
   await DB.prepare("ALTER TABLE bookings ADD COLUMN reminder3_sent_at TEXT").run().catch(() => null);
   await DB.prepare(`INSERT OR IGNORE INTO sms_templates (id,name,body,auto_send,sort) VALUES ('due_reminder_3h','Due time reminder (3h before)',
     'Dear {name}, reminder: your {bike} {plate} rental ({booking}) is due in 3 hours, today at {return_time}. Please hand over the bike or make payment before this time. If not, action will be taken as per your rental agreement and late charges of Rs.3,000 per 24 hours will apply. Call 0774578474 - SLB Rentals',1,4)`).run().catch(() => null);

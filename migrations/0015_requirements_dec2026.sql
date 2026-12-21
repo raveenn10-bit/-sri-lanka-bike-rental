@@ -41,4 +41,3 @@ UPDATE settings SET value='RIDE THE ISLAND. LIVE THE FREEDOM.' WHERE setting_key
 UPDATE settings SET value='077 457 8474' WHERE setting_key='site.primaryPhone';
 INSERT OR IGNORE INTO sms_templates (id,name,body,auto_send,sort) VALUES
 ('booking_confirmed','Future booking confirmed','Dear {name}, your booking {booking} is confirmed. Bike: {bike}. Pickup: {pickup_date}. Return: {return_date}. Pickup at {pickup_location}. Once confirmed, cancellations, refunds and changes are not permitted. Call 0774578474 - SLBR',1,2);
-UPDATE sms_templates SET body=replace(body,'Rs.3,000 per 24h','Rs.{late_rate} per 24h') WHERE id IN ('late_notice','late_charge','due_reminder');
