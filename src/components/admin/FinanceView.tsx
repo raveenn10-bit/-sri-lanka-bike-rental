@@ -1,65 +1,124 @@
 "use client";
 import { useEffect, useState } from "react";
-import { formatLKR } from "@/lib/utils";
 
 type Sale = { at: string; type: string; what: string; plate: string; bike: string; customer: string; ref: string; method: string; amount: number };
 type Ret = { plate: string; bike: string; customer: string; booking: string; at: string; total: number; paid: number; balance: number; status: string; rating: number | null };
 type Day = { day: string; rentals: number; parts: number; income: number; expenses: number; net: number };
 type Data = { date: string; weekStart: string; weekEnd: string; today: Day; week: Omit<Day, "day">; days: Day[]; sales: Sale[]; returns: Ret[]; expenses: { created_at: string; category: string; description: string; amount_lkr: number }[] };
+
 const slToday = () => new Date(Date.now() + 330 * 60e3).toISOString().slice(0, 10);
-const time = (s: string) => new Date((s.includes("T") ? s : s.replace(" ", "T") + "Z")).toLocaleTimeString("en-LK", { timeZone: "Asia/Colombo", hour: "2-digit", minute: "2-digit" });
-const dayName = (d: string) => new Date(d + "T00:00:00Z").toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
+const rs = (n: number) => `Rs ${Math.round(n || 0).toLocaleString("en-LK")}`;
+const time = (s: string) => new Date(s.includes("T") ? s : s.replace(" ", "T") + "Z").toLocaleTimeString("en-LK", { timeZone: "Asia/Colombo", hour: "numeric", minute: "2-digit" });
+const dayName = (d: string, long = false) => new Date(d + "T00:00:00Z").toLocaleDateString("en-GB", { weekday: long ? "long" : "short", day: "numeric", month: "short", timeZone: "UTC" });
 const shift = (d: string, n: number) => new Date(new Date(d + "T00:00:00Z").getTime() + n * 864e5).toISOString().slice(0, 10);
+const KIND: Record<string, string> = { "Advance (rental start)": "bg-blue-100 text-blue-700", "Final payment (return)": "bg-emerald-100 text-emerald-700", "Part payment / extension": "bg-amber-100 text-amber-700" };
+
+function Plate({ v }: { v: string }) {
+  return <span className="inline-block rounded-md border border-yellow-500 bg-yellow-300 px-2 py-0.5 font-mono text-xs font-extrabold tracking-wide text-slate-900">{v}</span>;
+}
+function Stat({ label, value, tone = "" }: { label: string; value: number; tone?: string }) {
+  return <div className="min-w-0"><p className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">{label}</p><p className={`truncate text-sm font-extrabold ${tone}`}>{rs(value)}</p></div>;
+}
 
 export function FinanceView() {
-  const [date, setDate] = useState(slToday()); const [d, setD] = useState<Data | null>(null); const [err, setErr] = useState("");
-  useEffect(() => { setD(null); fetch(`/api/admin/finance?date=${date}`).then(async (r) => { const j = await r.json(); r.ok ? setD(j) : setErr(j.error); }); }, [date]);
-  const card = "rounded-2xl bg-white p-4 shadow-sm";
-  if (err) return <p className="text-brand-red">{err}</p>;
+  const today = slToday();
+  const [date, setDate] = useState(today); const [d, setD] = useState<Data | null>(null); const [err, setErr] = useState("");
+  const [tab, setTab] = useState<"sales" | "returns" | "week">("sales");
+  useEffect(() => { setD(null); setErr(""); fetch(`/api/admin/finance?date=${date}`).then(async (r) => { const j = await r.json(); r.ok ? setD(j) : setErr(j.error); }); }, [date]);
+  const isToday = date === today;
+  const maxDay = d ? Math.max(1, ...d.days.map((x) => x.income)) : 1;
+
   return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap items-center gap-2">
-        <button onClick={() => setDate(shift(date, -1))} className="rounded-lg border bg-white px-3 py-2 font-bold">‹</button>
-        <input type="date" value={date} onChange={(e) => setDate(e.target.value)} className="rounded-lg border px-3 py-2 font-bold" />
-        <button onClick={() => setDate(shift(date, 1))} className="rounded-lg border bg-white px-3 py-2 font-bold">›</button>
-        <button onClick={() => setDate(slToday())} className="rounded-lg bg-brand-charcoal px-3 py-2 text-sm font-bold text-white">Today</button>
-        <button onClick={() => window.print()} className="ml-auto rounded-lg border bg-white px-3 py-2 text-sm font-bold">🖨 Print</button>
+    <div className="mx-auto max-w-3xl space-y-4 pb-24">
+      {/* Date bar */}
+      <div className="flex items-center gap-2 print:hidden">
+        <button aria-label="Previous day" onClick={() => setDate(shift(date, -1))} className="h-11 w-11 shrink-0 rounded-xl border bg-white text-xl font-bold active:scale-95">‹</button>
+        <label className="relative flex h-11 min-w-0 flex-1 items-center justify-center rounded-xl border bg-white px-2 text-sm font-extrabold">
+          <span className="truncate">{isToday ? "Today · " : ""}{dayName(date, true)}</span>
+          <input type="date" value={date} max={today} onChange={(e) => e.target.value && setDate(e.target.value)} className="absolute inset-0 opacity-0" aria-label="Pick a date" />
+        </label>
+        <button aria-label="Next day" disabled={isToday} onClick={() => setDate(shift(date, 1))} className="h-11 w-11 shrink-0 rounded-xl border bg-white text-xl font-bold active:scale-95 disabled:opacity-30">›</button>
+        {!isToday && <button onClick={() => setDate(today)} className="h-11 shrink-0 rounded-xl bg-slate-900 px-3 text-sm font-bold text-white">Today</button>}
       </div>
-      {!d ? <p className="text-slate-400">Loading…</p> : <>
-        <div className="grid gap-3 sm:grid-cols-2">
-          <div className={card}><p className="text-xs font-bold uppercase text-slate-500">Today · {dayName(d.date)}</p>
-            <p className="mt-1 text-3xl font-extrabold text-emerald-700">{formatLKR(d.today.income)}</p>
-            <p className="mt-1 text-xs text-slate-500">Rentals {formatLKR(d.today.rentals)} · Parts {formatLKR(d.today.parts)} · Expenses {formatLKR(d.today.expenses)} · <b>Net {formatLKR(d.today.net)}</b></p></div>
-          <div className={card}><p className="text-xs font-bold uppercase text-slate-500">This week · {dayName(d.weekStart)} – {dayName(d.weekEnd)}</p>
-            <p className="mt-1 text-3xl font-extrabold text-brand-charcoal">{formatLKR(d.week.income)}</p>
-            <p className="mt-1 text-xs text-slate-500">Rentals {formatLKR(d.week.rentals)} · Parts {formatLKR(d.week.parts)} · Expenses {formatLKR(d.week.expenses)} · <b>Net {formatLKR(d.week.net)}</b></p></div>
+
+      {err && <p className="rounded-xl bg-red-50 p-3 text-sm font-semibold text-brand-red">{err}</p>}
+      {!d && !err && <div className="space-y-3">{[0, 1, 2].map((k) => <div key={k} className="h-28 animate-pulse rounded-2xl bg-white" />)}</div>}
+
+      {d && <>
+        {/* Day total */}
+        <section className="rounded-3xl bg-gradient-to-br from-emerald-600 to-emerald-800 p-5 text-white shadow-lg">
+          <p className="text-xs font-bold uppercase tracking-widest text-emerald-100">{isToday ? "Today's income" : `Income · ${dayName(d.date)}`}</p>
+          <p className="mt-1 text-4xl font-extrabold tracking-tight">{rs(d.today.income)}</p>
+          <div className="mt-4 grid grid-cols-3 gap-2 rounded-2xl bg-white/10 p-3 text-center">
+            <div><p className="text-[10px] uppercase text-emerald-100">Rentals</p><p className="text-sm font-extrabold">{rs(d.today.rentals)}</p></div>
+            <div><p className="text-[10px] uppercase text-emerald-100">Parts</p><p className="text-sm font-extrabold">{rs(d.today.parts)}</p></div>
+            <div><p className="text-[10px] uppercase text-emerald-100">Expenses</p><p className="text-sm font-extrabold">−{rs(d.today.expenses)}</p></div>
+          </div>
+          <p className="mt-3 text-right text-sm">Net <b className="text-lg">{rs(d.today.net)}</b> · {d.sales.length} sales · {d.returns.length} returns</p>
+        </section>
+
+        {/* Week total */}
+        <section className="rounded-3xl bg-white p-5 shadow-sm">
+          <div className="flex items-baseline justify-between gap-2">
+            <p className="text-xs font-bold uppercase tracking-widest text-slate-400">This week</p>
+            <p className="text-[11px] font-semibold text-slate-400">{dayName(d.weekStart)} – {dayName(d.weekEnd)}</p>
+          </div>
+          <p className="mt-1 text-3xl font-extrabold text-slate-900">{rs(d.week.income)}</p>
+          <div className="mt-3 grid grid-cols-3 gap-3 border-t pt-3"><Stat label="Rentals" value={d.week.rentals} /><Stat label="Expenses" value={d.week.expenses} tone="text-brand-red" /><Stat label="Net" value={d.week.net} tone="text-emerald-700" /></div>
+        </section>
+
+        {/* Tabs */}
+        <div className="grid grid-cols-3 gap-1 rounded-2xl bg-white p-1 shadow-sm print:hidden">
+          {([["sales", `Sales (${d.sales.length})`], ["returns", `Returns (${d.returns.length})`], ["week", "Week"]] as const).map(([k, l]) =>
+            <button key={k} onClick={() => setTab(k)} className={`rounded-xl py-2.5 text-sm font-bold ${tab === k ? "bg-brand-red text-white shadow" : "text-slate-500"}`}>{l}</button>)}
         </div>
 
-        <div className={card}><h3 className="mb-2 font-extrabold">Week by day</h3>
-          <div className="overflow-x-auto"><table className="w-full text-sm"><thead className="text-left text-xs uppercase text-slate-500"><tr><th className="py-1">Day</th><th>Rentals</th><th>Parts</th><th>Income</th><th>Expenses</th><th>Net</th></tr></thead>
-            <tbody>{d.days.map((x) => <tr key={x.day} onClick={() => setDate(x.day)} className={`cursor-pointer border-t ${x.day === d.date ? "bg-red-50 font-bold" : "hover:bg-slate-50"}`}>
-              <td className="py-2">{dayName(x.day)}</td><td>{formatLKR(x.rentals)}</td><td>{formatLKR(x.parts)}</td><td className="font-bold">{formatLKR(x.income)}</td><td>{formatLKR(x.expenses)}</td><td className="font-bold">{formatLKR(x.net)}</td></tr>)}</tbody></table></div></div>
+        {tab === "sales" && <section className="space-y-2">
+          {!d.sales.length && <p className="rounded-2xl bg-white p-6 text-center text-sm text-slate-400">No sales on this day</p>}
+          {d.sales.map((s, k) => (
+            <div key={k} className="flex gap-3 rounded-2xl bg-white p-3 shadow-sm">
+              <div className="w-14 shrink-0 pt-0.5 text-center"><p className="text-sm font-extrabold text-slate-900">{time(s.at)}</p><p className="text-[10px] text-slate-400">#{k + 1}</p></div>
+              <div className="min-w-0 flex-1">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">{s.type === "Rental" ? <Plate v={s.plate} /> : <span className="rounded-md bg-slate-800 px-2 py-0.5 text-xs font-bold text-white">PARTS</span>}
+                    <p className="mt-1 truncate text-sm font-bold text-slate-900">{s.customer}</p></div>
+                  <p className="shrink-0 text-base font-extrabold text-emerald-700">{rs(s.amount)}</p>
+                </div>
+                <p className="mt-1 truncate text-xs text-slate-500">{s.bike ? `${s.bike} · ` : ""}{s.type === "Parts" ? s.what : ""}</p>
+                <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                  {s.type === "Rental" && <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${KIND[s.what] || "bg-slate-100 text-slate-600"}`}>{s.what}</span>}
+                  <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold capitalize text-slate-600">{s.method || "cash"}</span>
+                </div>
+              </div>
+            </div>))}
+          {d.sales.length > 0 && <div className="flex justify-between rounded-2xl bg-slate-900 p-4 text-white"><span className="font-bold">Total · {d.sales.length} sales</span><span className="text-lg font-extrabold">{rs(d.today.income)}</span></div>}
+          {d.expenses.length > 0 && <div className="rounded-2xl bg-white p-3 shadow-sm"><p className="mb-1 text-xs font-bold uppercase text-slate-400">Expenses</p>
+            {d.expenses.map((e, k) => <div key={k} className="flex justify-between gap-3 border-t py-2 text-sm first:border-0"><span className="min-w-0 truncate">{e.category}{e.description ? ` — ${e.description}` : ""}</span><b className="shrink-0 text-brand-red">−{rs(e.amount_lkr)}</b></div>)}</div>}
+        </section>}
 
-        <div className={card}><h3 className="mb-2 font-extrabold">Sales on {dayName(d.date)} — first to last ({d.sales.length})</h3>
-          {!d.sales.length ? <p className="text-sm text-slate-400">No sales this day</p> :
-          <div className="overflow-x-auto"><table className="w-full text-sm"><thead className="text-left text-xs uppercase text-slate-500"><tr><th className="py-1">Time</th><th>Bike no.</th><th>Customer</th><th>For</th><th>Method</th><th className="text-right">Amount</th></tr></thead>
-            <tbody>{d.sales.map((s, k) => <tr key={k} className="border-t align-top">
-              <td className="whitespace-nowrap py-2 font-bold">{time(s.at)}</td>
-              <td><span className="rounded bg-yellow-300 px-1.5 py-0.5 text-xs font-extrabold">{s.plate}</span><div className="text-xs text-slate-500">{s.bike}</div></td>
-              <td>{s.customer}</td><td>{s.what}<div className="text-[11px] text-slate-400">{s.ref}</div></td><td className="capitalize">{s.method}</td>
-              <td className="text-right font-bold">{formatLKR(s.amount)}</td></tr>)}
-              <tr className="border-t-2"><td colSpan={5} className="py-2 font-extrabold">Total</td><td className="text-right font-extrabold text-emerald-700">{formatLKR(d.today.income)}</td></tr></tbody></table></div>}</div>
+        {tab === "returns" && <section className="space-y-2">
+          {!d.returns.length && <p className="rounded-2xl bg-white p-6 text-center text-sm text-slate-400">No bikes returned on this day</p>}
+          {d.returns.map((r) => (
+            <div key={r.booking} className="rounded-2xl bg-white p-3 shadow-sm">
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0"><Plate v={r.plate} /><p className="mt-1 truncate text-sm font-bold">{r.customer}</p><p className="text-xs text-slate-500">{r.bike} · returned {time(r.at)}</p></div>
+                <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-extrabold ${r.balance > 0 ? "bg-red-100 text-brand-red" : "bg-emerald-100 text-emerald-700"}`}>{r.balance > 0 ? `Due ${rs(r.balance)}` : "Settled ✓"}</span>
+              </div>
+              <div className="mt-3 grid grid-cols-3 gap-2 border-t pt-2"><Stat label="Final bill" value={r.total} /><Stat label="Paid" value={r.paid} tone="text-emerald-700" />
+                <div><p className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">Rating</p><p className="text-sm text-amber-500">{r.rating ? "★".repeat(r.rating) : "—"}</p></div></div>
+            </div>))}
+        </section>}
 
-        <div className={card}><h3 className="mb-2 font-extrabold">Bikes returned on {dayName(d.date)} ({d.returns.length})</h3>
-          {!d.returns.length ? <p className="text-sm text-slate-400">No returns this day</p> :
-          <div className="overflow-x-auto"><table className="w-full text-sm"><thead className="text-left text-xs uppercase text-slate-500"><tr><th className="py-1">Time</th><th>Bike no.</th><th>Customer</th><th>Final bill</th><th>Paid</th><th>Balance</th><th>Rating</th></tr></thead>
-            <tbody>{d.returns.map((r) => <tr key={r.booking} className="border-t">
-              <td className="py-2 font-bold">{time(r.at)}</td><td><span className="rounded bg-yellow-300 px-1.5 py-0.5 text-xs font-extrabold">{r.plate}</span><div className="text-xs text-slate-500">{r.bike}</div></td>
-              <td>{r.customer}</td><td className="font-bold">{formatLKR(r.total)}</td><td>{formatLKR(r.paid)}</td>
-              <td className={r.balance > 0 ? "font-bold text-brand-red" : "text-emerald-700"}>{r.balance > 0 ? formatLKR(r.balance) : "Settled"}</td><td className="text-amber-500">{r.rating ? "★".repeat(r.rating) : "—"}</td></tr>)}</tbody></table></div>}</div>
+        {tab === "week" && <section className="space-y-2">
+          {d.days.map((x) => (
+            <button key={x.day} onClick={() => { setDate(x.day); setTab("sales"); }} className={`block w-full rounded-2xl bg-white p-3 text-left shadow-sm ${x.day === d.date ? "ring-2 ring-brand-red" : ""}`}>
+              <div className="flex items-center justify-between gap-2"><p className="text-sm font-bold">{dayName(x.day, true)}{x.day === today ? " · Today" : ""}</p><p className="text-base font-extrabold">{rs(x.income)}</p></div>
+              <div className="mt-2 h-2 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-emerald-500" style={{ width: `${(x.income / maxDay) * 100}%` }} /></div>
+              <p className="mt-1.5 text-xs text-slate-500">Rentals {rs(x.rentals)} · Parts {rs(x.parts)} · Exp −{rs(x.expenses)} · <b className="text-slate-700">Net {rs(x.net)}</b></p>
+            </button>))}
+        </section>}
 
-        {d.expenses.length > 0 && <div className={card}><h3 className="mb-2 font-extrabold">Expenses on {dayName(d.date)}</h3>
-          {d.expenses.map((e, k) => <div key={k} className="flex justify-between border-t py-2 text-sm"><span>{e.category} — {e.description}</span><b>{formatLKR(e.amount_lkr)}</b></div>)}</div>}
+        <button onClick={() => window.print()} className="w-full rounded-2xl border bg-white py-3 text-sm font-bold print:hidden">🖨 Print this day</button>
       </>}
     </div>
   );
