@@ -12,7 +12,7 @@ const H = 3.6e6;
 const fmtTime = (d: Date) => d.toLocaleTimeString("en-LK", { timeZone: "Asia/Colombo", hour: "numeric", minute: "2-digit" });
 const fmtDate = (d: Date) => d.toLocaleString("en-LK", { timeZone: "Asia/Colombo", dateStyle: "medium", timeStyle: "short" });
 
-type Row = { id: string; customer_name: string; customer_phone: string; return_at: string; booking_number: string; unit_plate: string | null; bike: string; reminder_sent_at: string | null; reminder3_sent_at: string | null; late_notices_sent: number | null };
+type Row = { id: string; customer_name: string; customer_phone: string; return_at: string; booking_number: string; unit_plate: string | null; bike: string; reminder_sent_at: string | null; reminder3_sent_at: string | null; late_notices_sent: number; late_rate_lkr?: number | null };
 
 function authorised(req: Request, secret?: string) {
   const h = req.headers.get("x-cron-secret");
@@ -30,6 +30,7 @@ export async function POST(req: Request) {
   // one-time, idempotent schema/template setup (safe to run every time)
   await DB.prepare("ALTER TABLE bookings ADD COLUMN late_notices_sent INTEGER NOT NULL DEFAULT 0").run().catch(() => null);
   await DB.prepare("UPDATE sms_templates SET body=replace(body,'Rs.3,000 per 24h','Rs.{late_rate} per 24h') WHERE id='late_notice'").run().catch(() => null);
+  await DB.prepare("UPDATE sms_templates SET body=replace(body,'Rs.3,000 per 24 hours','Rs.{late_rate} per 24 hours') WHERE id IN ('due_reminder','due_reminder_3h')").run().catch(() => null);
   await DB.prepare("ALTER TABLE bookings ADD COLUMN reminder3_sent_at TEXT").run().catch(() => null);
   await DB.prepare(`INSERT OR IGNORE INTO sms_templates (id,name,body,auto_send,sort) VALUES ('due_reminder_3h','Due time reminder (3h before)',
     'Dear {name}, reminder: your {bike} {plate} rental ({booking}) is due in 3 hours, today at {return_time}. Please hand over the bike or make payment before this time. If not, action will be taken as per your rental agreement and late charges of Rs.3,000 per 24 hours will apply. Call 0774578474 - SLB Rentals',1,4)`).run().catch(() => null);
@@ -45,7 +46,7 @@ export async function POST(req: Request) {
   for (const r of results) {
     const due = parseSL(r.return_at); // handles both ISO and old "YYYY-MM-DDTHH:mm" (Colombo) values
     if (Number.isNaN(due.getTime())) continue;
-    const vars = { name: r.customer_name, bike: r.bike, plate: r.unit_plate || "", booking: r.booking_number, return_time: fmtTime(due), return_date: fmtDate(due) };
+    const vars = { name: r.customer_name, bike: r.bike, plate: r.unit_plate || "", booking: r.booking_number, return_time: fmtTime(due), return_date: fmtDate(due), late_rate: (Number(r.late_rate_lkr) || RENTAL_RULES.lateChargePer24hLkr).toLocaleString("en-LK") };
 
     const left = due.getTime() - now;
     // 1b) second reminder: due within the next 3 hours
