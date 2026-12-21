@@ -36,7 +36,7 @@ export async function POST(req: Request) {
     'Dear {name}, your {bike} {plate} rental ({booking}) was due on {return_date} and is now {days_late} day(s) late. Late charges so far: Rs.{late_charge} (Rs.3,000 per 24h). Please return the bike or call 0774578474 - SLB Rentals',1,9)`).run().catch(() => null);
 
   const now = Date.now();
-  const { results } = await DB.prepare(`SELECT b.id, b.customer_name, b.customer_phone, b.return_at, b.booking_number, b.unit_plate, b.reminder_sent_at, b.reminder3_sent_at, b.late_notices_sent, m.name AS bike
+  const { results } = await DB.prepare(`SELECT b.id, b.customer_name, b.customer_phone, b.return_at, b.booking_number, b.unit_plate, b.reminder_sent_at, b.reminder3_sent_at, b.late_notices_sent, b.late_rate_lkr, m.name AS bike
     FROM bookings b JOIN bike_models m ON m.id=b.model_id
     WHERE b.status='active' AND b.customer_phone IS NOT NULL AND b.customer_phone<>''`).all<Row>();
 
@@ -72,7 +72,7 @@ export async function POST(req: Request) {
     if (periods <= sentCount) continue;
     const claim = await DB.prepare("UPDATE bookings SET late_notices_sent=? WHERE id=? AND COALESCE(late_notices_sent,0)=?").bind(periods, r.id, sentCount).run();
     if (!claim.meta.changes) continue; // another run already handled it
-    await autoSms(DB, "late_notice", r.customer_phone, { ...vars, days_late: periods, late_charge: (periods * RENTAL_RULES.lateChargePer24hLkr).toLocaleString("en-LK") });
+    await autoSms(DB, "late_notice", r.customer_phone, { ...vars, days_late: periods, late_charge: (periods * (Number((r as { late_rate_lkr?: number }).late_rate_lkr) || RENTAL_RULES.lateChargePer24hLkr)).toLocaleString("en-LK"), late_rate: (Number((r as { late_rate_lkr?: number }).late_rate_lkr) || RENTAL_RULES.lateChargePer24hLkr).toLocaleString("en-LK") });
     lateNotices++;
   }
   return NextResponse.json({ ok: true, checked: results.length, reminders, lateNotices });

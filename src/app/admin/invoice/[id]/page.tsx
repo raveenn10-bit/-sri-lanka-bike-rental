@@ -47,7 +47,8 @@ export default async function InvoicePage({ params, searchParams }: { params: Pr
           <div className="rounded-xl bg-slate-50 p-4"><p className="text-[8pt] font-bold uppercase text-slate-500">Billed to</p>
             <p className="mt-1 font-bold">{b.customer_name}</p><p>{b.customer_phone}</p>{b.customer_nic && <p>NIC: {b.customer_nic}</p>}{b.customer_email && <p>{b.customer_email}</p>}</div>
           <div className="rounded-xl bg-slate-50 p-4"><p className="text-[8pt] font-bold uppercase text-slate-500">Rental details</p>
-            <p className="mt-1 font-bold">{b.model_name} — {b.rental_plan}</p><p>Pickup: {dt(b.pickup_at)}</p><p>Return: {dt(b.return_at)}</p>
+            <p className="mt-1 font-bold">{b.model_name} — {b.rental_plan}</p><p>Plate: <b>{b.unit_plate || "—"}</b></p><p>Pickup: {dt(b.pickup_at)}</p><p>Expected return: {dt(b.return_at)}</p>{b.actual_return_at && <p>Actual return: {dt(b.actual_return_at)}</p>}
+            <p className="text-[9pt] text-slate-500">Helmets out {b.helmets_out ?? 1}{b.helmets_in != null ? ` / in ${b.helmets_in}` : ""} • Late fee Rs. {(b.late_rate_lkr ?? 3000).toLocaleString("en-LK")} per 24h</p>
             <p>Mileage: {i.usedKm ?? "—"} km used / {i.allowanceKm} km allowed</p>
             {b.odometer_out != null && <p className="text-[9pt] text-slate-500">Odometer {b.odometer_out} → {b.odometer_in ?? "—"}</p>}</div>
         </section>
@@ -64,7 +65,7 @@ export default async function InvoicePage({ params, searchParams }: { params: Pr
           </div>
           <div className="w-[48%] space-y-1.5 text-[10pt]">
             <div className="flex justify-between"><span>Subtotal</span><span>{formatLKR(i.subtotal)}</span></div>
-            {b.discount_lkr > 0 && <div className="flex justify-between text-emerald-700"><span>Discount</span><span>-{formatLKR(b.discount_lkr)}</span></div>}
+            {i.discount > 0 && <div className="flex justify-between text-emerald-700"><span>Discount{i.discountPct ? ` (${i.discountPct}%)` : ""}</span><span>-{formatLKR(i.discount)}</span></div>}
             <div className="flex justify-between border-t pt-1.5 text-[12pt] font-extrabold"><span>Total</span><span>{formatLKR(i.total)}</span></div>
             <div className="flex justify-between"><span>Paid</span><span>{formatLKR(b.paid_lkr)}</span></div>
             <div className="flex justify-between rounded-lg bg-brand-red px-3 py-2 text-[12pt] font-extrabold text-white"><span>Balance</span><span>{formatLKR(i.balance)}</span></div>
@@ -76,7 +77,7 @@ export default async function InvoicePage({ params, searchParams }: { params: Pr
           <table className="w-full"><tbody>{pays.map((p, k) => <tr key={k} className="border-b border-slate-100"><td className="py-1">{dt(p.created_at.replace(" ", "T") + (p.created_at.includes("Z") ? "" : "Z"))}</td><td className="py-1 capitalize">{p.kind}</td><td className="py-1 capitalize">{p.method}</td><td className="py-1 text-right font-semibold">{formatLKR(p.amount_lkr)}</td></tr>)}</tbody></table></section>}
         {b.notes && <p className="mt-5 text-[9pt] text-slate-600"><b>Notes:</b> {b.notes}</p>}
         <footer className="mt-auto border-t pt-4 text-center text-[8pt] text-slate-500">
-          Excess mileage Rs. {25}/km • Late return Rs. 3,000 per 24h after 1-hour grace • One free helmet included<br />
+          Excess mileage Rs. {25}/km • Late return as agreed per 24h after 1-hour grace • One free helmet included<br />
           Thank you for riding with Sri Lanka Bike Rentals — Building Trust. Creating Opportunities.
         </footer>
       </article>

@@ -8,6 +8,8 @@ import type { PublicBikeModel, RentalPlan } from "@/types/database";
 import { bookingRequestSchema, type BookingRequestInput } from "@/lib/validations/booking";
 import { buildWhatsAppBookingUrl, calculateRentalQuote } from "@/lib/pricing";
 import { formatLKR } from "@/lib/utils";
+import { Usd, FxNote } from "./Usd";
+import { RentalRequirements } from "./RentalRequirements";
 
 // Sri Lanka time (UTC+05:30, no DST) — works the same on any visitor device/timezone.
 const SL_OFFSET_MS = 330 * 60 * 1000;
@@ -97,6 +99,10 @@ export function BookingFormClient({
     setValue("return_at", toSLInput(start + days * 86400000), { shouldValidate: true });
   }, [watchedPlan, watchedPickup, setValue]);
   const watchedPhone = watch("customer_phone");
+  const [locations, setLocations] = useState<{ id: string; name: string; pickup_charge_lkr: number; dropoff_charge_lkr: number }[]>([{ id: "office", name: "Our office (Pannipitiya)", pickup_charge_lkr: 0, dropoff_charge_lkr: 0 }]);
+  useEffect(() => { fetch("/api/locations").then((r) => r.json()).then((d) => d.locations?.length && setLocations(d.locations)).catch(() => null); }, []);
+  const wPick = watch("pickup_location"), wDrop = watch("dropoff_location");
+  const locCharge = (locations.find((l) => l.id === wPick)?.pickup_charge_lkr || 0) + (locations.find((l) => l.id === wDrop)?.dropoff_charge_lkr || 0);
   const watchedNotes = watch("additional_requirements");
 
   const selectedBike = bikes.find((b) => b.id === watchedModelId) || initialBike;
@@ -327,6 +333,20 @@ export function BookingFormClient({
           )}
         </div>
 
+        <div className="grid gap-3 sm:grid-cols-2">
+          {(["pickup_location", "dropoff_location"] as const).map((k) => (
+            <div key={k}>
+              <label className="mb-1.5 block text-xs font-bold uppercase tracking-wide text-slate-600">{k === "pickup_location" ? "Pickup location" : "Drop-off location"}</label>
+              <select {...register(k)} className="w-full rounded-xl border border-slate-200 bg-brand-surface px-3.5 py-2.5 text-sm">
+                {locations.map((l) => { const c = k === "pickup_location" ? l.pickup_charge_lkr : l.dropoff_charge_lkr; return <option key={l.id} value={l.id}>{l.name}{c ? ` (+${formatLKR(c)})` : ""}</option>; })}
+              </select>
+            </div>))}
+        </div>
+        <RentalRequirements compact />
+        <label className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs font-semibold text-amber-900">
+          <input type="checkbox" required className="mt-0.5 h-4 w-4" />
+          Once your booking is confirmed, cancellations, refunds and changes to the booking are not permitted.
+        </label>
         <div>
           <label className="mb-1.5 block text-xs font-bold uppercase tracking-wide text-slate-600">
             Additional Requirements (Optional)
@@ -342,7 +362,7 @@ export function BookingFormClient({
         <div className="flex flex-wrap gap-3 pt-2">
           <button
             type="submit"
-            disabled={isSubmitting || !selectedBike || selectedBike.available_quantity <= 0}
+            disabled={isSubmitting || !selectedBike}
             className="flex-1 rounded-xl bg-brand-red px-6 py-3.5 text-sm font-bold text-white shadow-sm transition hover:bg-brand-deep disabled:cursor-not-allowed disabled:bg-slate-300"
           >
             {isSubmitting ? "Submitting Request..." : "Submit Booking Request"}
@@ -386,19 +406,21 @@ export function BookingFormClient({
             <div className="flex justify-between border-t border-slate-200 pt-3">
               <span className="text-slate-600">Estimated Rental</span>
               <span className="font-bold text-brand-charcoal">
-                {formatLKR(quote.estimatedRentalLkr)}
+                {formatLKR(quote.estimatedRentalLkr)} <Usd lkr={quote.estimatedRentalLkr} />
               </span>
             </div>
+            {locCharge > 0 && <div className="flex justify-between"><span className="text-slate-600">Pickup / drop-off charge</span><span className="font-bold">{formatLKR(locCharge)} <Usd lkr={locCharge} /></span></div>}
             <div className="flex justify-between">
               <span className="text-slate-600">Refundable Security Deposit</span>
               <span className="font-bold text-brand-charcoal">
-                {formatLKR(quote.securityDepositLkr)}
+                {formatLKR(quote.securityDepositLkr)} <Usd lkr={quote.securityDepositLkr} />
               </span>
             </div>
             <div className="flex justify-between border-t border-slate-200 pt-3 text-base font-extrabold">
               <span>Total Estimated</span>
-              <span className="text-brand-red">{formatLKR(quote.totalEstimatedLkr)}</span>
+              <span className="text-brand-red">{formatLKR(quote.totalEstimatedLkr + locCharge)} <Usd lkr={quote.totalEstimatedLkr + locCharge} /></span>
             </div>
+            <FxNote />
             <div className="flex items-center gap-2 rounded-xl bg-red-50 p-3 text-xs font-bold text-brand-deep">
               <ShieldCheck className="h-4 w-4 shrink-0 text-brand-red" />
               One Free Helmet Included Automatically

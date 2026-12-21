@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
-import { can } from "@/lib/auth/requireAdmin";
+import { isAdmin } from "@/lib/auth/requireAdmin";
 import { cfEnv } from "@/lib/cf";
 export async function GET(req: Request) {
-  if (!(await can("reports"))) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  if (!(await isAdmin())) return NextResponse.json({ error: "Company financial reports are Admin only" }, { status: 403 });
   const { DB } = await cfEnv(); if (!DB) return NextResponse.json({ error: "Database not bound" }, { status: 503 });
   const u = new URL(req.url);
   if (u.searchParams.get("daily")) {

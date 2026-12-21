@@ -33,12 +33,10 @@ export default function ContactPage() {
               <Phone className="mt-0.5 h-5 w-5 shrink-0 text-brand-red" />
               <div>
                 <span className="block font-bold">Phone Numbers</span>
-                <a href={`tel:${BUSINESS_INFO.primaryPhone}`} className="block hover:text-brand-red">
+                <a href="tel:+94774578474" className="block hover:text-brand-red">
                   {BUSINESS_INFO.primaryPhone} (Primary)
                 </a>
-                <a href={`tel:${BUSINESS_INFO.secondaryPhone}`} className="block hover:text-brand-red">
-                  {BUSINESS_INFO.secondaryPhone} (Secondary)
-                </a>
+                <span className="block">{BUSINESS_INFO.secondaryPhone} (Secondary)</span>
               </div>
             </div>
             <div className="flex items-start gap-3">

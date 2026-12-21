@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Shield, Fuel, Gauge } from "lucide-react";
 import type { PublicBikeModel, RentalPlan } from "@/types/database";
 import { formatLKR } from "@/lib/utils";
+import { Usd } from "./Usd";
 
 interface BikeCardProps {
   bike: PublicBikeModel;
@@ -59,6 +60,7 @@ export function BikeCard({ bike, selectedPlan = "daily" }: BikeCardProps) {
           </div>
           <div className="text-right">
             <span className="block text-lg font-extrabold text-brand-red">{formatLKR(activePrice)}</span>
+            <Usd lkr={activePrice} className="block" />
             <span className="text-[11px] font-medium text-slate-500">{planSuffix}</span>
           </div>
         </div>
@@ -69,14 +71,17 @@ export function BikeCard({ bike, selectedPlan = "daily" }: BikeCardProps) {
           <div>
             <span className="block text-[10px] font-semibold uppercase text-slate-400">Daily</span>
             <span className="font-bold text-brand-charcoal">{formatLKR(bike.daily_rate_lkr)}</span>
+            <Usd lkr={bike.daily_rate_lkr} className="block" />
           </div>
           <div className="border-x border-slate-200">
             <span className="block text-[10px] font-semibold uppercase text-slate-400">Weekly</span>
             <span className="font-bold text-brand-charcoal">{formatLKR(bike.weekly_rate_lkr)}</span>
+            <Usd lkr={bike.weekly_rate_lkr} className="block" />
           </div>
           <div>
             <span className="block text-[10px] font-semibold uppercase text-slate-400">Monthly</span>
             <span className="font-bold text-brand-charcoal">{formatLKR(bike.monthly_rate_lkr)}</span>
+            <Usd lkr={bike.monthly_rate_lkr} className="block" />
           </div>
         </div>
 
@@ -85,7 +90,7 @@ export function BikeCard({ bike, selectedPlan = "daily" }: BikeCardProps) {
             <Shield className="h-3.5 w-3.5 text-brand-red" /> 1 Free Helmet
           </span>
           <span className="inline-flex items-center gap-1">
-            <Gauge className="h-3.5 w-3.5 text-slate-400" /> Deposit: {formatLKR(bike.deposit_lkr)}
+            <Gauge className="h-3.5 w-3.5 text-slate-400" /> Deposit from {formatLKR(10000)}
           </span>
           <span className="inline-flex items-center gap-1">
             <Fuel className="h-3.5 w-3.5 text-slate-400" /> {bike.fuel_type}

@@ -14,6 +14,8 @@ export const bookingRequestSchema = z
       .max(20, "Phone number is too long"),
     customer_email: z.string().trim().email("Enter a valid email").optional().or(z.literal("")),
     additional_requirements: z.string().max(500).optional().default(""),
+    pickup_location: z.string().max(60).optional().default("office"),
+    dropoff_location: z.string().max(60).optional().default("office"),
   })
   .refine((data) => new Date(data.return_at) > new Date(data.pickup_at), {
     message: "Return date/time must be after pickup date/time",

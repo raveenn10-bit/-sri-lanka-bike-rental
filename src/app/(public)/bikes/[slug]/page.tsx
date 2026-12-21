@@ -6,6 +6,8 @@ import type { Metadata } from "next";
 import { ArrowLeft, ShieldCheck, MessageCircle, CheckCircle2 } from "lucide-react";
 import { getPublicBikeBySlug, getPublicCatalogue } from "@/lib/data/catalogue";
 import { formatLKR } from "@/lib/utils";
+import { Usd, FxNote } from "@/components/public/Usd";
+import { RentalRequirements } from "@/components/public/RentalRequirements";
 import { BUSINESS_INFO } from "@/lib/constants/business";
 
 export const revalidate = 30;
@@ -94,19 +96,19 @@ export default async function BikeDetailsPage({
             <div className="rounded-xl border border-slate-200 bg-brand-surface p-4 text-center">
               <span className="text-xs font-bold uppercase text-slate-500">Daily</span>
               <p className="mt-1 text-lg font-extrabold text-brand-red">
-                {formatLKR(bike.daily_rate_lkr)}
+                {formatLKR(bike.daily_rate_lkr)} <Usd lkr={bike.daily_rate_lkr} />
               </p>
             </div>
             <div className="rounded-xl border border-slate-200 bg-brand-surface p-4 text-center">
               <span className="text-xs font-bold uppercase text-slate-500">Weekly</span>
               <p className="mt-1 text-lg font-extrabold text-brand-charcoal">
-                {formatLKR(bike.weekly_rate_lkr)}
+                {formatLKR(bike.weekly_rate_lkr)} <Usd lkr={bike.weekly_rate_lkr} />
               </p>
             </div>
             <div className="rounded-xl border border-slate-200 bg-brand-surface p-4 text-center">
               <span className="text-xs font-bold uppercase text-slate-500">Monthly</span>
               <p className="mt-1 text-lg font-extrabold text-brand-charcoal">
-                {formatLKR(bike.monthly_rate_lkr)}
+                {formatLKR(bike.monthly_rate_lkr)} <Usd lkr={bike.monthly_rate_lkr} />
               </p>
             </div>
           </div>
@@ -117,9 +119,11 @@ export default async function BikeDetailsPage({
               One Free Helmet Included
             </div>
             <span className="font-semibold text-slate-700">
-              Refundable Deposit: {formatLKR(bike.deposit_lkr)}
+              Deposit: LKR 10,000 (Sri Lankan) / LKR 30,000 (foreign)
             </span>
           </div>
+          <FxNote />
+          <RentalRequirements />
 
           {/* Specs */}
           <div className="rounded-2xl border border-slate-200 bg-white p-5">

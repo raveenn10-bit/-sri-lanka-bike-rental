@@ -3,7 +3,7 @@ export const BUSINESS_INFO = {
   registeredCompany: "EVOLUTION HOLDINGS (PRIVATE) LIMITED",
   shortName: "SLBR",
   tagline: "Building Trust. Creating Opportunities.",
-  heroHeadline: "Your Ride. Your Freedom.",
+  heroHeadline: "RIDE THE ISLAND. LIVE THE FREEDOM.",
   subTagline: "Explore Sri Lanka Your Way with Flexible Bike Rentals.",
   locationShort: "Maharagama, Sri Lanka",
   address: "572/4, Subhasadhaka Mawatha, Arawwala, Pannipitiya / Maharagama, Sri Lanka",

@@ -8,8 +8,8 @@ export async function getPublicCatalogue(): Promise<PublicBikeModel[]> {
   if (!DB) return APPROVED_BIKE_CATALOGUE;
   try {
     const { results } = await DB.prepare(
-      `SELECT m.*, m.available_quantity - COALESCE((SELECT COUNT(*) FROM bookings b WHERE b.model_id=m.id AND b.status IN ('approved','active')),0) AS live_available
-       FROM bike_models m WHERE is_active=1 ORDER BY daily_rate_lkr`).all<Record<string, unknown>>();
+      `SELECT m.*, m.available_quantity - COALESCE((SELECT COUNT(*) FROM bookings b WHERE b.model_id=m.id AND (b.status='active' OR (b.status='approved' AND b.pickup_at <= strftime('%Y-%m-%dT%H:%M:%fZ','now')))),0) AS live_available
+       FROM bike_models m WHERE is_active=1 ORDER BY CASE WHEN category='scooter' THEN 0 ELSE 1 END, COALESCE(sort_order,0), daily_rate_lkr`).all<Record<string, unknown>>();
     if (!results.length) return APPROVED_BIKE_CATALOGUE;
     const off = (v: unknown, pct: unknown) => Math.round((Number(v) * (100 - Math.min(90, Number(pct) || 0))) / 100);
     return results.map((r) => ({ ...r, daily_rate_lkr: off(r.daily_rate_lkr, r.discount_pct), weekly_rate_lkr: off(r.weekly_rate_lkr, r.discount_pct),

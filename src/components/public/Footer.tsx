@@ -80,7 +80,7 @@ export function Footer({ info }: { info?: SiteInfo }) {
             <div className="space-y-3 rounded-2xl border border-white/10 bg-white/[0.03] p-4 text-sm">
               <a href={B.googleMapsUrl} target="_blank" rel="noopener noreferrer" className="flex items-start gap-3 hover:text-white"><MapPin className="mt-0.5 h-4 w-4 shrink-0 text-brand-red" /><span>{B.address}</span></a>
               <p className="flex items-center gap-3"><Phone className="h-4 w-4 shrink-0 text-brand-red" />
-                <span><a href={`tel:${B.primaryPhoneIntl}`} className="font-semibold text-white hover:text-brand-red">{B.primaryPhone}</a><span className="text-slate-500"> / </span><a href={`tel:${B.secondaryPhoneIntl}`} className="font-semibold text-white hover:text-brand-red">{B.secondaryPhone}</a></span></p>
+                <span><a href="tel:+94774578474" className="font-semibold text-white hover:text-brand-red">{B.primaryPhone}</a><span className="text-slate-500"> / </span><a href="tel:+94774578474" className="font-semibold text-white hover:text-brand-red">{B.secondaryPhone}</a></span></p>
               <a href={`mailto:${B.email}`} className="flex items-center gap-3 break-all hover:text-white"><Mail className="h-4 w-4 shrink-0 text-brand-red" />{B.email}</a>
               <p className="flex items-center gap-3"><Clock className="h-4 w-4 shrink-0 text-brand-red" />Open daily · {B.openingHours}</p>
               <a href={B.googleMapsUrl} target="_blank" rel="noopener noreferrer" className="mt-1 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-white/10 py-2.5 text-xs font-extrabold uppercase tracking-wider text-white transition hover:bg-brand-red"><Navigation className="h-4 w-4" />Get directions</a>

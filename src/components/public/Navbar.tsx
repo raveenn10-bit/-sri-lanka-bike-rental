@@ -31,7 +31,7 @@ export function Navbar() {
             {BUSINESS_INFO.locationShort} &bull; Open Daily {BUSINESS_INFO.openingHours} &bull; 1 Free Helmet Included
           </span>
           <div className="flex items-center gap-4">
-            <a href={`tel:${BUSINESS_INFO.primaryPhoneIntl}`} className="inline-flex items-center gap-1 hover:text-white">
+            <a href="tel:+94774578474" className="inline-flex items-center gap-1 hover:text-white">
               <Phone className="h-3 w-3 text-brand-red" />
               {BUSINESS_INFO.primaryPhone} / {BUSINESS_INFO.secondaryPhone}
             </a>

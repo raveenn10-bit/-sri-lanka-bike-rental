@@ -14,11 +14,12 @@ import { DailyReport } from "./DailyReport";
 import { BackupPanel } from "./BackupPanel";
 import { RequestsPanel } from "./RequestsPanel";
 import { AdminAccount } from "./AdminAccount";
+import { GarageManager } from "./GarageManager";
 
 type Access = { role: "admin" | "staff"; user: string; perms: string[] };
 type Key = "overview" | "rentals" | "customers" | "finance" | "fleet" | "sms" | "website" | "access" | "guide";
 const NAV: { key: Key; label: string; icon: React.ComponentType<{ className?: string }>; perm?: string; admin?: boolean }[] = [
-  { key: "overview", label: "Overview", icon: LayoutDashboard, perm: "reports" },
+  { key: "overview", label: "Overview", icon: LayoutDashboard, admin: true },
   { key: "rentals", label: "Rentals", icon: CalendarClock, perm: "rentals" },
   { key: "customers", label: "Customers", icon: Users, perm: "customers" },
   { key: "finance", label: "Finance", icon: Wallet, perm: "finance" },
@@ -28,12 +29,12 @@ const NAV: { key: Key; label: string; icon: React.ComponentType<{ className?: st
   { key: "access", label: "Staff & Access", icon: ShieldCheck, admin: true },
   { key: "guide", label: "Guide", icon: BookOpen },
 ];
-const TABS: Partial<Record<Key, string[]>> = { website: ["Site details", "Customer reviews"], customers: ["Customers", "Account requests"], overview: ["Dashboard", "Daily report"], rentals: ["All", "Pending", "Active", "Returned"], finance: ["Payments", "Expenses", "Parts sales"], fleet: ["Bikes & prices", "Number plates", "Job cards", "Spare parts"], access: ["Staff", "My account", "Backup & demo", "Audit log"], sms: ["Send", "Templates", "Settings", "Log"] };
+const TABS: Partial<Record<Key, string[]>> = { website: ["Site details", "Customer reviews"], customers: ["Customers", "Account requests"], overview: ["Dashboard", "Daily report"], rentals: ["All", "Pending", "Active", "Returned"], finance: ["Payments", "Expenses", "Parts sales"], fleet: ["Bikes & prices", "Number plates", "Garage jobs", "Spare parts", "Locations", "Old job cards"], access: ["Staff", "My account", "Backup & demo", "Audit log"], sms: ["Send", "Templates", "Settings", "Log"] };
 
 export function AdminApp({ portal }: { portal: "admin" | "erp" }) {
   const [me, setMe] = useState<Access | null>(null);
   const [view, setView] = useState<Key>("overview"); const [tab, setTab] = useState(0); const [open, setOpen] = useState(false);
-  useEffect(() => { fetch("/api/admin/me").then((r) => (r.ok ? r.json() : null)).then((a) => { setMe(a); if (a && a.role !== "admin" && !a.perms.includes("reports")) setView("rentals"); }); }, []);
+  useEffect(() => { fetch("/api/admin/me").then((r) => (r.ok ? r.json() : null)).then((a) => { setMe(a); if (a && a.role !== "admin") setView("rentals"); }); }, []);
   const allowed = NAV.filter((n) => me && (me.role === "admin" || (!n.admin && (!n.perm || me.perms.includes(n.perm)))));
   const go = (k: Key) => { setView(k); setTab(0); setOpen(false); };
   const logout = async () => { await fetch("/api/portal-auth", { method: "POST", body: JSON.stringify({ portal, action: "logout" }) }); location.href = `/${portal}/login`; };
@@ -75,7 +76,9 @@ export function AdminApp({ portal }: { portal: "admin" | "erp" }) {
         {me && t === "Expenses" && <ModuleTable table="expenses" />}
         {me && t === "Bikes & prices" && <ModuleTable table="bike_models" />}
         {me && t === "Number plates" && <ModuleTable table="bike_units" />}
-        {me && t === "Job cards" && <ModuleTable table="job_cards" />}
+        {me && t === "Old job cards" && <ModuleTable table="job_cards" />}
+        {me && t === "Garage jobs" && <GarageManager admin={me.role === "admin"} />}
+        {me && t === "Locations" && <ModuleTable table="locations" />}
         {me && t === "Spare parts" && <ModuleTable table="spare_parts" />}
         {me && t === "Site details" && <WebsiteEditor />}
         {me && t === "Customer reviews" && <ModuleTable table="reviews" />}

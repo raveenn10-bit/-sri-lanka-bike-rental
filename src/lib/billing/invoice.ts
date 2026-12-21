@@ -5,6 +5,9 @@ export type BookingRow = {
   daily_rate_lkr: number; weekly_rate_lkr: number; monthly_rate_lkr: number; deposit_lkr: number;
   extra_days: number; odometer_out: number | null; odometer_in: number | null; late_fee_lkr: number; fuel_charge_lkr: number;
   damage_charge_lkr: number; discount_lkr: number; paid_lkr: number; payment_method: string | null; notes: string | null; created_at: string; unit_plate?: string | null; extra_km_manual?: number | null;
+  rental_override_lkr?: number | null; discount_pct?: number | null; location_charge_lkr?: number | null; pickup_location?: string | null; dropoff_location?: string | null;
+  helmets_out?: number | null; helmets_in?: number | null; helmet_rate_lkr?: number | null; service_kind?: string | null; service_charge_lkr?: number | null; late_rate_lkr?: number | null;
+  started_at?: string | null; actual_return_at?: string | null; rating?: number | null; customer_type?: string | null;
 };
 const PLAN = { daily: { h: 24, km: 100 }, weekly: { h: 168, km: 700 }, monthly: { h: 720, km: 3000 } } as const;
 export const EXCESS_KM_RATE = 25;
@@ -15,14 +18,23 @@ export function computeInvoice(b: BookingRow) {
   // return_at already includes extension days; bill those separately at the daily rate
   const hours = Math.max(1, (new Date(b.return_at).getTime() - new Date(b.pickup_at).getTime()) / 3.6e6 - (b.extra_days || 0) * 24);
   const units = Math.max(1, Math.ceil(hours / plan.h - 0.001));
-  const base = rate * units;
+  const calcBase = rate * units;
+  const base = b.rental_override_lkr != null && Number(b.rental_override_lkr) > 0 ? Number(b.rental_override_lkr) : calcBase;
   const extension = (b.extra_days || 0) * b.daily_rate_lkr;
   const allowanceKm = units * plan.km + (b.extra_days || 0) * 100;
   const usedKm = b.odometer_in != null && b.odometer_out != null ? Math.max(0, b.odometer_in - b.odometer_out) : null;
   const excessKm = b.extra_km_manual != null && Number(b.extra_km_manual) > 0 ? Number(b.extra_km_manual) : usedKm == null ? 0 : Math.max(0, usedKm - allowanceKm);
   const excessCharge = excessKm * EXCESS_KM_RATE;
-  const subtotal = base + extension + excessCharge + b.late_fee_lkr + b.fuel_charge_lkr + b.damage_charge_lkr;
-  const total = Math.max(0, subtotal - b.discount_lkr);
+  const location = Number(b.location_charge_lkr) || 0;
+  const service = b.service_kind ? Number(b.service_charge_lkr) || 0 : 0;
+  const hin = b.helmets_in == null || (b.helmets_in as unknown) === "" ? null : Number(b.helmets_in);
+  const missingHelmets = hin == null ? 0 : Math.max(0, (b.helmets_out == null ? 1 : Number(b.helmets_out)) - hin);
+  const helmetCharge = missingHelmets * (b.helmet_rate_lkr == null ? 4300 : Number(b.helmet_rate_lkr));
+  const subtotal = base + extension + excessCharge + b.late_fee_lkr + b.fuel_charge_lkr + b.damage_charge_lkr + location + service + helmetCharge;
+  const pct = Math.min(100, Math.max(0, Number(b.discount_pct) || 0));
+  const pctDiscount = Math.round(((base + extension) * pct) / 100);
+  const discount = pctDiscount + (Number(b.discount_lkr) || 0);
+  const total = Math.max(0, subtotal - discount);
   const balance = total - b.paid_lkr;
   const lines = [
     { label: `${b.rental_plan[0].toUpperCase() + b.rental_plan.slice(1)} rental × ${units}`, qty: units, rate, amount: base },
@@ -31,8 +43,11 @@ export function computeInvoice(b: BookingRow) {
     ...(b.late_fee_lkr ? [{ label: "Late return charges", qty: 1, rate: b.late_fee_lkr, amount: b.late_fee_lkr }] : []),
     ...(b.fuel_charge_lkr ? [{ label: "Fuel shortage", qty: 1, rate: b.fuel_charge_lkr, amount: b.fuel_charge_lkr }] : []),
     ...(b.damage_charge_lkr ? [{ label: "Approved damage charges", qty: 1, rate: b.damage_charge_lkr, amount: b.damage_charge_lkr }] : []),
+    ...(location ? [{ label: `Pickup / drop-off${b.pickup_location || b.dropoff_location ? ` (${[b.pickup_location, b.dropoff_location].filter(Boolean).join(" → ")})` : ""}`, qty: 1, rate: location, amount: location }] : []),
+    ...(service ? [{ label: b.service_kind === "oil_spray" ? "Oil spray" : "Wash & wax", qty: 1, rate: service, amount: service }] : []),
+    ...(helmetCharge ? [{ label: `Missing helmets × ${missingHelmets}`, qty: missingHelmets, rate: Number(b.helmet_rate_lkr ?? 4300), amount: helmetCharge }] : []),
   ];
-  return { units, rate, allowanceKm, usedKm, excessKm, lines, subtotal, total, balance, deposit: b.deposit_lkr };
+  return { units, rate, allowanceKm, usedKm, excessKm, lines, subtotal, discount, pctDiscount, discountPct: pct, calcBase, missingHelmets, helmetCharge, total, balance, deposit: b.deposit_lkr };
 }
 
 export function whatsappSummary(b: BookingRow, siteUrl = "") {
@@ -44,7 +59,7 @@ export function whatsappSummary(b: BookingRow, siteUrl = "") {
     `📅 ${new Date(b.pickup_at).toLocaleString("en-LK", { timeZone: "Asia/Colombo" })} → ${new Date(b.return_at).toLocaleString("en-LK", { timeZone: "Asia/Colombo" })}`,
     ...(i.usedKm != null ? [`🛣️ ${i.usedKm} km used / ${i.allowanceKm} km allowed`] : []), ``,
     ...i.lines.map((l) => `• ${l.label}: ${f(l.amount)}`),
-    ...(b.discount_lkr ? [`• Discount: -${f(b.discount_lkr)}`] : []), ``,
+    `Subtotal: ${f(i.subtotal)}`, ...(i.discount ? [`• Discount${i.discountPct ? ` (${i.discountPct}%)` : ""}: -${f(i.discount)}`] : []), ``,
     `*Total: ${f(i.total)}*`, `Paid: ${f(b.paid_lkr)}`, `*Balance: ${f(i.balance)}*`, `Refundable deposit: ${f(i.deposit)}`, ``,
     `Bank of Ceylon — Maharagama | EVOLUTION HOLDINGS PVT LTD | 89443722`, siteUrl,
   ].join("\n");

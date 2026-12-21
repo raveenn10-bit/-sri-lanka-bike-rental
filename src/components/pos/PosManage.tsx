@@ -1,32 +1,39 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { CheckCircle2, Search } from "lucide-react";
 import { computeInvoice, type BookingRow } from "@/lib/billing/invoice";
 import { formatLKR } from "@/lib/utils";
-import { OtpGate } from "@/components/admin/OtpGate";
 
+const nowLocal = () => new Date(Date.now() + 5.5 * 3.6e6).toISOString().slice(0, 16);
+const isoL = (v: string) => new Date(v + ":00+05:30").toISOString();
+const latePeriods = (due: string, actual: string) => { const over = new Date(actual).getTime() - new Date(due).getTime() - 3.6e6; return over < 0 ? 0 : 1 + Math.floor(over / 864e5); };
+const EMPTY = { odometer_out: "", extra_km: "", odometer_in: "", fuel: "", damage: "", late: "", discount: "", amount: "", days: "1", method: "cash", actual_return_at: "", service_kind: "", service_charge: "1000", helmets_in: "", helmet_rate: "4300", rating: "", rating_note: "", helmets_out: "", unit_plate: "" };
 const dt = (s: string) => new Date(s).toLocaleString("en-LK", { timeZone: "Asia/Colombo", dateStyle: "medium", timeStyle: "short" });
 export function PosManage({ mode }: { mode: "return" | "extend" }) {
   const [rows, setRows] = useState<BookingRow[]>([]); const [q, setQ] = useState(""); const [sel, setSel] = useState<BookingRow | null>(null);
-  const [f, setF] = useState({ odometer_out: "", extra_km: "", odometer_in: "", fuel: "", damage: "", late: "", discount: "", amount: "", days: "1", method: "cash" });
-  const [otpId, setOtpId] = useState<string | null>(null); const [otpTrig, setOtpTrig] = useState(0); const pending = useRef(false);
+  const [f, setF] = useState({ ...EMPTY });
   const [msg, setMsg] = useState(""); const [done, setDone] = useState<{ id: string; total: number; balance: number; status: string; paid: number; received: number; lines: { label: string; amount: number }[]; usedKm: number | null; allowanceKm: number; customer_id: string | null } | null>(null); const [busy, setBusy] = useState(false);
   const load = () => fetch("/api/pos?active=1").then((r) => r.json()).then((d) => setRows(d.rentals || []));
   useEffect(() => { load(); }, []);
   const list = rows.filter((r) => (mode === "return" ? r.status === "active" : true)).filter((r) => !q || [r.customer_name, r.customer_phone, r.customer_nic, r.unit_plate, r.booking_number].join(" ").toLowerCase().includes(q.toLowerCase()));
   const n = (v: string) => Number(v) || 0;
-  const preview = sel ? computeInvoice({ ...sel, ...(mode === "return" ? { odometer_out: sel.odometer_out ?? (f.odometer_out ? n(f.odometer_out) : null), extra_km_manual: f.extra_km ? n(f.extra_km) : sel.extra_km_manual, odometer_in: f.odometer_in ? n(f.odometer_in) : sel.odometer_in, fuel_charge_lkr: n(f.fuel), damage_charge_lkr: n(f.damage), late_fee_lkr: n(f.late), discount_lkr: n(f.discount) }
+  const actual = f.actual_return_at ? isoL(f.actual_return_at) : new Date().toISOString();
+  const autoLate = sel ? latePeriods(sel.return_at, actual) * (sel.late_rate_lkr ?? 3000) : 0;
+  const preview = sel ? computeInvoice({ ...sel, ...(mode === "return" ? { odometer_out: sel.odometer_out ?? (f.odometer_out ? n(f.odometer_out) : null), extra_km_manual: f.extra_km ? n(f.extra_km) : sel.extra_km_manual, odometer_in: f.odometer_in ? n(f.odometer_in) : sel.odometer_in, fuel_charge_lkr: n(f.fuel), damage_charge_lkr: n(f.damage), late_fee_lkr: f.late === "" ? autoLate : n(f.late), discount_lkr: n(f.discount),
+      service_kind: f.service_kind || null, service_charge_lkr: n(f.service_charge), helmets_in: f.helmets_in === "" ? (sel.helmets_out ?? 1) : n(f.helmets_in), helmet_rate_lkr: n(f.helmet_rate) }
     : { extra_days: (sel.extra_days || 0) + n(f.days), return_at: new Date(new Date(sel.return_at).getTime() + n(f.days) * 864e5).toISOString() }), paid_lkr: (sel.paid_lkr || 0) + n(f.amount) }) : null;
-  async function submit(action: "return" | "extend" | "pay", otpOverride?: string) {
+  async function submit(action: "return" | "extend" | "pay" | "start") {
+    if (action === "return" && !n(f.rating)) return setMsg("Select a 1–5 star customer rating first");
     setBusy(true); setMsg("");
-    const r = await fetch("/api/pos", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: sel!.id, action, otp_id: otpOverride ?? otpId, ...f }) });
+    const body = { id: sel!.id, action, ...f, late: action === "return" && f.late === "" ? String(autoLate) : f.late, actual_return_at: f.actual_return_at ? isoL(f.actual_return_at) : "" };
+    const r = await fetch("/api/pos", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
     const d = await r.json(); setBusy(false);
-    if (!r.ok) { if (/OTP/i.test(d.error)) { pending.current = true; setOtpTrig((t) => t + 1); return setMsg("OTP sent — enter the customer's code to complete"); } return setMsg(d.error); }
+    if (!r.ok) return setMsg(d.error);
     setDone(d); load();
   }
   const inp = "w-full rounded-xl border border-slate-200 bg-white px-3 py-3 text-base";
-  const reset = () => { setDone(null); setSel(null); setF({ odometer_out: "", extra_km: "", odometer_in: "", fuel: "", damage: "", late: "", discount: "", amount: "", days: "1", method: "cash" }); };
+  const reset = () => { setDone(null); setSel(null); setF({ ...EMPTY }); setMsg(""); };
 
   if (done) return <div className="mx-auto max-w-md rounded-3xl bg-white p-6 text-center shadow-xl">
     <CheckCircle2 className="mx-auto h-14 w-14 text-emerald-500" /><h2 className="mt-2 text-xl font-extrabold">Saved ({done.status})</h2>
@@ -49,9 +56,9 @@ export function PosManage({ mode }: { mode: "return" | "extend" }) {
           <input className="w-full py-3 text-base outline-none" placeholder="Name, phone, NIC, plate or booking no." value={q} onChange={(e) => setQ(e.target.value)} /></div>
         <div className="space-y-2">{list.map((r) => { const late = new Date(r.return_at) < new Date() && r.status === "active"; return (
           <button key={r.id} onClick={() => setSel(r)} className={`w-full rounded-2xl border-2 bg-white p-3 text-left ${sel?.id === r.id ? "border-brand-red" : "border-transparent"}`}>
-            <div className="flex items-center justify-between"><b>{r.customer_name}</b><span className={`rounded-full px-2 text-xs font-bold ${late ? "bg-red-100 text-brand-red" : "bg-emerald-100 text-emerald-700"}`}>{late ? "OVERDUE" : r.status}</span></div>
+            <div className="flex items-center justify-between"><b>{r.customer_name}</b><span className={`rounded-full px-2 text-xs font-bold ${late ? "bg-red-100 text-brand-red" : r.status === "approved" ? "bg-blue-100 text-blue-700" : "bg-emerald-100 text-emerald-700"}`}>{late ? "OVERDUE" : r.status === "approved" ? "BOOKED" : r.status}</span></div>
             <p className="text-sm text-slate-600">{r.model_name} {r.unit_plate && <span className="rounded bg-yellow-300 px-1 text-xs font-extrabold">{r.unit_plate}</span>} · {r.booking_number}</p>
-            <p className="text-xs text-slate-500">Return by {dt(r.return_at)} · Balance {formatLKR(computeInvoice(r).balance)}</p></button>); })}
+            <p className="text-xs text-slate-500">{r.status === "approved" ? `Pickup ${dt(r.pickup_at)} · ` : ""}Return by {dt(r.return_at)} · Balance {formatLKR(computeInvoice(r).balance)}</p></button>); })}
           {!list.length && <p className="rounded-2xl bg-white p-6 text-center text-sm text-slate-400">No {mode === "return" ? "active" : "open"} rentals</p>}</div>
       </section>
       <aside className="space-y-3 lg:sticky lg:top-20 lg:self-start">
@@ -63,8 +70,18 @@ export function PosManage({ mode }: { mode: "return" | "extend" }) {
               {sel.odometer_out == null && <label className="col-span-2 text-xs font-bold text-amber-700">⚠ Handover odometer was not recorded — enter it (km)<input inputMode="numeric" className={inp} value={f.odometer_out} onChange={(e) => setF({ ...f, odometer_out: e.target.value.replace(/\D/g, "") })} /></label>}
               <label className="col-span-2 text-xs font-bold text-slate-500">Odometer now (km){sel.odometer_out != null && <span className="font-normal"> — out: {sel.odometer_out}</span>}<input inputMode="numeric" className={inp} value={f.odometer_in} onChange={(e) => setF({ ...f, odometer_in: e.target.value.replace(/\D/g, "") })} /></label>
               <label className="col-span-2 text-xs font-bold text-slate-500">Extra km to charge (optional — overrides odometer calculation)<input inputMode="numeric" className={inp} value={f.extra_km} onChange={(e) => setF({ ...f, extra_km: e.target.value.replace(/\D/g, "") })} /></label>
-              {([["fuel", "Fuel charge"], ["damage", "Damage"], ["late", "Late fee"], ["discount", "Discount"]] as const).map(([k, l]) =>
-                <label key={k} className="text-xs font-bold text-slate-500">{l} (Rs)<input inputMode="numeric" className={inp} value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value.replace(/\D/g, "") })} /></label>)}
+              <label className="col-span-2 text-xs font-bold text-slate-500">Actual return date & time (blank = now)<input type="datetime-local" className={inp} value={f.actual_return_at} onChange={(e) => setF({ ...f, actual_return_at: e.target.value })} /></label>
+              <p className="col-span-2 -mt-1 text-[11px] text-slate-500">Agreed return {dt(sel.return_at)} · late fee Rs {(sel.late_rate_lkr ?? 3000).toLocaleString()} / 24h → auto {formatLKR(autoLate)}</p>
+              {([["fuel", "Fuel charge"], ["damage", "Damage"], ["late", "Late fee (auto if blank)"], ["discount", "Discount"]] as const).map(([k, l]) =>
+                <label key={k} className="text-xs font-bold text-slate-500">{l} (Rs)<input inputMode="numeric" className={inp} placeholder={k === "late" ? String(autoLate) : ""} value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value.replace(/\D/g, "") })} /></label>)}
+              <div className="col-span-2 grid grid-cols-3 gap-1">{([["", "No service"], ["wash_wax", "Wash & Wax"], ["oil_spray", "Oil Spray"]] as const).map(([k, l]) =>
+                <button key={k} type="button" onClick={() => setF({ ...f, service_kind: k })} className={`rounded-lg border py-2.5 text-xs font-bold ${f.service_kind === k ? "border-brand-red bg-red-50 text-brand-red" : ""}`}>{l}</button>)}</div>
+              {f.service_kind && <label className="col-span-2 text-xs font-bold text-slate-500">Service charge (Rs)<input inputMode="numeric" className={inp} value={f.service_charge} onChange={(e) => setF({ ...f, service_charge: e.target.value.replace(/\D/g, "") })} /></label>}
+              <label className="text-xs font-bold text-slate-500">Helmets returned (out: {sel.helmets_out ?? 1})<input inputMode="numeric" className={inp} placeholder={String(sel.helmets_out ?? 1)} value={f.helmets_in} onChange={(e) => setF({ ...f, helmets_in: e.target.value.replace(/\D/g, "") })} /></label>
+              <label className="text-xs font-bold text-slate-500">Missing helmet charge (Rs each)<input inputMode="numeric" className={inp} value={f.helmet_rate} onChange={(e) => setF({ ...f, helmet_rate: e.target.value.replace(/\D/g, "") })} /></label>
+              <div className="col-span-2 rounded-xl border-2 border-amber-200 bg-amber-50 p-2"><p className="text-xs font-bold text-amber-800">Customer rating (required to close)</p>
+                <div className="mt-1 flex gap-1">{[1, 2, 3, 4, 5].map((k) => <button key={k} type="button" onClick={() => setF({ ...f, rating: String(k) })} className={`h-11 flex-1 rounded-lg text-xl ${n(f.rating) >= k ? "bg-amber-400 text-white" : "bg-white text-slate-300"}`}>★</button>)}</div>
+                <input className={inp + " mt-1"} placeholder="Rating note (optional)" value={f.rating_note} onChange={(e) => setF({ ...f, rating_note: e.target.value })} /></div>
             </div> : <div className="flex items-center justify-between"><span className="text-sm font-bold">Add days</span>
               <div className="flex items-center gap-2"><button onClick={() => setF({ ...f, days: String(Math.max(1, n(f.days) - 1)) })} className="h-11 w-11 rounded-xl bg-slate-100 text-xl font-bold">−</button>
                 <span className="w-6 text-center text-lg font-extrabold">{f.days}</span><button onClick={() => setF({ ...f, days: String(n(f.days) + 1) })} className="h-11 w-11 rounded-xl bg-slate-100 text-xl font-bold">+</button></div></div>}
@@ -78,8 +95,11 @@ export function PosManage({ mode }: { mode: "return" | "extend" }) {
             <div className="mt-2 flex justify-between border-t border-white/20 pt-2"><span>Total</span><b>{formatLKR(preview.total)}</b></div>
             <div className="flex justify-between text-lg font-extrabold"><span>Balance</span><span>{formatLKR(preview.balance)}</span></div></div>}
           {msg && <p className="text-sm font-bold text-brand-red">{msg}</p>}
-          {mode === "return" && <OtpGate key={sel.id} phone={sel.customer_phone || ""} purpose="final_bill" trigger={otpTrig} onChange={(id) => { setOtpId(id); if (id && pending.current) { pending.current = false; submit("return", id); } }} />}
           {mode === "return" ? <button disabled={busy} onClick={() => submit("return")} className="w-full rounded-2xl bg-brand-red py-4 text-lg font-extrabold text-white disabled:opacity-40">{busy ? "Saving…" : "Complete return"}</button>
+            : sel.status === "approved" ? <div className="space-y-2 rounded-2xl bg-white p-3"><p className="text-xs font-bold text-slate-500">Hand over this booked bike</p>
+              <div className="grid grid-cols-3 gap-2">{([["unit_plate", "Plate"], ["odometer_out", "Odometer"], ["helmets_out", "Helmets"]] as const).map(([k, l]) => <label key={k} className="text-xs font-bold text-slate-500">{l}<input className={inp} placeholder={k === "helmets_out" ? String(sel.helmets_out ?? 1) : k === "unit_plate" ? sel.unit_plate || "" : ""} value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value })} /></label>)}</div>
+              <button disabled={busy} onClick={() => submit("start")} className="w-full rounded-2xl bg-brand-red py-4 text-lg font-extrabold text-white disabled:opacity-40">Hand over bike — start rental</button>
+              <button disabled={busy || !n(f.amount)} onClick={() => submit("pay")} className="w-full rounded-2xl bg-emerald-600 py-3 font-extrabold text-white disabled:opacity-40">Take payment</button></div>
             : <div className="grid grid-cols-2 gap-2"><button disabled={busy} onClick={() => submit("extend")} className="rounded-2xl bg-brand-red py-4 font-extrabold text-white disabled:opacity-40">Extend {f.days} day(s)</button>
               <button disabled={busy || !n(f.amount)} onClick={() => submit("pay")} className="rounded-2xl bg-emerald-600 py-4 font-extrabold text-white disabled:opacity-40">Take payment</button></div>}
         </>}

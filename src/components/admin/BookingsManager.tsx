@@ -13,7 +13,11 @@ export function BookingsManager({ status }: { status?: string } = {}) {
   const [rows, setRows] = useState<BookingRow[]>([]);
   const [models, setModels] = useState<Model[]>([]);
   const [edit, setEdit] = useState<Partial<BookingRow> | null>(null);
-  const [q, setQ] = useState(""); const [msg, setMsg] = useState("");
+  const [q, setQ] = useState(""); const [msg, setMsg] = useState(""); const [admin, setAdmin] = useState(false);
+  useEffect(() => { fetch("/api/admin/me").then((r) => r.json()).then((a) => setAdmin(a?.role === "admin")).catch(() => null); }, []);
+  const started = (b: Partial<BookingRow>) => ["active", "returned", "completed"].includes(String(b.status));
+  async function del(b: BookingRow) { if (!confirm(`Delete ${b.booking_number}? This removes the rental record and its payments. This is logged.`)) return;
+    const r = await fetch(`/api/admin/bookings?id=${b.id}`, { method: "DELETE" }); const d = await r.json(); setMsg(r.ok ? "Deleted" : d.error); load(); }
   const load = useCallback(async () => {
     const r = await fetch("/api/admin/bookings"); const d = await r.json();
     if (!r.ok) return setMsg(d.error); setRows(d.bookings); setModels(d.models);
@@ -51,24 +55,30 @@ export function BookingsManager({ status }: { status?: string } = {}) {
       </div>
       <div className="overflow-x-auto rounded-2xl border bg-white">
         <table className="w-full text-left text-sm">
-          <thead className="bg-slate-100 text-xs uppercase text-slate-500"><tr>{["Booking", "Customer", "Bike", "Period", "Total", "Balance", "Status", ""].map((h) => <th key={h} className="px-3 py-2">{h}</th>)}</tr></thead>
+          <thead className="bg-slate-100 text-xs uppercase text-slate-500"><tr>{["Booking", "Plate", "Customer", "Start", "Expected close", "Actual return", "Rental", "Deposit", "Extras", "Final bill", "Balance", "Status", ""].map((h) => <th key={h} className="px-3 py-2">{h}</th>)}</tr></thead>
           <tbody>{list.map((b) => { const i = computeInvoice(b); return (
             <tr key={b.id} className="border-t">
-              <td className="px-3 py-2 font-bold">{b.booking_number}</td>
-              <td className="px-3 py-2">{b.customer_name}<div className="text-xs text-slate-500">{b.customer_phone}</div></td>
-              <td className="px-3 py-2">{b.model_name}{b.unit_plate && <span className="ml-1 rounded bg-yellow-300 px-1 text-[10px] font-extrabold">{b.unit_plate}</span>}<div className="text-xs text-slate-500">{b.rental_plan}{b.extra_days ? ` +${b.extra_days}d` : ""}</div></td>
-              <td className="px-3 py-2 text-xs">{toLocal(b.pickup_at).replace("T", " ")}<br />{toLocal(b.return_at).replace("T", " ")}</td>
-              <td className="px-3 py-2">{formatLKR(i.total)}</td>
+              <td className="px-3 py-2 font-bold">{b.booking_number}<div className="text-xs font-normal text-slate-500">{b.model_name} · {b.rental_plan}{b.extra_days ? ` +${b.extra_days}d` : ""}</div></td>
+              <td className="px-3 py-2"><span className="rounded bg-yellow-300 px-1.5 py-0.5 text-xs font-extrabold">{b.unit_plate || "—"}</span></td>
+              <td className="px-3 py-2">{b.customer_name}<div className="text-xs text-slate-500">{b.customer_phone}</div>{b.rating ? <div className="text-xs text-amber-600">{"★".repeat(b.rating)}</div> : null}</td>
+              <td className="whitespace-nowrap px-3 py-2 text-xs">{toLocal(b.started_at || b.pickup_at).replace("T", " ")}</td>
+              <td className="whitespace-nowrap px-3 py-2 text-xs">{toLocal(b.return_at).replace("T", " ")}</td>
+              <td className="whitespace-nowrap px-3 py-2 text-xs">{b.actual_return_at ? toLocal(b.actual_return_at).replace("T", " ") : "—"}</td>
+              <td className="px-3 py-2">{formatLKR(i.lines[0]?.amount ?? 0)}</td>
+              <td className="px-3 py-2">{formatLKR(b.deposit_lkr)}</td>
+              <td className="px-3 py-2">{formatLKR(i.subtotal - (i.lines[0]?.amount ?? 0))}</td>
+              <td className="px-3 py-2 font-bold">{formatLKR(i.total)}</td>
               <td className={`px-3 py-2 font-bold ${i.balance > 0 ? "text-brand-red" : "text-emerald-600"}`}>{formatLKR(i.balance)}</td>
               <td className="px-3 py-2"><span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-bold">{b.status}</span></td>
               <td className="whitespace-nowrap px-3 py-2">
-                <button onClick={() => setEdit(b)} className="mr-2 text-xs font-bold text-brand-red">Edit</button>
+                {(admin || !started(b)) && <button onClick={() => setEdit(b)} className="mr-2 text-xs font-bold text-brand-red">Edit</button>}
+                {admin && <button onClick={() => del(b)} className="mr-2 text-xs font-bold text-slate-400">Delete</button>}
                 <Link href={`/admin/invoice/${b.id}`} className="mr-2 text-xs font-bold text-slate-700">Invoice</Link>
                 <a target="_blank" rel="noopener noreferrer" className="text-xs font-bold text-emerald-600"
                   href={`https://wa.me/${(b.customer_phone || "").replace(/\D/g, "").replace(/^0/, "94")}?text=${encodeURIComponent(whatsappSummary(b))}`}>WhatsApp</a>
               </td>
             </tr>); })}
-            {!list.length && <tr><td colSpan={8} className="px-3 py-8 text-center text-slate-400">No bookings yet</td></tr>}
+            {!list.length && <tr><td colSpan={13} className="px-3 py-8 text-center text-slate-400">No bookings yet</td></tr>}
           </tbody>
         </table>
       </div>
@@ -77,6 +87,7 @@ export function BookingsManager({ status }: { status?: string } = {}) {
         <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-2 sm:items-center" onClick={() => setEdit(null)}>
           <div className="max-h-[92vh] w-full max-w-3xl overflow-y-auto rounded-2xl bg-white p-5" onClick={(e) => e.stopPropagation()}>
             <h2 className="mb-3 text-lg font-extrabold">{edit.id ? `Edit ${edit.booking_number}` : "New booking"}</h2>
+            {edit.id && started(edit) && <p className="mb-3 rounded-lg bg-amber-50 p-2 text-xs font-bold text-amber-800">This rental has started — Admin edit. Every change is saved to the audit log with before/after values.</p>}
             <div className="grid gap-3 sm:grid-cols-3">
               {F("customer_name", "Customer name")}{F("customer_phone", "Phone")}{F("customer_nic", "NIC")}
               <label className="text-xs font-bold text-slate-600">Bike<select className={inp} value={edit.model_id || ""} onChange={(e) => setEdit({ ...edit, model_id: e.target.value })}>
@@ -93,6 +104,11 @@ export function BookingsManager({ status }: { status?: string } = {}) {
               {F("unit_plate", "Number plate")}{F("odometer_out", "Odometer out (km)", "number")}{F("odometer_in", "Odometer in (km)", "number")}{F("extra_km_manual", "Extra km (manual, overrides)", "number")}{F("late_fee_lkr", "Late fee (Rs)", "number")}
               {F("fuel_charge_lkr", "Fuel charge (Rs)", "number")}{F("damage_charge_lkr", "Damage (Rs)", "number")}{F("discount_lkr", "Discount (Rs)", "number")}
               {F("paid_lkr", "Total paid (Rs)", "number")}{F("deposit_lkr", "Deposit (Rs)", "number")}
+              {F("rental_override_lkr", "Rental amount override (Rs)", "number")}{F("discount_pct", "Discount %", "number")}{F("late_rate_lkr", "Late fee per 24h (Rs)", "number")}
+              {F("location_charge_lkr", "Pickup/drop-off charge (Rs)", "number")}{F("helmets_out", "Helmets out", "number")}{F("helmets_in", "Helmets in", "number")}{F("helmet_rate_lkr", "Missing helmet Rs each", "number")}
+              <label className="text-xs font-bold text-slate-600">Wash / oil<select className={inp} value={edit.service_kind || ""} onChange={(e) => setEdit({ ...edit, service_kind: e.target.value || null })}><option value="">None</option><option value="wash_wax">Wash & Wax</option><option value="oil_spray">Oil Spray</option></select></label>
+              {F("service_charge_lkr", "Service charge (Rs)", "number")}
+              <label className="text-xs font-bold text-slate-600">Actual return<input type="datetime-local" className={inp} value={toLocal(edit.actual_return_at || "")} onChange={(e) => setEdit({ ...edit, actual_return_at: fromLocal(e.target.value) })} /></label>
               <label className="text-xs font-bold text-slate-600">Payment method<select className={inp} value={edit.payment_method || ""} onChange={(e) => setEdit({ ...edit, payment_method: e.target.value })}>
                 {["", "cash", "bank transfer", "card"].map((p) => <option key={p}>{p}</option>)}</select></label>
             </div>
