@@ -9,6 +9,7 @@ import { bookingRequestSchema, type BookingRequestInput } from "@/lib/validation
 import { buildWhatsAppBookingUrl, calculateRentalQuote } from "@/lib/pricing";
 import { formatLKR } from "@/lib/utils";
 import { Usd, FxNote } from "./Usd";
+import { track } from "@/lib/track";
 import { RentalRequirements } from "./RentalRequirements";
 
 // Sri Lanka time (UTC+05:30, no DST) — works the same on any visitor device/timezone.
@@ -139,6 +140,7 @@ export function BookingFormClient({
         setSubmitError(data.error || "Unable to submit booking request");
         return;
       }
+      track("booking_request", { plan: String(watch("rental_plan") || ""), bike: selectedBike?.slug ?? "" }, `booking:${data.booking.booking_number}`);
       setConfirmedBooking({
         booking_number: data.booking.booking_number,
         bike_name: data.bike_name || selectedBike?.name || "Bike",
@@ -250,7 +252,7 @@ export function BookingFormClient({
               Rental Plan
             </label>
             <select
-              {...register("rental_plan")}
+              {...register("rental_plan", { onChange: (e) => track("select_plan", { plan: e.target.value }) })}
               className="w-full rounded-xl border border-slate-200 bg-brand-surface px-3.5 py-2.5 text-sm font-semibold text-brand-charcoal"
             >
               <option value="daily">Daily Plan</option>
@@ -413,7 +415,7 @@ export function BookingFormClient({
             <div className="flex justify-between">
               <span className="text-slate-600">Refundable Security Deposit</span>
               <span className="font-bold text-brand-charcoal">
-                {formatLKR(quote.securityDepositLkr)} <Usd lkr={quote.securityDepositLkr} />
+                {formatLKR(quote.securityDepositLkr)} <Usd lkr={quote.securityDepositLkr} /><span className="block text-[11px] font-normal text-slate-500">Foreign customers: LKR 30,000 or USD equivalent</span>
               </span>
             </div>
             <div className="flex justify-between border-t border-slate-200 pt-3 text-base font-extrabold">

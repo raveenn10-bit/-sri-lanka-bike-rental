@@ -12,7 +12,18 @@ const nextConfig: NextConfig = {
     ],
   },
   async headers() {
+    const noindex = [{ key: "X-Robots-Tag", value: "noindex, nofollow, noarchive" }];
     return [
+      { source: "/admin/:path*", headers: noindex },
+      { source: "/erp/:path*", headers: noindex },
+      { source: "/pos/:path*", headers: noindex },
+      { source: "/customer/:path*", headers: noindex },
+      { source: "/api/admin/:path*", headers: noindex },
+      { source: "/api/pos/:path*", headers: noindex },
+      { source: "/api/customer/:path*", headers: noindex },
+      { source: "/api/portal-auth", headers: noindex },
+      { source: "/api/cron/:path*", headers: noindex },
+      { source: "/api/sms/:path*", headers: noindex },
       {
         source: "/sw.js",
         headers: [

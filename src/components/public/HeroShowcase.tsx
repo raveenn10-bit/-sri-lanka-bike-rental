@@ -47,12 +47,12 @@ export function HeroShowcase({ bikes }: { bikes: PublicBikeModel[] }) {
       <div className="relative mx-auto max-w-7xl px-4 pb-14 pt-12 text-center sm:px-6 sm:pt-16">
         <motion.span initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}
           className="inline-flex items-center gap-2 rounded-full border border-red-400/40 bg-red-950/60 px-3.5 py-1 text-xs font-bold uppercase tracking-wider text-red-200 backdrop-blur">
-          <Sparkles className="h-3.5 w-3.5 text-brand-red" /> Pannipitiya • Colombo • Sri Lanka
+          <Sparkles className="h-3.5 w-3.5 text-brand-red" /> <h1 className="text-xs font-bold">Sri Lanka Bike Rentals – Scooter &amp; Motorcycle Hire in Colombo</h1>
         </motion.span>
-        <motion.h1 initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }}
-          className="mt-4 text-4xl font-extrabold tracking-tight sm:text-6xl">
+        <motion.p initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }}
+          className="mt-4 text-4xl font-extrabold tracking-tight sm:text-6xl" aria-hidden="false">
           {BUSINESS_INFO.heroHeadline.split(". ")[0]}{BUSINESS_INFO.heroHeadline.includes(". ") ? ". " : ""}<span className="bg-gradient-to-r from-red-400 to-brand-red bg-clip-text text-transparent">{BUSINESS_INFO.heroHeadline.split(". ").slice(1).join(". ")}</span>
-        </motion.h1>
+        </motion.p>
         <p className="mx-auto mt-3 max-w-xl text-base text-slate-300 sm:text-lg">{BUSINESS_INFO.subTagline}</p>
 
         {/* center pop-up bike */}

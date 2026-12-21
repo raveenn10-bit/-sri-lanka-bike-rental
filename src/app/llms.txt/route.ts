@@ -1,5 +1,5 @@
 import { getPublicCatalogue } from "@/lib/data/catalogue";
-import { BUSINESS_INFO, FAQS } from "@/lib/constants/business";
+import { BUSINESS_INFO, FAQS, CONTENT_UPDATED } from "@/lib/constants/business";
 import { AREAS, SITE_URL } from "@/lib/seo";
 import { AREA_PAGES, GUIDES } from "@/lib/seo-content";
 export const revalidate = 3600;
@@ -9,6 +9,8 @@ export async function GET() {
   const t = `# ${BUSINESS_INFO.name}
 
 > Scooter and motorcycle rental company in Maharagama / Pannipitiya (Colombo), Sri Lanka, operated by EVOLUTION HOLDINGS (PRIVATE) LIMITED. Slogan: RIDE THE ISLAND. LIVE THE FREEDOM. Daily, weekly and monthly scooter and motorbike hire for tourists and locals at the same price. One free helmet with every rental. Prices shown in LKR and USD; billed in LKR.
+
+Last updated: ${CONTENT_UPDATED}. Source: first-party business information from EVOLUTION HOLDINGS (PRIVATE) LIMITED.
 
 ## Key facts
 - Address: ${BUSINESS_INFO.address}

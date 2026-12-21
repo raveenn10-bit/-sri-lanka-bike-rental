@@ -1,5 +1,4 @@
 import { JsonLd, businessJsonLd } from "@/lib/seo";
-import { APPROVED_BIKE_CATALOGUE } from "@/lib/constants/catalogue";
 import type { Metadata, Viewport } from "next";
 import { Plus_Jakarta_Sans, Noto_Sans_Sinhala } from "next/font/google";
 import "./globals.css";
@@ -23,7 +22,7 @@ const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://srilankabikerentals
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: {
-    default: "Bike Rental Colombo & Maharagama | Scooter Rent Sri Lanka from Rs. 2,500/day",
+    default: "Sri Lanka Bike Rentals | Scooter & Motorbike Hire in Colombo",
     template: `%s | ${BUSINESS_INFO.name}`,
   },
   description:
@@ -59,7 +58,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en" className={`${jakarta.variable} ${sinhala.variable}`}>
       <body className="min-h-screen bg-white font-sans text-brand-charcoal antialiased">
-        <JsonLd data={businessJsonLd(APPROVED_BIKE_CATALOGUE)} />
+        <JsonLd data={businessJsonLd()} />
         <AppProviders>{children}</AppProviders>
       </body>
     </html>

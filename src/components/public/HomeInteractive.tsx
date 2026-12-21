@@ -7,6 +7,7 @@ import type { PublicBikeModel, RentalPlan } from "@/types/database";
 import { BikeCard } from "./BikeCard";
 import { FAQS } from "@/lib/constants/business";
 import { formatLKR } from "@/lib/utils";
+import { RENTAL_POLICY } from "@/lib/constants/business";
 import Link from "next/link";
 
 export function AvailabilitySearchBar() {
@@ -177,7 +178,7 @@ export function PricingComparisonTable({ bikes }: { bikes: PublicBikeModel[] }) 
               <td className="px-5 py-3.5 text-right font-semibold">{formatLKR(b.daily_rate_lkr)}</td>
               <td className="px-5 py-3.5 text-right font-semibold">{formatLKR(b.weekly_rate_lkr)}</td>
               <td className="px-5 py-3.5 text-right font-semibold">{formatLKR(b.monthly_rate_lkr)}</td>
-              <td className="px-5 py-3.5 text-right text-slate-600">{formatLKR(b.deposit_lkr)}</td>
+              <td className="px-5 py-3.5 text-right text-xs text-slate-600">{formatLKR(RENTAL_POLICY.depositLocalLkr)} local<br />{formatLKR(RENTAL_POLICY.depositForeignLkr)} foreign</td>
               <td className="px-5 py-3.5 text-center">
                 {b.available_quantity > 0 ? (
                   <span className="inline-flex rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-bold text-emerald-700">

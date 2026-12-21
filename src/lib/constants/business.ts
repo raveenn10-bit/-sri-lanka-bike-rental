@@ -48,6 +48,20 @@ export const RENTAL_RULES = {
   excessMileageRateLkr: 25,
 } as const;
 
+/** Commercial policy from the client's 20 Dec 2026 requirements. Change here only — website, schema, llms.txt and guides read from it. */
+export const RENTAL_POLICY = {
+  depositLocalLkr: 10000,
+  depositForeignLkr: 30000,
+  deliveryChargeLkr: 5000, // Katunayake & Dikwella pickup / drop-off, each way
+  missingHelmetLkr: 4300,
+  washOilChargeLkr: 1000,
+  minLocalDocuments: 3,
+  openDays: "Monday to Sunday",
+  opens: "08:00",
+  closes: "18:00",
+} as const;
+export const CONTENT_UPDATED = "2026-12-21"; // bump when public policy/content text changes (used for sitemap lastModified)
+
 export const FAQS = [
   {
     q: "Can foreigners rent a scooter or motorcycle in Sri Lanka?",

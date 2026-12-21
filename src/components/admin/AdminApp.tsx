@@ -16,6 +16,7 @@ import { RequestsPanel } from "./RequestsPanel";
 import { AdminAccount } from "./AdminAccount";
 import { GarageManager } from "./GarageManager";
 import { FinanceView } from "./FinanceView";
+import { SeoHealth } from "./SeoHealth";
 
 type Access = { role: "admin" | "staff"; user: string; perms: string[] };
 type Key = "overview" | "rentals" | "customers" | "finance" | "fleet" | "sms" | "website" | "access" | "guide";
@@ -32,7 +33,7 @@ const NAV: Nav[] = [
   { key: "access", label: "Staff & Access", short: "Staff", hint: "Staff, permissions & backups", icon: ShieldCheck, admin: true, color: "from-zinc-700 to-zinc-900", soft: "bg-zinc-100", text: "text-zinc-700" },
   { key: "guide", label: "Guide", short: "Guide", hint: "How to use the system", icon: BookOpen, color: "from-pink-500 to-fuchsia-600", soft: "bg-pink-50", text: "text-pink-600" },
 ];
-const TABS: Partial<Record<Key, string[]>> = { website: ["Site details", "Customer reviews"], customers: ["Customers", "Account requests"], overview: ["Dashboard", "Daily report"], rentals: ["All", "Pending", "Active", "Returned"], finance: ["Daily & weekly", "Payments", "Expenses", "Parts sales"], fleet: ["Bikes & prices", "Number plates", "Garage jobs", "Spare parts", "Locations", "Old job cards"], access: ["Staff", "My account", "Backup & demo", "Audit log"], sms: ["Send", "Templates", "Settings", "Log"] };
+const TABS: Partial<Record<Key, string[]>> = { website: ["Site details", "Customer reviews", "SEO health"], customers: ["Customers", "Account requests"], overview: ["Dashboard", "Daily report"], rentals: ["All", "Pending", "Active", "Returned"], finance: ["Daily & weekly", "Payments", "Expenses", "Parts sales"], fleet: ["Bikes & prices", "Number plates", "Garage jobs", "Spare parts", "Locations", "Old job cards"], access: ["Staff", "My account", "Backup & demo", "Audit log"], sms: ["Send", "Templates", "Settings", "Log"] };
 const BOTTOM: Key[] = ["rentals", "customers", "finance", "fleet"];
 
 export function AdminApp({ portal }: { portal: "admin" | "erp" }) {
@@ -94,6 +95,7 @@ export function AdminApp({ portal }: { portal: "admin" | "erp" }) {
         {me && t === "Spare parts" && <ModuleTable table="spare_parts" />}
         {me && t === "Site details" && <WebsiteEditor />}
         {me && t === "Customer reviews" && <ModuleTable table="reviews" />}
+        {me && t === "SEO health" && <SeoHealth />}
         {me && t === "Staff" && <StaffManager />}
         {me && t === "Audit log" && <ModuleTable table="audit_logs" />}
         {me && view === "sms" && <SmsCenter tab={t ?? "Send"} />}

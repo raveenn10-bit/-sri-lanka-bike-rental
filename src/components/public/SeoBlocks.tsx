@@ -36,11 +36,21 @@ export function PriceTable({ bikes, place }: { bikes: PublicBikeModel[]; place: 
     </div>
   );
 }
-export function BookCta({ text = "Book your bike" }: { text?: string }) {
+export function BookCta({ text = "Book your bike", wa = "Hello Sri Lanka Bike Rentals, I'd like to rent a bike." }: { text?: string; wa?: string }) {
   return (
-    <div className="mt-8 flex flex-wrap gap-3">
-      <Link href="/booking" className="rounded-xl bg-brand-red px-6 py-3 text-sm font-extrabold text-white shadow-lg hover:bg-red-700">{text}</Link>
-      <a href="tel:+94774578474" className="rounded-xl border-2 border-brand-charcoal px-6 py-3 text-sm font-extrabold text-brand-charcoal">Call 077 457 8474</a>
+    <div className="mt-8 grid gap-3 sm:flex sm:flex-wrap">
+      <Link href="/booking" className="rounded-xl bg-brand-red px-6 py-3 text-center text-sm font-extrabold text-white shadow-lg hover:bg-red-700">{text}</Link>
+      <a href={`https://wa.me/94774578474?text=${encodeURIComponent(wa)}`} target="_blank" rel="noopener noreferrer" className="rounded-xl bg-emerald-600 px-6 py-3 text-center text-sm font-extrabold text-white">WhatsApp us</a>
+      <a href="tel:+94774578474" className="rounded-xl border-2 border-brand-charcoal px-6 py-3 text-center text-sm font-extrabold text-brand-charcoal">Call 077 457 8474</a>
+    </div>
+  );
+}
+export function FindUs() {
+  return (
+    <div className="mt-4 grid gap-3 rounded-2xl border bg-white p-4 text-sm sm:grid-cols-3">
+      <div><p className="text-xs font-bold uppercase text-slate-400">Address</p><address className="not-italic font-semibold text-slate-700">572/4, Subhasadhaka Mawatha, Arawwala, Pannipitiya 10230, Sri Lanka</address></div>
+      <div><p className="text-xs font-bold uppercase text-slate-400">Opening hours</p><p className="font-semibold text-slate-700">Every day, 8:00 AM – 6:00 PM</p></div>
+      <div><p className="text-xs font-bold uppercase text-slate-400">Directions</p><a href="https://share.google/nbKlJKKi0mNRFFwq3" target="_blank" rel="noopener noreferrer" className="font-bold text-brand-red hover:underline">Open in Google Maps →</a></div>
     </div>
   );
 }

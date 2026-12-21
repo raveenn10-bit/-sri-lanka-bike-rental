@@ -1,5 +1,5 @@
 import type { PublicBikeModel, RentalPlan } from "@/types/database";
-import { BUSINESS_INFO, RENTAL_RULES } from "@/lib/constants/business";
+import { BUSINESS_INFO, RENTAL_POLICY, RENTAL_RULES } from "@/lib/constants/business";
 import { formatLKR } from "@/lib/utils";
 
 export interface RentalQuote {
@@ -42,7 +42,7 @@ export function calculateRentalQuote(
   }
 
   const estimatedRentalLkr = unitsCount * unitRateLkr;
-  const securityDepositLkr = bike.deposit_lkr;
+  const securityDepositLkr = RENTAL_POLICY.depositLocalLkr; // foreign customers: RENTAL_POLICY.depositForeignLkr (set at handover)
 
   return {
     unitsCount,

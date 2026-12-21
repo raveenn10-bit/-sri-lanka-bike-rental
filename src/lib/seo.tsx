@@ -1,10 +1,10 @@
-import { BUSINESS_INFO, FAQS } from "@/lib/constants/business";
+import { BUSINESS_INFO, FAQS, RENTAL_POLICY } from "@/lib/constants/business";
 import type { PublicBikeModel } from "@/types/database";
 
 export const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://srilankabikerentals.lk";
 export const AREAS = ["Maharagama", "Pannipitiya", "Arawwala", "Kottawa", "Nugegoda", "Homagama", "Boralesgamuwa", "Battaramulla", "Colombo", "Dehiwala", "Mount Lavinia", "Katunayake / Bandaranaike International Airport (pickup & drop-off)", "Dikwella (pickup & drop-off)"];
 
-export function businessJsonLd(bikes: PublicBikeModel[]) {
+export function businessJsonLd() {
   return {
     "@context": "https://schema.org",
     "@graph": [
@@ -20,17 +20,13 @@ export function businessJsonLd(bikes: PublicBikeModel[]) {
         telephone: "+94774578474", email: BUSINESS_INFO.email,
         address: { "@type": "PostalAddress", streetAddress: "572/4, Subhasadhaka Mawatha, Arawwala", addressLocality: "Pannipitiya", addressRegion: "Western Province", postalCode: "10230", addressCountry: "LK" },
         hasMap: BUSINESS_INFO.googleMapsUrl,
-        openingHoursSpecification: [{ "@type": "OpeningHoursSpecification", dayOfWeek: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"], opens: "08:00", closes: "18:00" }],
+        openingHoursSpecification: [{ "@type": "OpeningHoursSpecification", dayOfWeek: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"], opens: RENTAL_POLICY.opens, closes: RENTAL_POLICY.closes }],
         priceRange: "From LKR 2,500 per day", currenciesAccepted: "LKR, USD", paymentAccepted: "Cash, Bank transfer, Card",
         areaServed: AREAS.map((a) => ({ "@type": "Place", name: `${a}, Sri Lanka` })),
         knowsAbout: ["Scooter rental", "Motorcycle rental", "Bike hire in Sri Lanka", "Tourist bike rental Colombo", "Monthly bike rental", "Airport bike delivery Katunayake", "Scooter rental for foreigners in Sri Lanka", "Motorbike touring Sri Lanka"],
         contactPoint: [{ "@type": "ContactPoint", telephone: "+94774578474", contactType: "customer service", availableLanguage: ["English", "Sinhala"], areaServed: "LK" }],
         parentOrganization: { "@type": "Organization", name: "EVOLUTION HOLDINGS (PRIVATE) LIMITED" },
         sameAs: [BUSINESS_INFO.googleMapsUrl, BUSINESS_INFO.facebookUrl, BUSINESS_INFO.instagramUrl, `https://wa.me/${BUSINESS_INFO.whatsappNumberRaw}`],
-        hasOfferCatalog: { "@type": "OfferCatalog", name: "Scooter & motorcycle rentals", itemListElement: bikes.map((b) => ({
-          "@type": "Offer", url: `${SITE_URL}/bikes/${b.slug}`, priceCurrency: "LKR", price: b.daily_rate_lkr,
-          priceSpecification: { "@type": "UnitPriceSpecification", price: b.daily_rate_lkr, priceCurrency: "LKR", unitText: "DAY" },
-          itemOffered: { "@type": "Service", name: `${b.name} rental`, serviceType: b.category === "scooter" ? "Scooter rental" : "Motorcycle rental", url: `${SITE_URL}/bikes/${b.slug}`, provider: { "@id": `${SITE_URL}/#business` } } })) },
       },
       ...[["Bike pickup & drop-off — Katunayake (Airport)", 5000], ["Bike pickup & drop-off — Dikwella", 5000]].map(([name, price], i) => ({
         "@type": "Service", "@id": `${SITE_URL}/#delivery-${i}`, name, serviceType: "Motorbike delivery", provider: { "@id": `${SITE_URL}/#business` }, areaServed: { "@type": "Place", name: String(name).split("— ")[1] + ", Sri Lanka" },
@@ -72,3 +68,13 @@ export const howToRentJsonLd = () => ({
     { "@type": "HowToStep", position: 4, name: "Pick up and ride", text: "Collect the bike with a free helmet and return it with the same fuel level by the return time.", url: `${SITE_URL}/how-to-rent` },
   ],
 });
+
+/** Live offer catalogue (from the D1 catalogue) attached to the same business entity. Used on the homepage. */
+export function offerCatalogJsonLd(bikes: PublicBikeModel[]) {
+  return { "@context": "https://schema.org", "@type": ["AutoRental", "LocalBusiness"], "@id": `${SITE_URL}/#business`,
+    hasOfferCatalog: { "@type": "OfferCatalog", name: "Scooter & motorcycle rentals", itemListElement: bikes.map((b) => ({
+          "@type": "Offer", url: `${SITE_URL}/bikes/${b.slug}`, priceCurrency: "LKR", price: b.daily_rate_lkr,
+          priceSpecification: { "@type": "UnitPriceSpecification", price: b.daily_rate_lkr, priceCurrency: "LKR", unitText: "DAY" },
+          itemOffered: { "@type": "Service", name: `${b.name} rental`, serviceType: b.category === "scooter" ? "Scooter rental" : "Motorcycle rental", url: `${SITE_URL}/bikes/${b.slug}`, provider: { "@id": `${SITE_URL}/#business` } } })) }
+  };
+}

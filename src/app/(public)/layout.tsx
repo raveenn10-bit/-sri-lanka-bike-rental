@@ -3,6 +3,7 @@ import { Footer } from "@/components/public/Footer";
 import { FloatingWhatsApp } from "@/components/public/FloatingWhatsApp";
 import { SiteProvider } from "@/components/public/SiteContext";
 import { getSite } from "@/lib/site";
+import { Analytics } from "@/components/public/Analytics";
 
 export default async function PublicLayout({ children }: { children: React.ReactNode }) {
   const site = await getSite();
@@ -13,6 +14,7 @@ export default async function PublicLayout({ children }: { children: React.React
         <main className="flex-1">{children}</main>
         <Footer info={site} />
         <FloatingWhatsApp />
+        <Analytics />
       </div>
     </SiteProvider>
   );

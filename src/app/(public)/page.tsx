@@ -14,8 +14,9 @@ import {
 import { CustomerStories, type Review } from "@/components/public/CustomerStories";
 import { cfEnv } from "@/lib/cf";
 import { getSite } from "@/lib/site";
-import { JsonLd, faqJsonLd } from "@/lib/seo";
+import { JsonLd, faqJsonLd, offerCatalogJsonLd } from "@/lib/seo";
 import { AREA_PAGES } from "@/lib/seo-content";
+import { SinhalaInfo } from "@/components/public/SinhalaInfo";
 import { HeroShowcase } from "@/components/public/HeroShowcase";
 import { getPublicCatalogue } from "@/lib/data/catalogue";
 import { BUSINESS_INFO } from "@/lib/constants/business";
@@ -29,7 +30,11 @@ import {
 export const revalidate = 60;
 
 import type { Metadata } from "next";
-export const metadata: Metadata = { alternates: { canonical: "/" } };
+export const metadata: Metadata = {
+  title: { absolute: "Sri Lanka Bike Rentals | Scooter & Motorbike Hire in Colombo" },
+  description: "Scooter and motorbike hire from our Pannipitiya office near Colombo, Sri Lanka. Daily, weekly and monthly plans for locals and tourists, free helmet, pickup at Katunayake airport or Dikwella. Call 077 457 8474.",
+  alternates: { canonical: "/" },
+};
 
 export default async function HomePage() {
   const bikes = await getPublicCatalogue();
@@ -234,7 +239,7 @@ export default async function HomePage() {
                 </li>
                 <li className="flex items-start gap-2.5">
                   <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-brand-red" />
-                  Passport &amp; International Driving Permit (IDP) / Sri Lankan endorsement verification.
+                  Passport and a driving licence valid in Sri Lanka (IDP with local endorsement, or a DMT temporary licence). No guarantor needed; deposit LKR 30,000 or USD equivalent.
                 </li>
                 <li className="flex items-start gap-2.5">
                   <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-brand-red" />
@@ -249,16 +254,18 @@ export default async function HomePage() {
       {/* 10. Customer gallery + genuine reviews (admin-managed) */}
       <CustomerStories reviews={reviews} googleUrl={site.googleMapsUrl} whatsappUrl={site.whatsappUrl} />
 
+      <SinhalaInfo />
       {/* SEO / GEO: local intent content */}
       <section className="bg-white py-14">
         <div className="mx-auto max-w-5xl px-4 sm:px-6">
           <h2 className="text-2xl font-extrabold text-brand-charcoal sm:text-3xl">Bike &amp; Scooter Rental in Colombo, Maharagama and Pannipitiya</h2>
           <p className="mt-3 text-sm leading-relaxed text-slate-600">Sri Lanka Bike Rentals offers <b>daily, weekly and monthly scooter and motorcycle rentals</b> from our office in Arawwala, Pannipitiya — minutes from Maharagama, Kottawa and Nugegoda, and easy to reach from Colombo city. Choose a fuel-efficient <b>Honda Dio, TVS Wego or TVS Ntorq scooter</b> for city rides, or a <b>Bajaj Pulsar 150 or Yamaha FZ</b> for long trips to Kandy, Ella, Galle and the hill country. Prices start from <b>Rs. 2,500 per day</b>, every rental includes a <b>free helmet</b> and 100 km per day, and monthly plans are popular with tourists, students and working professionals.</p>
-          <p className="mt-3 text-sm leading-relaxed text-slate-600">To rent, bring your NIC or passport, a valid driving licence and a utility bill — international visitors need a passport and a driving permit recognised in Sri Lanka. Book online or message us on WhatsApp (077 457 8474) and pick up your bike the same day.</p>
+          <p className="mt-3 text-sm leading-relaxed text-slate-600">To rent, Sri Lankan customers bring their NIC, driving licence, a guarantor&apos;s NIC and a utility bill or paysheet (deposit LKR 10,000). Foreign tourists need only a passport and a valid driving licence (deposit LKR 30,000 or USD equivalent). Pickup and drop-off are also available at Katunayake airport and Dikwella. See <Link href="/how-to-rent" className="font-semibold text-brand-red">how to rent</Link> or <Link href="/booking" className="font-semibold text-brand-red">book online</Link>.</p>
           <div className="mt-4 flex flex-wrap gap-2">{AREA_PAGES.map((a) => <Link key={a.slug} href={`/bike-rental/${a.slug}`} className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600 hover:bg-brand-red hover:text-white">Bike rental {a.name}</Link>)}</div>
         </div>
       </section>
       <JsonLd data={faqJsonLd()} />
+      <JsonLd data={offerCatalogJsonLd(bikes)} />
 
       {/* 11. Frequently Asked Questions */}
       <section className="mx-auto max-w-4xl px-4 py-12 sm:px-6">

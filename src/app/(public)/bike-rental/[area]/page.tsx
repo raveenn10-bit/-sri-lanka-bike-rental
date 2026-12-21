@@ -4,7 +4,7 @@ import type { Metadata } from "next";
 import { AREA_PAGES, GUIDES } from "@/lib/seo-content";
 import { getPublicCatalogue } from "@/lib/data/catalogue";
 import { JsonLd, SITE_URL } from "@/lib/seo";
-import { QuickAnswer, FaqList, PriceTable, BookCta } from "@/components/public/SeoBlocks";
+import { QuickAnswer, FaqList, PriceTable, BookCta, FindUs } from "@/components/public/SeoBlocks";
 import { RentalRequirements } from "@/components/public/RentalRequirements";
 import { FxNote } from "@/components/public/Usd";
 
@@ -43,11 +43,14 @@ export default async function AreaPage({ params }: { params: Promise<{ area: str
       <h2 className="mt-10 text-2xl font-extrabold text-brand-charcoal">Scooter & motorbike prices for {a.name}</h2>
       <PriceTable bikes={bikes} place={a.name} />
       <FxNote className="mt-2" />
+      <h2 className="mt-10 text-2xl font-extrabold text-brand-charcoal">Pickup point & directions</h2>
+      <FindUs />
+      <p className="mt-2 text-sm text-slate-600">{a.delivery ?? `Collect and return your bike at our Pannipitiya office (free). Pickup and drop-off are also available at Katunayake and Dikwella for LKR 5,000 each way.`}</p>
       <h2 className="mt-10 text-2xl font-extrabold text-brand-charcoal">Documents & deposit</h2>
       <div className="mt-4"><RentalRequirements /></div>
       <h2 className="mt-10 text-2xl font-extrabold text-brand-charcoal">{a.name} bike rental FAQ</h2>
       <FaqList faqs={a.faqs} />
-      <BookCta text={`Book a bike for ${a.name}`} />
+      <BookCta text={`Book a bike for ${a.name}`} wa={`Hello Sri Lanka Bike Rentals, I would like to rent a bike for ${a.name}.`} />
       {near.length > 0 && <><h2 className="mt-10 text-lg font-extrabold text-brand-charcoal">Bike rental in nearby areas</h2>
         <div className="mt-3 flex flex-wrap gap-2">{near.map((n) => <Link key={n.slug} href={`/bike-rental/${n.slug}`} className="rounded-full border px-3 py-1.5 text-sm font-semibold hover:border-brand-red hover:text-brand-red">Bike rental {n.name}</Link>)}</div></>}
       <h2 className="mt-8 text-lg font-extrabold text-brand-charcoal">Helpful guides</h2>

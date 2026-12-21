@@ -3,7 +3,9 @@ import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { GUIDES, AREA_PAGES } from "@/lib/seo-content";
 import { JsonLd, SITE_URL } from "@/lib/seo";
-import { QuickAnswer, FaqList, BookCta } from "@/components/public/SeoBlocks";
+import { QuickAnswer, FaqList, BookCta, PriceTable } from "@/components/public/SeoBlocks";
+import { getPublicCatalogue } from "@/lib/data/catalogue";
+import { FxNote } from "@/components/public/Usd";
 import { BUSINESS_INFO } from "@/lib/constants/business";
 
 export const revalidate = 86400;
@@ -39,6 +41,7 @@ export default async function GuidePage({ params }: { params: Promise<{ slug: st
           <h2 className="text-2xl font-extrabold text-brand-charcoal">{s.h}</h2>
           {s.p.map((p) => <p key={p} className="mt-3 leading-relaxed text-slate-700">{p}</p>)}
         </section>))}
+      {g.priceTable && <section className="mt-8"><h2 className="text-2xl font-extrabold text-brand-charcoal">Current rental prices (LKR)</h2><PriceTable bikes={await getPublicCatalogue()} place="Sri Lanka" /><FxNote className="mt-2" /></section>}
       <h2 className="mt-10 text-2xl font-extrabold text-brand-charcoal">Frequently asked questions</h2>
       <FaqList faqs={g.faqs} />
       {g.sources && <div className="mt-6 text-xs text-slate-500"><p className="font-bold">Sources</p><ul className="mt-1 list-disc pl-5">{g.sources.map((s) => <li key={s.url}><a href={s.url} target="_blank" rel="noopener noreferrer" className="hover:underline">{s.name}</a></li>)}</ul></div>}
@@ -46,7 +49,7 @@ export default async function GuidePage({ params }: { params: Promise<{ slug: st
       <h2 className="mt-10 text-lg font-extrabold text-brand-charcoal">Rent a bike near you</h2>
       <div className="mt-3 flex flex-wrap gap-2">{AREA_PAGES.map((a) => <Link key={a.slug} href={`/bike-rental/${a.slug}`} className="rounded-full border px-3 py-1.5 text-sm font-semibold hover:border-brand-red hover:text-brand-red">Bike rental {a.name}</Link>)}</div>
       <h2 className="mt-8 text-lg font-extrabold text-brand-charcoal">More guides</h2>
-      <ul className="mt-3 list-disc space-y-1 pl-5 text-sm">{GUIDES.filter((x) => x.slug !== g.slug).map((x) => <li key={x.slug}><Link href={`/guides/${x.slug}`} className="text-brand-red hover:underline">{x.title}</Link></li>)}</ul>
+      <ul className="mt-3 list-disc space-y-1 pl-5 text-sm">{GUIDES.filter((x) => x.slug !== g.slug).sort((x, y) => Number(g.related?.includes(y.slug) ?? 0) - Number(g.related?.includes(x.slug) ?? 0)).map((x) => <li key={x.slug}><Link href={`/guides/${x.slug}`} className="text-brand-red hover:underline">{x.title}</Link></li>)}</ul>
     </article>
   );
 }
