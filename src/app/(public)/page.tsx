@@ -14,7 +14,8 @@ import {
 import { CustomerStories, type Review } from "@/components/public/CustomerStories";
 import { cfEnv } from "@/lib/cf";
 import { getSite } from "@/lib/site";
-import { AREAS, JsonLd, faqJsonLd } from "@/lib/seo";
+import { JsonLd, faqJsonLd } from "@/lib/seo";
+import { AREA_PAGES } from "@/lib/seo-content";
 import { HeroShowcase } from "@/components/public/HeroShowcase";
 import { getPublicCatalogue } from "@/lib/data/catalogue";
 import { BUSINESS_INFO } from "@/lib/constants/business";
@@ -254,7 +255,7 @@ export default async function HomePage() {
           <h2 className="text-2xl font-extrabold text-brand-charcoal sm:text-3xl">Bike &amp; Scooter Rental in Colombo, Maharagama and Pannipitiya</h2>
           <p className="mt-3 text-sm leading-relaxed text-slate-600">Sri Lanka Bike Rentals offers <b>daily, weekly and monthly scooter and motorcycle rentals</b> from our office in Arawwala, Pannipitiya — minutes from Maharagama, Kottawa and Nugegoda, and easy to reach from Colombo city. Choose a fuel-efficient <b>Honda Dio, TVS Wego or TVS Ntorq scooter</b> for city rides, or a <b>Bajaj Pulsar 150 or Yamaha FZ</b> for long trips to Kandy, Ella, Galle and the hill country. Prices start from <b>Rs. 2,000 per day</b>, every rental includes a <b>free helmet</b> and 100 km per day, and monthly plans are popular with tourists, students and working professionals.</p>
           <p className="mt-3 text-sm leading-relaxed text-slate-600">To rent, bring your NIC or passport, a valid driving licence and a utility bill — international visitors need a passport and a driving permit recognised in Sri Lanka. Book online or message us on WhatsApp (077 457 8474) and pick up your bike the same day.</p>
-          <div className="mt-4 flex flex-wrap gap-2">{AREAS.map((a) => <span key={a} className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600">Bike rental {a}</span>)}</div>
+          <div className="mt-4 flex flex-wrap gap-2">{AREA_PAGES.map((a) => <Link key={a.slug} href={`/bike-rental/${a.slug}`} className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600 hover:bg-brand-red hover:text-white">Bike rental {a.name}</Link>)}</div>
         </div>
       </section>
       <JsonLd data={faqJsonLd()} />

@@ -1,11 +1,12 @@
 import Link from "next/link";
+import { AREA_PAGES, GUIDES } from "@/lib/seo-content";
 import { MapPin, Phone, Mail, Clock, Facebook, Instagram, ArrowRight, ShieldCheck, HardHat, Gauge, BadgeCheck, Navigation } from "lucide-react";
 import { BUSINESS_INFO as DEFAULT_INFO } from "@/lib/constants/business";
 import { APPROVED_BIKE_CATALOGUE } from "@/lib/constants/catalogue";
 import type { SiteInfo } from "@/lib/site";
 import { WhatsAppIcon } from "@/components/public/FloatingWhatsApp";
 
-const EXPLORE = [["/bikes", "Our Bikes & Prices"], ["/booking", "Book a Bike"], ["/how-to-rent", "How to Rent"], ["/payment-info", "Payment Info"], ["/faq", "FAQ"]];
+const EXPLORE = [["/bikes", "Our Bikes & Prices"], ["/booking", "Book a Bike"], ["/how-to-rent", "How to Rent"], ["/payment-info", "Payment Info"], ["/faq", "FAQ"], ["/guides", "Rental Guides"], ["/bike-rental", "Rental Areas"]];
 const COMPANY = [["/about", "About Us"], ["/contact", "Contact & Location"], ["/terms", "Rental Terms"], ["/privacy", "Privacy Policy"], ["/customer/login", "Customer Portal"]];
 const PERKS = [[HardHat, "Free helmet"], [Gauge, "100 km / day"], [ShieldCheck, "Serviced bikes"], [BadgeCheck, "Registered company"]] as const;
 
@@ -90,6 +91,10 @@ export function Footer({ info }: { info?: SiteInfo }) {
 
         {/* popular bikes */}
         <div className="relative mx-auto max-w-7xl px-4 pb-10 sm:px-6">
+          <p className="mb-3 text-xs font-extrabold uppercase tracking-[0.2em] text-slate-500">Bike rental areas</p>
+          <div className="mb-6 flex flex-wrap gap-2">{AREA_PAGES.map((a) => <Link key={a.slug} href={`/bike-rental/${a.slug}`} className="rounded-full border border-white/10 px-3.5 py-1.5 text-xs font-semibold text-slate-300 transition hover:border-brand-red hover:text-white">Bike rental {a.name}</Link>)}</div>
+          <p className="mb-3 text-xs font-extrabold uppercase tracking-[0.2em] text-slate-500">Guides</p>
+          <div className="mb-6 flex flex-wrap gap-2">{GUIDES.map((g) => <Link key={g.slug} href={`/guides/${g.slug}`} className="rounded-full border border-white/10 px-3.5 py-1.5 text-xs font-semibold text-slate-300 transition hover:border-brand-red hover:text-white">{g.title}</Link>)}</div>
           <p className="mb-3 text-xs font-extrabold uppercase tracking-[0.2em] text-slate-500">Popular rentals</p>
           <div className="flex flex-wrap gap-2">{APPROVED_BIKE_CATALOGUE.map((b) =>
             <Link key={b.slug} href={`/bikes/${b.slug}`} className="rounded-full border border-white/10 px-3.5 py-1.5 text-xs font-semibold text-slate-300 transition hover:border-brand-red hover:bg-brand-red/10 hover:text-white">{b.name} rental</Link>)}</div>

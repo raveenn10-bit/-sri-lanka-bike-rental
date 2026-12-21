@@ -9,6 +9,8 @@ import { formatLKR } from "@/lib/utils";
 import { Usd, FxNote } from "@/components/public/Usd";
 import { RentalRequirements } from "@/components/public/RentalRequirements";
 import { BUSINESS_INFO } from "@/lib/constants/business";
+import { FaqList } from "@/components/public/SeoBlocks";
+import { AREA_PAGES, GUIDES } from "@/lib/seo-content";
 
 export const revalidate = 30;
 
@@ -27,7 +29,7 @@ export async function generateMetadata({
   if (!bike) return { title: "Bike Not Found" };
   return {
     title: `${bike.name} for Rent in Colombo & Maharagama — ${formatLKR(bike.daily_rate_lkr)}/day`,
-    description: `Rent a ${bike.name} (${bike.engine_cc}cc, ${bike.transmission}) in Sri Lanka: ${formatLKR(bike.daily_rate_lkr)}/day, ${formatLKR(bike.weekly_rate_lkr)}/week, ${formatLKR(bike.monthly_rate_lkr)}/month. Free helmet, 100 km/day included. Pannipitiya, Colombo.`,
+    description: `Rent a ${bike.name} (${bike.engine_cc}cc, ${bike.transmission}) in Sri Lanka: ${formatLKR(bike.daily_rate_lkr)}/day, ${formatLKR(bike.weekly_rate_lkr)}/week, ${formatLKR(bike.monthly_rate_lkr)}/month. Free helmet, 100 km/day. Tourists: passport + licence, no guarantor. Airport pickup available.`,
     alternates: { canonical: `/bikes/${bike.slug}` },
     openGraph: { title: `${bike.name} Rental — Sri Lanka Bike Rentals`, images: [{ url: bike.image_url, alt: `${bike.name} for rent in Sri Lanka` }] },
   };
@@ -43,6 +45,12 @@ export default async function BikeDetailsPage({
   if (!bike) notFound();
 
   const isAvailable = bike.available_quantity > 0;
+  const auto = /auto|cvt/i.test(String(bike.transmission));
+  const bikeFaqs = [
+    { q: `How much does it cost to rent a ${bike.name} in Sri Lanka?`, a: `${formatLKR(bike.daily_rate_lkr)} per day (100 km included), ${formatLKR(bike.weekly_rate_lkr)} per week (700 km) or ${formatLKR(bike.monthly_rate_lkr)} per month (3,000 km). A helmet is included free. Extra mileage is LKR 25 per km.` },
+    { q: `Is the ${bike.name} good for beginners?`, a: auto ? `Yes. The ${bike.name} is an automatic (${bike.engine_cc}cc) with no gears, which makes it easy for beginners and city riding.` : `The ${bike.name} is a ${bike.engine_cc}cc geared motorcycle. It suits riders who are comfortable with gears and is better for longer rides than a scooter.` },
+    { q: `Can tourists rent the ${bike.name}?`, a: `Yes. Foreign customers need a passport and a valid driving licence, no guarantor, and pay a LKR 30,000 or USD-equivalent deposit. Pickup at Katunayake airport or Dikwella is available for LKR 5,000.` },
+  ];
   const whatsappText = encodeURIComponent(
     `Hello Sri Lanka Bike Rentals! I'd like to inquire about renting the ${bike.name} (Daily: ${formatLKR(bike.daily_rate_lkr)}).`
   );
@@ -178,6 +186,14 @@ export default async function BikeDetailsPage({
           </p>
         </div>
       </div>
+      <section className="mt-12">
+        <h2 className="text-2xl font-extrabold text-brand-charcoal">{bike.name} rental FAQ</h2>
+        <FaqList faqs={bikeFaqs} />
+        <JsonLd data={{ "@context": "https://schema.org", "@type": "FAQPage", mainEntity: bikeFaqs.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })) }} />
+        <h2 className="mt-8 text-lg font-extrabold text-brand-charcoal">Rent the {bike.name} in</h2>
+        <div className="mt-3 flex flex-wrap gap-2">{AREA_PAGES.map((a) => <Link key={a.slug} href={`/bike-rental/${a.slug}`} className="rounded-full border px-3 py-1.5 text-sm font-semibold hover:border-brand-red hover:text-brand-red">{a.name}</Link>)}</div>
+        <p className="mt-6 text-sm text-slate-600">Planning a trip? Read <Link href={`/guides/${GUIDES[2].slug}`} className="font-semibold text-brand-red hover:underline">{GUIDES[2].title}</Link> and <Link href={`/guides/${GUIDES[0].slug}`} className="font-semibold text-brand-red hover:underline">{GUIDES[0].title}</Link>.</p>
+      </section>
     </div>
   );
 }

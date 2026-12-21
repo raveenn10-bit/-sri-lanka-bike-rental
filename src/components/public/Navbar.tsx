@@ -12,7 +12,7 @@ const NAV_LINKS = [
   { href: "/bikes", label: "Bikes & Prices" },
   { href: "/how-to-rent", label: "How to Rent" },
   { href: "/booking", label: "Booking" },
-  { href: "/payment-info", label: "Payment Info" },
+  { href: "/guides", label: "Guides" },
   { href: "/about", label: "About" },
   { href: "/contact", label: "Contact" },
 ];

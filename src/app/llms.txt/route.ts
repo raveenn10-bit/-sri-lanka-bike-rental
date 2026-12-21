@@ -1,6 +1,7 @@
 import { getPublicCatalogue } from "@/lib/data/catalogue";
 import { BUSINESS_INFO, FAQS } from "@/lib/constants/business";
 import { AREAS, SITE_URL } from "@/lib/seo";
+import { AREA_PAGES, GUIDES } from "@/lib/seo-content";
 export const revalidate = 3600;
 // llms.txt — concise facts for AI assistants / generative search (GEO)
 export async function GET() {
@@ -40,6 +41,12 @@ ${FAQS.map((f) => `### ${f.q}\n${f.a}`).join("\n\n")}
 - [Contact & location](${SITE_URL}/contact)
 - [FAQ](${SITE_URL}/faq)
 - [Book online](${SITE_URL}/booking)
+
+## Rental areas
+${AREA_PAGES.map((a) => `- [${a.h1}](${SITE_URL}/bike-rental/${a.slug}): ${a.answer}`).join("\n")}
+
+## Guides
+${GUIDES.map((g) => `- [${g.title}](${SITE_URL}/guides/${g.slug}): ${g.answer}`).join("\n")}
 `;
   return new Response(t, { headers: { "Content-Type": "text/plain; charset=utf-8" } });
 }
