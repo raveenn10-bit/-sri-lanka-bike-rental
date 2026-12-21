@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { IdCard, Upload, Camera } from "lucide-react";
 import { OtpGate } from "./OtpGate";
+import { ChangePhone } from "./ChangePhone";
 type M = { id?: string; full_name: string; nic?: string; phone: string; whatsapp?: string; email?: string; address?: string; bookings?: number; id_front_key?: string; id_back_key?: string; licence_key?: string; licence_back_key?: string; bill_key?: string; guarantor_id_front_key?: string; guarantor_id_back_key?: string; guarantor_name?: string; guarantor_nic?: string; guarantor_phone?: string; is_demo?: number; otp_id?: string | null; guarantor_otp_id?: string | null; customer_type?: string; photo_key?: string; is_banned?: number; ban_reason?: string; banned_by?: string; avg_rating?: number | null; ratings?: number };
 const DOCS = [["id_front_key", "NIC / Passport — front"], ["id_back_key", "NIC — back"], ["licence_key", "Licence — front"], ["licence_back_key", "Licence — back"], ["bill_key", "Utility bill / Paysheet"], ["guarantor_id_front_key", "Guarantor ID — front"], ["guarantor_id_back_key", "Guarantor ID — back"]] as const;
 const FOREIGN_DOCS = ["id_front_key", "id_back_key", "licence_key", "licence_back_key"];
@@ -78,12 +79,14 @@ export function MembersManager() {
           <p className="rounded-lg bg-slate-50 p-2 text-[11px] text-slate-600">{f.customer_type === "foreign" ? "Foreign: passport + valid driving licence. No guarantor or utility bill. Deposit LKR 30,000 (or USD equivalent)." : "Sri Lankan: NIC, driving licence, guarantor NIC, utility bill or paysheet (minimum 3 uploads). Deposit LKR 10,000. Customer and guarantor OTP required."}</p>
           <div className="grid gap-2 sm:grid-cols-2">
             {([["full_name", "Full name (as on NIC)"], ["nic", "NIC / Passport no."], ["phone", "Phone"], ["whatsapp", "WhatsApp"], ["email", "Email"], ["address", "Address"]] as const).map(([k, l]) =>
-              <label key={k} className="text-xs font-bold text-slate-600">{l}<input className={inp} value={f[k] || ""} onChange={(e) => setF({ ...f, [k]: e.target.value })} /></label>)}
+              <label key={k} className="text-xs font-bold text-slate-600">{l}<input className={inp + (f.id && k === "phone" ? " bg-slate-50" : "")} readOnly={!!f.id && k === "phone"} value={f[k] || ""} onChange={(e) => setF({ ...f, [k]: e.target.value })} />
+                {f.id && k === "phone" && <ChangePhone customerId={f.id} oldPhone={f.phone} field="phone" label="customer phone" onDone={(p) => { setF((x) => (x ? { ...x, phone: p } : x)); setMsg("Customer phone updated ✓ (open rentals updated too)"); load(); }} />}</label>)}
           </div>
           {!f.id && <OtpGate phone={f.phone || ""} purpose="add_customer" trigger={otpTrig} onChange={(id) => { setF((x) => (x ? { ...x, otp_id: id } : x)); if (id && pending.current) { pending.current = false; save({ otp_id: id }); } }} />}
           {f.customer_type !== "foreign" && <><p className="pt-1 text-xs font-bold uppercase text-slate-500">Guarantor</p>
           <div className="grid gap-2 sm:grid-cols-3">{([["guarantor_name", "Guarantor name"], ["guarantor_nic", "Guarantor NIC"], ["guarantor_phone", "Guarantor phone"]] as const).map(([k, l]) =>
-            <label key={k} className="text-xs font-bold text-slate-600">{l}<input className={inp} value={f[k] || ""} onChange={(e) => setF({ ...f, [k]: e.target.value })} /></label>)}</div>
+            <label key={k} className="text-xs font-bold text-slate-600">{l}<input className={inp + (f.id && k === "guarantor_phone" ? " bg-slate-50" : "")} readOnly={!!f.id && k === "guarantor_phone"} value={f[k] || ""} onChange={(e) => setF({ ...f, [k]: e.target.value })} />
+              {f.id && k === "guarantor_phone" && <ChangePhone customerId={f.id} oldPhone={f.guarantor_phone} field="guarantor_phone" label="guarantor phone" onDone={(p) => { setF((x) => (x ? { ...x, guarantor_phone: p } : x)); setMsg("Guarantor phone updated ✓"); load(); }} />}</label>)}</div>
           {!f.id && <OtpGate phone={f.guarantor_phone || ""} purpose="guarantor" trigger={gTrig} onChange={(id) => setF((x) => (x ? { ...x, guarantor_otp_id: id } : x))} />}</>}
           <p className="pt-1 text-xs font-bold uppercase text-slate-500">Documents (private)</p>
           <div className="grid grid-cols-2 gap-2"><DocUpload label={f.customer_type === "foreign" ? "Photo of customer" : "Photo — customer with guarantor"} value={f.photo_key} onChange={(v) => setF({ ...f, photo_key: v })} />

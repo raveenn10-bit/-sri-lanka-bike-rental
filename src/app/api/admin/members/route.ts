@@ -52,9 +52,30 @@ export async function PATCH(req: Request) {
   const acc = await getAccess();
   if (!acc || (acc.role !== "admin" && !acc.perms.includes("customers") && !acc.perms.includes("pos"))) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   const { DB } = await cfEnv(); if (!DB) return NextResponse.json({ error: "Database not bound" }, { status: 503 });
-  const b = (await req.json()) as { id?: string; phone?: string; action: "ban" | "unban"; reason?: string };
+  const b = (await req.json()) as { id?: string; phone?: string; action: "ban" | "unban" | "change_phone"; reason?: string; field?: string; new_phone?: string; otp_id?: string; skip_otp?: boolean };
   if (!b.id && b.phone) b.id = (await DB.prepare("SELECT id FROM customers WHERE phone=? LIMIT 1").bind(b.phone).all<{ id: string }>()).results[0]?.id;
-  if (!b.id) return NextResponse.json({ error: "Customer record not found — register the customer first" }, { status: 404 });
+  if (!b.id && !(b.action === "change_phone" && b.phone)) return NextResponse.json({ error: "Customer record not found — register the customer first" }, { status: 404 });
+  if (b.action === "change_phone") {
+    // Correct a wrong customer / guarantor phone. The new number is verified by OTP (the Admin may skip, e.g. customer present without signal).
+    const field = b.field === "guarantor_phone" ? "guarantor_phone" : "phone";
+    const np = String(b.new_phone || "").replace(/[^\d+]/g, "");
+    if (!/^(\+94|0)?7\d{8}$/.test(np) && !/^\+\d{8,15}$/.test(np)) return NextResponse.json({ error: "Enter a valid mobile number (e.g. 0771234567)" }, { status: 400 });
+    if (!(b.skip_otp && acc.role === "admin")) { const err = await consumeOtp(DB, b.otp_id, np); if (err) return NextResponse.json({ error: err }, { status: 400 }); }
+    if (!b.id) { // online booking without a customer record: fix the open bookings only
+      if (field !== "phone") return NextResponse.json({ error: "Customer record not found" }, { status: 404 });
+      await DB.batch([DB.prepare("UPDATE bookings SET customer_phone=? WHERE status IN ('pending','approved','active','returned') AND customer_phone=?").bind(np, b.phone),
+        DB.prepare("INSERT INTO audit_logs (actor,action,entity,entity_id,detail) VALUES (?,'change_phone','bookings',?,?)").bind(acc.user, b.phone, JSON.stringify({ from: b.phone, to: np }))]);
+      return NextResponse.json({ ok: true, phone: np });
+    }
+    const cur = (await DB.prepare("SELECT phone, guarantor_phone, nic FROM customers WHERE id=?").bind(b.id).all<{ phone: string; guarantor_phone: string; nic: string }>()).results[0];
+    const old = field === "phone" ? cur?.phone : cur?.guarantor_phone;
+    const st = [DB.prepare(`UPDATE customers SET ${field}=?${field === "phone" ? ", phone_verified=1" : ", guarantor_verified=1"} WHERE id=?`).bind(np, b.id),
+      DB.prepare("INSERT INTO audit_logs (actor,action,entity,entity_id,detail) VALUES (?,?,'customers',?,?)").bind(acc.user, `change_${field}`, b.id, JSON.stringify({ from: old, to: np, otp: !(b.skip_otp && acc.role === "admin") }))];
+    // Open rentals follow the customer's new number so reminders and receipts reach them.
+    if (field === "phone" && old) st.push(DB.prepare("UPDATE bookings SET customer_phone=? WHERE status IN ('pending','approved','active','returned') AND (customer_id=? OR customer_phone=?)").bind(np, b.id, old));
+    await DB.batch(st);
+    return NextResponse.json({ ok: true, phone: np });
+  }
   if (b.action === "ban") {
     if (!b.reason || b.reason.trim().length < 3) return NextResponse.json({ error: "Enter the reason for blacklisting" }, { status: 400 });
     await DB.prepare("UPDATE customers SET is_banned=1, ban_reason=?, banned_at=CURRENT_TIMESTAMP, banned_by=? WHERE id=?").bind(b.reason.trim().slice(0, 500), acc.user, b.id).run();

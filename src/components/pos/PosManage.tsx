@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { CheckCircle2, Search } from "lucide-react";
+import { ChangePhone } from "@/components/admin/ChangePhone";
 import { computeInvoice, type BookingRow } from "@/lib/billing/invoice";
 import { formatLKR } from "@/lib/utils";
 
@@ -68,6 +69,8 @@ export function PosManage({ mode }: { mode: "return" | "extend" }) {
       </section>
       <aside className="space-y-3 lg:sticky lg:top-20 lg:self-start">
         {!sel ? <div className="rounded-2xl border-2 border-dashed bg-white p-6 text-center text-sm text-slate-400">Select a rental on the left</div> : <>
+          <div className="rounded-2xl bg-white p-3 text-sm"><p className="font-extrabold">{sel.customer_name}</p><p className="text-xs text-slate-500">📱 {sel.customer_phone}</p>
+            <ChangePhone customerId={(sel as { customer_id?: string }).customer_id} oldPhone={sel.customer_phone || ""} field="phone" label="customer phone" onDone={(p) => { setSel({ ...sel, customer_phone: p }); setRows((rs) => rs.map((r) => (r.id === sel.id ? { ...r, customer_phone: p } : r))); setMsg("Phone number updated ✓ — reminders will go to the new number"); }} /></div>
           <a href={`/pos/docs?booking=${sel.id}&auto=1`} target="_blank" rel="noreferrer" className="flex items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-slate-300 bg-white py-3 text-sm font-bold text-slate-700">🖨 Print customer ID documents</a>
           <div className="rounded-2xl bg-white p-4">
             <h2 className="mb-2 text-sm font-extrabold uppercase text-slate-500">2. {mode === "return" ? "Return details" : "Extend or take payment"}</h2>
