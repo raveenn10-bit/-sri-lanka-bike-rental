@@ -6,7 +6,7 @@ import { APPROVED_BIKE_CATALOGUE } from "@/lib/constants/catalogue";
 import type { SiteInfo } from "@/lib/site";
 import { WhatsAppIcon } from "@/components/public/FloatingWhatsApp";
 
-const EXPLORE = [["/bikes", "Our Bikes & Prices"], ["/booking", "Book a Bike"], ["/how-to-rent", "How to Rent"], ["/payment-info", "Payment Info"], ["/faq", "FAQ"], ["/guides", "Rental Guides"], ["/bike-rental", "Rental Areas"]];
+const EXPLORE = [["/bikes", "Our Bikes & Prices"], ["/booking", "Book a Bike"], ["/my-booking", "My Booking"], ["/how-to-rent", "How to Rent"], ["/payment-info", "Payment Info"], ["/faq", "FAQ"], ["/guides", "Rental Guides"], ["/bike-rental", "Rental Areas"]];
 const COMPANY = [["/about", "About Us"], ["/contact", "Contact & Location"], ["/terms", "Rental Terms"], ["/privacy", "Privacy Policy"], ["/customer/login", "Customer Portal"]];
 const PERKS = [[HardHat, "Free helmet"], [Gauge, "100 km / day"], [ShieldCheck, "Serviced bikes"], [BadgeCheck, "Registered company"]] as const;
 

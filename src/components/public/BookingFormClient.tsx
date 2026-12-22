@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
@@ -51,8 +52,7 @@ export function BookingFormClient({
 }) {
   const defaults = useMemo(() => defaultDates(initialPlan), [initialPlan]);
   const initialBike =
-    bikes.find((b) => b.slug === initialSlug && b.available_quantity > 0) ||
-    bikes.find((b) => b.available_quantity > 0) ||
+    bikes.find((b) => b.slug === initialSlug) ||
     bikes[0];
 
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -68,6 +68,7 @@ export function BookingFormClient({
   const {
     register,
     handleSubmit,
+    getValues,
     watch,
     setValue,
     formState: { errors, isSubmitting },
@@ -112,6 +113,35 @@ export function BookingFormClient({
   const locCharge = (locations.find((l) => l.id === wPick)?.pickup_charge_lkr || 0) + (locations.find((l) => l.id === wDrop)?.dropoff_charge_lkr || 0);
   const watchedNotes = watch("additional_requirements");
 
+  // Free bikes for the customer's dates (confirmed bookings + rentals already hold bikes)
+  const [free, setFree] = useState<Record<string, number> | null>(null);
+  useEffect(() => {
+    if (!watchedPickup || !watchedReturn) return;
+    const t = setTimeout(() => fetch(`/api/availability?from=${encodeURIComponent(watchedPickup)}&to=${encodeURIComponent(watchedReturn)}`).then((r) => r.json())
+      .then((d) => setFree(Object.fromEntries((d.models || []).map((m: { id: string; free: number }) => [m.id, m.free])))).catch(() => setFree(null)), 300);
+    return () => clearTimeout(t);
+  }, [watchedPickup, watchedReturn]);
+  const freeOf = (id: string) => (free ? free[id] ?? 0 : null);
+
+  // Phone verification → instant confirmed booking
+  const [otp, setOtp] = useState<{ id: string; code: string; stage: "code" | "fallback"; note?: string } | null>(null);
+  const [otpBusy, setOtpBusy] = useState(false);
+  async function startVerify() {
+    setSubmitError(null); setOtpBusy(true);
+    const r = await fetch("/api/booking-otp", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "send", phone: getValues("customer_phone") }) });
+    const d = await r.json(); setOtpBusy(false);
+    if (!r.ok) { setSubmitError(d.error); return; }
+    setOtp({ id: d.id, code: "", stage: d.warn ? "fallback" : "code", note: d.warn });
+  }
+  async function verifyAndBook() {
+    if (!otp) return;
+    setOtpBusy(true); setSubmitError(null);
+    const r = await fetch("/api/booking-otp", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "verify", id: otp.id, code: otp.code }) });
+    const d = await r.json(); setOtpBusy(false);
+    if (!r.ok) { setSubmitError(d.error); return; }
+    await send(getValues(), otp.id);
+  }
+
   const selectedBike = bikes.find((b) => b.id === watchedModelId) || initialBike;
   const quote = selectedBike
     ? calculateRentalQuote(selectedBike, watchedPlan, watchedPickup, watchedReturn)
@@ -133,19 +163,22 @@ export function BookingFormClient({
         })
       : "#";
 
-  async function onSubmit(values: BookingRequestInput) {
-    setSubmitError(null);
+  async function onSubmit() { await startVerify(); }
+  async function send(values: BookingRequestInput, otpId?: string) {
+    setSubmitError(null); setOtpBusy(true);
     try {
       const res = await fetch("/api/bookings", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(values),
+        body: JSON.stringify({ ...values, otp_id: otpId || "" }),
       });
       const data = await res.json();
       if (!res.ok) {
         setSubmitError(data.error || "Unable to submit booking request");
+        setOtpBusy(false);
         return;
       }
+      setOtp(null); setOtpBusy(false);
       track("booking_request", { plan: String(watch("rental_plan") || ""), bike: selectedBike?.slug ?? "" }, `booking:${data.booking.booking_number}`);
       setConfirmedBooking({
         booking_number: data.booking.booking_number,
@@ -156,7 +189,7 @@ export function BookingFormClient({
         total_estimated_lkr: data.booking.total_estimated_lkr,
       });
     } catch {
-      setSubmitError("Network error while submitting booking request.");
+      setSubmitError("Network error while submitting booking request."); setOtpBusy(false);
     }
   }
 
@@ -167,7 +200,7 @@ export function BookingFormClient({
           <CheckCircle2 className="h-8 w-8" />
           <div>
             <h2 className="text-2xl font-extrabold text-brand-charcoal">
-              Booking Request Received
+              {confirmedBooking.status === "approved" ? "Booking Confirmed — bike reserved" : "Booking Request Received"}
             </h2>
             <p className="text-sm text-slate-600">
               Reference: <span className="font-bold text-brand-red">{confirmedBooking.booking_number}</span>
@@ -175,6 +208,7 @@ export function BookingFormClient({
           </div>
         </div>
 
+        {confirmedBooking.status === "approved" && <p className="mt-4 rounded-xl bg-emerald-50 p-3 text-sm text-emerald-800">Your bike is reserved for your dates and a confirmation SMS has been sent. Keep your booking number — bring your documents on pickup day. Once confirmed, cancellations, refunds and changes are not permitted.</p>}
         <div className="mt-6 space-y-2.5 rounded-xl bg-brand-surface p-5 text-sm">
           <div className="flex justify-between">
             <span className="text-slate-600">Bike Model</span>
@@ -183,7 +217,7 @@ export function BookingFormClient({
           <div className="flex justify-between">
             <span className="text-slate-600">Status</span>
             <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-bold uppercase text-amber-800">
-              {confirmedBooking.status === "pending" ? "Pending Admin Approval" : confirmedBooking.status}
+              {confirmedBooking.status === "pending" ? "Request — we will confirm by phone" : "Confirmed ✓"}
             </span>
           </div>
           <div className="flex justify-between">
@@ -210,6 +244,7 @@ export function BookingFormClient({
             <MessageCircle className="h-4 w-4" />
             Send Details via WhatsApp
           </a>
+          <Link href={`/my-booking?no=${confirmedBooking.booking_number}`} className="inline-flex flex-1 items-center justify-center rounded-xl bg-brand-charcoal px-5 py-3 text-sm font-bold text-white">View my booking</Link>
           <button
             type="button"
             onClick={() => setConfirmedBooking(null)}
@@ -245,12 +280,13 @@ export function BookingFormClient({
               className="w-full rounded-xl border border-slate-200 bg-brand-surface px-3.5 py-2.5 text-sm font-semibold text-brand-charcoal"
             >
               {bikes.map((b) => (
-                <option key={b.id} value={b.id} disabled={b.available_quantity <= 0}>
-                  {b.name} ({b.available_quantity > 0 ? `${b.available_quantity} available` : "Currently Unavailable"})
+                <option key={b.id} value={b.id} disabled={freeOf(b.id) === 0}>
+                  {b.name} ({freeOf(b.id) === null ? "checking…" : freeOf(b.id) ? `${freeOf(b.id)} free for your dates` : "Fully booked for these dates"})
                 </option>
               ))}
             </select>
             {errors.model_id && <p className="mt-1 text-xs text-brand-red">{errors.model_id.message}</p>}
+            {selectedBike && freeOf(selectedBike.id) === 0 && <p className="mt-1 text-xs font-bold text-brand-red">{selectedBike.name} is fully booked for these dates — choose another bike or change the dates.</p>}
           </div>
 
           <div>
@@ -387,13 +423,31 @@ export function BookingFormClient({
         </div>
 
         <div className="flex flex-wrap gap-3 pt-2">
-          <button
-            type="submit"
-            disabled={isSubmitting || !selectedBike}
-            className="flex-1 rounded-xl bg-brand-red px-6 py-3.5 text-sm font-bold text-white shadow-sm transition hover:bg-brand-deep disabled:cursor-not-allowed disabled:bg-slate-300"
-          >
-            {isSubmitting ? "Submitting Request..." : "Submit Booking Request"}
-          </button>
+          {otp ? (
+            <div className="w-full space-y-2 rounded-xl border-2 border-emerald-300 bg-emerald-50 p-4">
+              {otp.stage === "code" ? <>
+                <p className="text-sm font-bold text-emerald-900">Enter the 6-digit code we sent to {getValues("customer_phone")}</p>
+                <div className="flex gap-2">
+                  <input inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={otp.code} onChange={(e) => setOtp({ ...otp, code: e.target.value.replace(/\D/g, "") })} className="w-full rounded-xl border px-3.5 py-3 text-center font-mono text-xl tracking-[0.4em]" />
+                  <button type="button" disabled={otpBusy || otp.code.length !== 6} onClick={verifyAndBook} className="shrink-0 rounded-xl bg-emerald-600 px-5 font-bold text-white disabled:opacity-40">{otpBusy ? "…" : "Confirm"}</button>
+                </div>
+                <div className="flex justify-between text-xs"><button type="button" onClick={startVerify} disabled={otpBusy} className="font-semibold text-emerald-800 underline">Resend code</button>
+                  <button type="button" onClick={() => setOtp(null)} className="font-semibold text-slate-500 underline">Change phone number</button></div>
+              </> : <>
+                <p className="text-sm font-bold text-amber-800">{otp.note}</p>
+                <div className="flex flex-wrap gap-2"><button type="button" onClick={() => setOtp(null)} className="rounded-xl border px-4 py-2.5 text-sm font-bold">Check phone number</button>
+                  <button type="button" disabled={otpBusy} onClick={() => send(getValues())} className="rounded-xl bg-brand-red px-4 py-2.5 text-sm font-bold text-white">Send as booking request</button></div>
+              </>}
+            </div>
+          ) : (
+            <button
+              type="submit"
+              disabled={isSubmitting || otpBusy || !selectedBike || (!!selectedBike && freeOf(selectedBike.id) === 0)}
+              className="flex-1 rounded-xl bg-brand-red px-6 py-3.5 text-sm font-bold text-white shadow-sm transition hover:bg-brand-deep disabled:cursor-not-allowed disabled:bg-slate-300"
+            >
+              {otpBusy ? "Sending code…" : "Verify phone & book now"}
+            </button>
+          )}
 
           <a
             href={whatsappHref}
@@ -419,8 +473,8 @@ export function BookingFormClient({
             <div className="flex justify-between">
               <span className="text-slate-600">Live Availability</span>
               <span className="font-bold text-emerald-700">
-                {selectedBike.available_quantity > 0
-                  ? `${selectedBike.available_quantity} Available`
+                {freeOf(selectedBike.id) !== 0
+                  ? `${freeOf(selectedBike.id) ?? selectedBike.available_quantity} free for your dates`
                   : "Currently Unavailable"}
               </span>
             </div>
