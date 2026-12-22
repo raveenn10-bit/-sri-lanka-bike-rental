@@ -29,8 +29,8 @@ function DocUpload({ value, label, onChange }: { value?: string; label: string; 
   );
 }
 
-export function MembersManager() {
-  const [rows, setRows] = useState<M[]>([]); const [f, setF] = useState<M | null>(null); const [msg, setMsg] = useState(""); const [q, setQ] = useState("");
+export function MembersManager({ prefill, onSaved }: { prefill?: Partial<M>; onSaved?: () => void } = {}) {
+  const [rows, setRows] = useState<M[]>([]); const [f, setF] = useState<M | null>(prefill ? ({ full_name: "", phone: "", customer_type: "local", ...prefill } as M) : null); const [msg, setMsg] = useState(""); const [q, setQ] = useState("");
   const load = async () => { const r = await fetch("/api/admin/members"); const d = await r.json(); r.ok ? setRows(d.members) : setMsg(d.error); };
   useEffect(() => { load(); }, []);
   const [otpTrig, setOtpTrig] = useState(0); const pending = useRef(false); const [gTrig, setGTrig] = useState(0);
@@ -44,7 +44,7 @@ export function MembersManager() {
     const body = { ...f, ...override };
     const r = await fetch("/api/admin/members", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
     const d = await r.json();
-    if (!r.ok) { if (/^Guarantor .*OTP/i.test(d.error)) { setGTrig((t) => t + 1); return setMsg("Guarantor OTP required — send the code to the guarantor's phone and verify"); } if (/OTP/i.test(d.error)) { pending.current = true; setOtpTrig((t) => t + 1); return setMsg("OTP sent to the customer — enter the 6-digit code to finish saving"); } return setMsg(d.error); } setMsg("Saved ✓ — customer can now sign in on the website with name + NIC"); setF(null); load();
+    if (!r.ok) { if (/^Guarantor .*OTP/i.test(d.error)) { setGTrig((t) => t + 1); return setMsg("Guarantor OTP required — send the code to the guarantor's phone and verify"); } if (/OTP/i.test(d.error)) { pending.current = true; setOtpTrig((t) => t + 1); return setMsg("OTP sent to the customer — enter the 6-digit code to finish saving"); } return setMsg(d.error); } setMsg("Saved ✓ — customer can now sign in on the website with name + NIC"); setF(null); load(); onSaved?.();
   }
   async function del(m: M) {
     if (!confirm(`Delete ${m.full_name}? Their saved documents are removed too. Past bookings and invoices are kept.`)) return;

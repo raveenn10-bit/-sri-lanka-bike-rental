@@ -14,7 +14,7 @@ import { DailyReport } from "./DailyReport";
 import { BackupPanel } from "./BackupPanel";
 import { RequestsPanel } from "./RequestsPanel";
 import { AdminAccount } from "./AdminAccount";
-import { GarageManager } from "./GarageManager";
+import { Workshop } from "@/components/pos/Workshop";
 import { FinanceView } from "./FinanceView";
 import { SeoHealth } from "./SeoHealth";
 
@@ -27,13 +27,13 @@ const NAV: Nav[] = [
   { key: "rentals", label: "Rentals", short: "Rentals", hint: "Bookings, active rentals & bills", icon: CalendarClock, perm: "rentals", color: "from-red-600 to-rose-700", soft: "bg-red-50", text: "text-red-600" },
   { key: "customers", label: "Customers", short: "Customers", hint: "Customers, documents & blacklist", icon: Users, perm: "customers", color: "from-blue-600 to-indigo-700", soft: "bg-blue-50", text: "text-blue-600" },
   { key: "finance", label: "Finance", short: "Finance", hint: "Daily & weekly income, payments", icon: Wallet, perm: "finance", color: "from-emerald-600 to-teal-700", soft: "bg-emerald-50", text: "text-emerald-600" },
-  { key: "fleet", label: "Fleet & Workshop", short: "Fleet", hint: "Bikes, prices, garage & parts", icon: Wrench, perm: "fleet", color: "from-amber-500 to-orange-600", soft: "bg-amber-50", text: "text-amber-600" },
+  { key: "fleet", label: "Fleet & Workshop", short: "Fleet", hint: "Bikes, prices, workshop repairs & parts", icon: Wrench, perm: "fleet", color: "from-amber-500 to-orange-600", soft: "bg-amber-50", text: "text-amber-600" },
   { key: "sms", label: "SMS", short: "SMS", hint: "Send SMS & templates", icon: MessageSquare, perm: "sms", color: "from-violet-600 to-purple-700", soft: "bg-violet-50", text: "text-violet-600" },
   { key: "website", label: "Website", short: "Website", hint: "Site details & reviews", icon: Globe, admin: true, color: "from-cyan-600 to-sky-700", soft: "bg-cyan-50", text: "text-cyan-600" },
   { key: "access", label: "Staff & Access", short: "Staff", hint: "Staff, permissions & backups", icon: ShieldCheck, admin: true, color: "from-zinc-700 to-zinc-900", soft: "bg-zinc-100", text: "text-zinc-700" },
   { key: "guide", label: "Guide", short: "Guide", hint: "How to use the system", icon: BookOpen, color: "from-pink-500 to-fuchsia-600", soft: "bg-pink-50", text: "text-pink-600" },
 ];
-const TABS: Partial<Record<Key, string[]>> = { website: ["Site details", "Customer reviews", "SEO health"], customers: ["Customers", "Account requests"], overview: ["Dashboard", "Daily report"], rentals: ["All", "Pending", "Active", "Returned"], finance: ["Daily & weekly", "Payments", "Expenses", "Parts sales"], fleet: ["Bikes & prices", "Number plates", "Garage jobs", "Spare parts", "Locations", "Old job cards"], access: ["Staff", "My account", "Backup & demo", "Audit log"], sms: ["Send", "Templates", "Settings", "Log"] };
+const TABS: Partial<Record<Key, string[]>> = { website: ["Site details", "Customer reviews", "SEO health"], customers: ["Customers", "Account requests"], overview: ["Dashboard", "Daily report"], rentals: ["All", "Pending", "Active", "Returned"], finance: ["Daily & weekly", "Payments", "Expenses"], fleet: ["Bikes & prices", "Number plates", "Workshop", "Locations"], access: ["Staff", "My account", "Backup & demo", "Audit log"], sms: ["Send", "Templates", "Settings", "Log"] };
 const BOTTOM: Key[] = ["rentals", "customers", "finance", "fleet"];
 
 export function AdminApp({ portal }: { portal: "admin" | "erp" }) {
@@ -78,7 +78,6 @@ export function AdminApp({ portal }: { portal: "admin" | "erp" }) {
         {!me && <p className="text-sm text-slate-500">Loading…</p>}
         {me && t === "Dashboard" && <Overview />}
         {me && t === "Daily report" && <DailyReport />}
-        {me && t === "Parts sales" && <ModuleTable table="part_sales" />}
         {me && t === "Backup & demo" && <BackupPanel />}
         {me && t === "My account" && <AdminAccount />}
         {me && view === "rentals" && <BookingsManager key={t} status={t === "All" ? undefined : t?.toLowerCase()} />}
@@ -89,10 +88,8 @@ export function AdminApp({ portal }: { portal: "admin" | "erp" }) {
         {me && t === "Expenses" && <ModuleTable table="expenses" />}
         {me && t === "Bikes & prices" && <ModuleTable table="bike_models" />}
         {me && t === "Number plates" && <ModuleTable table="bike_units" />}
-        {me && t === "Old job cards" && <ModuleTable table="job_cards" />}
-        {me && t === "Garage jobs" && <GarageManager admin={me.role === "admin"} />}
+        {me && t === "Workshop" && <Workshop />}
         {me && t === "Locations" && <ModuleTable table="locations" />}
-        {me && t === "Spare parts" && <ModuleTable table="spare_parts" />}
         {me && t === "Site details" && <WebsiteEditor />}
         {me && t === "Customer reviews" && <ModuleTable table="reviews" />}
         {me && t === "SEO health" && <SeoHealth />}

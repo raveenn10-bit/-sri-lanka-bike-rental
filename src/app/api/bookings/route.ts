@@ -12,7 +12,8 @@ export async function POST(request: Request) {
   if (!parsed.success) return NextResponse.json({ error: parsed.error.errors[0]?.message || "Invalid booking details" }, { status: 400 });
   const input = parsed.data;
   const bike = (await getPublicCatalogue()).find((b) => b.id === input.model_id);
-  if (!bike || bike.available_quantity <= 0) return NextResponse.json({ error: "Selected bike is currently unavailable" }, { status: 409 });
+  // Availability is checked for the requested dates below (bookings + active rentals), not for today.
+  if (!bike) return NextResponse.json({ error: "Selected bike is not available" }, { status: 409 });
   const quote = calculateRentalQuote(bike, input.rental_plan, input.pickup_at, input.return_at); // server-side pricing
   const booking_number = `BK-${new Date().toISOString().slice(0, 10).replace(/-/g, "")}-${uid().slice(0, 5).toUpperCase()}`;
   const { DB } = await cfEnv();

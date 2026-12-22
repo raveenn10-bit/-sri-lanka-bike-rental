@@ -6,7 +6,7 @@ import { ArrowLeft, Search, CheckCircle2 } from "lucide-react";
 import { computeInvoice, type BookingRow } from "@/lib/billing/invoice";
 import { formatLKR, cutoutSrc } from "@/lib/utils";
 import { PosManage } from "./PosManage";
-import { PartsSale } from "./PartsSale";
+import { Workshop } from "./Workshop";
 import { OtpGate } from "@/components/admin/OtpGate";
 import { MembersManager } from "@/components/admin/MembersManager";
 import type { PublicBikeModel } from "@/types/database";
@@ -69,9 +69,9 @@ export function PosD1() {
       <header className="sticky top-0 z-20 flex items-center gap-3 bg-brand-charcoal px-4 py-3 text-white">
         <Link href="/erp" className="rounded-lg bg-white/10 p-2"><ArrowLeft className="h-5 w-5" /></Link><h1 className="text-lg font-extrabold">Rental POS</h1>
         <span className="ml-auto hidden text-xs text-slate-300 sm:inline">{msg}</span></header>
-      <div className="sticky top-[60px] z-10 grid grid-cols-3 gap-1 border-b bg-white p-2 sm:grid-cols-5">{([["new", "➕ New rental"], ["return", "↩️ Return bike"], ["extend", "⏱️ Bookings / Extend / Pay"], ["customers", "👤 Customers"], ["parts", "🛒 Parts sale"]] as const).map(([k, l]) =>
+      <div className="sticky top-[60px] z-10 grid grid-cols-3 gap-1 border-b bg-white p-2 sm:grid-cols-5">{([["new", "➕ New rental"], ["return", "↩️ Return bike"], ["extend", "⏱️ Bookings / Extend / Pay"], ["customers", "👤 Customers"], ["parts", "🔧 Workshop"]] as const).map(([k, l]) =>
         <button key={k} onClick={() => setMode(k)} className={`rounded-xl py-2.5 text-sm font-extrabold ${mode === k ? "bg-brand-red text-white" : "bg-slate-100 text-slate-600"}`}>{l}</button>)}</div>
-      {mode === "parts" ? <div className="mx-auto max-w-7xl p-3 sm:p-4"><PartsSale /></div> : mode === "customers" ? <div className="mx-auto max-w-7xl p-3 sm:p-4"><MembersManager /></div> : mode !== "new" ? <div className="mx-auto max-w-7xl p-3 sm:p-4"><PosManage key={mode} mode={mode} /></div> : <>
+      {mode === "parts" ? <div className="mx-auto max-w-7xl p-3 sm:p-4"><Workshop /></div> : mode === "customers" ? <div className="mx-auto max-w-7xl p-3 sm:p-4"><MembersManager /></div> : mode !== "new" ? <div className="mx-auto max-w-7xl p-3 sm:p-4"><PosManage key={mode} mode={mode} /></div> : <>
       <div className="mx-auto grid max-w-7xl gap-4 p-3 sm:p-4 lg:grid-cols-[1fr_380px]">
         <section>
           <h2 className="mb-2 text-sm font-extrabold uppercase text-slate-500">1. Choose bike</h2>

@@ -1,7 +1,7 @@
 import { parseSL, toIsoSL } from "@/lib/time";
 import { NextResponse } from "next/server";
 import { can, getAccess } from "@/lib/auth/requireAdmin";
-import { checkAvailability, docGate, docStatus, getFx, getLocations, locationCharge, type CustomerRow } from "@/lib/rental";
+import { checkAvailability, docGate, docStatus, getFx, getLocations, locationCharge, normPlate, type CustomerRow } from "@/lib/rental";
 import { getPublicCatalogue } from "@/lib/data/catalogue";
 import { computeInvoice, type BookingRow } from "@/lib/billing/invoice";
 import { cfEnv, uid } from "@/lib/cf";
@@ -16,7 +16,7 @@ export async function GET(req: Request) {
   const { DB } = await cfEnv();
   if (new URL(req.url).searchParams.get("active") && DB) {
     const { results } = await DB.prepare(`SELECT b.*, m.name AS model_name, m.daily_rate_lkr, m.weekly_rate_lkr, m.monthly_rate_lkr FROM bookings b JOIN bike_models m ON m.id=b.model_id
-      WHERE b.status IN ('active','approved','returned') ORDER BY b.return_at`).all();
+      WHERE b.status IN ('active','approved','returned') OR (b.status='pending' AND b.return_at > datetime('now','-1 day')) ORDER BY b.return_at`).all();
     return NextResponse.json({ rentals: results });
   }
   if (q && DB) {
@@ -92,13 +92,23 @@ export async function PATCH(req: Request) {
   const pay = n(b.amount);
   const upd: Record<string, unknown> = {};
   if (b.action === "start") {
-    if (row.status !== "approved") return NextResponse.json({ error: "Only confirmed future bookings can be handed over" }, { status: 400 });
-    const banned = (await DB.prepare("SELECT is_banned, ban_reason FROM customers WHERE id=? OR phone=? LIMIT 1").bind((row as Record<string, unknown>).customer_id ?? "", row.customer_phone).all<{ is_banned: number; ban_reason: string }>()).results[0];
-    if (banned?.is_banned) return NextResponse.json({ error: `This customer is banned: ${banned.ban_reason || ""}` }, { status: 403 });
-    Object.assign(upd, { status: "active", started_at: new Date().toISOString() });
+    // Convert a booking into an active rental: link the registered customer, check documents, agree amounts, then start.
+    if (!["approved", "pending"].includes(String(row.status))) return NextResponse.json({ error: "Only confirmed bookings can be handed over" }, { status: 400 });
+    const cust = (await DB.prepare("SELECT * FROM customers WHERE id=? OR (? <> '' AND phone=?) LIMIT 1").bind(b.customer_id || (row as Record<string, unknown>).customer_id || "", row.customer_phone || "", row.customer_phone || "").all<CustomerRow>()).results[0];
+    if (!cust) return NextResponse.json({ error: "Register this customer with their documents first (👤 Register customer), then hand over" }, { status: 400 });
+    if (cust.is_banned) return NextResponse.json({ error: `This customer is blacklisted: ${cust.ban_reason || ""}` }, { status: 403 });
+    { const err = docGate(cust, b.foreign_override === "1"); if (err) return NextResponse.json({ error: err }, { status: 400 }); }
+    const plate = has(b.unit_plate) ? normPlate(b.unit_plate) : row.unit_plate ? normPlate(row.unit_plate) : null;
+    const now = new Date().toISOString();
+    { const err = await checkAvailability(DB, String(row.model_id), now < row.pickup_at ? now : row.pickup_at, row.return_at, plate, row.id); if (err && plate && err.includes(plate)) return NextResponse.json({ error: err }, { status: 409 }); }
+    { const err = await consumeOtp(DB, b.otp_id, cust.phone); if (err) return NextResponse.json({ error: err }, { status: 400 }); }
+    Object.assign(upd, { status: "active", started_at: now, customer_id: cust.id, customer_name: cust.full_name, customer_phone: cust.phone, customer_nic: cust.nic || null, customer_type: cust.customer_type || "local",
+      deposit_lkr: has(b.deposit) ? n(b.deposit) : (cust.customer_type === "foreign" ? 30000 : 10000), late_rate_lkr: has(b.late_rate) ? n(b.late_rate) : (row.late_rate_lkr ?? 3000),
+      helmets_out: has(b.helmets_out) ? n(b.helmets_out) : 1, discount_pct: has(b.discount_pct) ? Math.min(100, n(b.discount_pct)) : (row.discount_pct ?? 0), discount_lkr: has(b.discount_lkr) ? n(b.discount_lkr) : (row.discount_lkr || 0),
+      doc_override_by: docStatus(cust).count < 3 ? acc?.user ?? "pos" : null });
+    if (has(b.rental_override)) upd.rental_override_lkr = n(b.rental_override) || null;
     if (has(b.odometer_out)) upd.odometer_out = n(b.odometer_out);
-    if (has(b.helmets_out)) upd.helmets_out = n(b.helmets_out);
-    if (has(b.unit_plate)) upd.unit_plate = String(b.unit_plate).toUpperCase().trim();
+    if (plate) upd.unit_plate = plate;
   } else if (b.action === "extend") {
     const days = Math.max(1, Math.min(60, n(b.days) || 1));
     upd.extra_days = (row.extra_days || 0) + days;

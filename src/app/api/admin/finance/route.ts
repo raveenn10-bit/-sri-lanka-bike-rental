@@ -19,7 +19,7 @@ export async function GET(req: Request) {
       FROM payments p LEFT JOIN bookings b ON b.id=p.booking_id LEFT JOIN bike_models m ON m.id=b.model_id WHERE ${SL("p.created_at")}=? AND COALESCE(p.status,'confirmed')='confirmed' ORDER BY p.created_at`).bind(date).all(),
     DB.prepare(`SELECT created_at, total_lkr, method, sale_no, customer_name, items FROM part_sales WHERE ${SL("created_at")}=? ORDER BY created_at`).bind(date).all(),
     DB.prepare(`SELECT created_at, category, description, amount_lkr FROM expenses WHERE COALESCE(expense_date, ${SL("created_at")})=? ORDER BY created_at`).bind(date).all(),
-    DB.prepare(`SELECT b.*, m.name AS model_name FROM bookings b JOIN bike_models m ON m.id=b.model_id
+    DB.prepare(`SELECT b.*, m.name AS model_name, m.daily_rate_lkr, m.weekly_rate_lkr, m.monthly_rate_lkr FROM bookings b JOIN bike_models m ON m.id=b.model_id
       WHERE b.actual_return_at IS NOT NULL AND date(datetime(b.actual_return_at, '+330 minutes'))=? ORDER BY b.actual_return_at`).bind(date).all<BookingRow & { model_name: string }>(),
     DB.prepare(`SELECT ${SL("created_at")} AS day, SUM(amount_lkr) AS total, COUNT(*) AS n FROM payments WHERE ${SL("created_at")} BETWEEN ? AND ? AND COALESCE(status,'confirmed')='confirmed' GROUP BY day`).bind(weekStart, weekEnd).all<{ day: string; total: number; n: number }>(),
     DB.prepare(`SELECT ${SL("created_at")} AS day, SUM(total_lkr) AS total, COUNT(*) AS n FROM part_sales WHERE ${SL("created_at")} BETWEEN ? AND ? GROUP BY day`).bind(weekStart, weekEnd).all<{ day: string; total: number; n: number }>(),

@@ -22,17 +22,25 @@ export function docGate(c: CustomerRow, foreignOverride: boolean) {
 }
 
 /** How many bikes of this model (or this plate) are already booked over the period. */
-export async function checkAvailability(DB: D1Database, modelId: string, startIso: string, endIso: string, plate?: string | null, excludeId?: string | null) {
+export async function checkAvailability(DB: D1Database, modelId: string, startIso: string, endIso: string, plate?: string | null, excludeId?: string | null, qty = 1) {
   const m = (await DB.prepare("SELECT available_quantity, name FROM bike_models WHERE id=?").bind(modelId).all<{ available_quantity: number; name: string }>()).results[0];
   if (!m) return "Bike model not found";
+  // Confirmed bookings (approved) and active rentals hold a bike for their whole period, so overlapping dates can't be double-booked.
   const ov = `status IN ('approved','active') AND pickup_at < ? AND return_at > ? AND id <> ?`;
   const n = (await DB.prepare(`SELECT COUNT(*) n FROM bookings WHERE model_id=? AND ${ov}`).bind(modelId, endIso, startIso, excludeId || "").all<{ n: number }>()).results[0]?.n ?? 0;
-  if (n >= m.available_quantity) return `No ${m.name} available for these dates (${n} of ${m.available_quantity} already booked)`;
+  const free = Math.max(0, m.available_quantity - n);
+  if (qty > free) return free === 0 ? `No ${m.name} available for these dates (all ${m.available_quantity} are booked or rented)` : `Only ${free} × ${m.name} available for these dates (${n} of ${m.available_quantity} already booked)`;
   if (plate) {
-    const p = (await DB.prepare(`SELECT booking_number FROM bookings WHERE unit_plate=? AND ${ov} LIMIT 1`).bind(plate.toUpperCase(), endIso, startIso, excludeId || "").all<{ booking_number: string }>()).results[0];
-    if (p) return `Bike ${plate.toUpperCase()} is already booked for these dates (${p.booking_number})`;
+    const p = (await DB.prepare(`SELECT booking_number FROM bookings WHERE REPLACE(REPLACE(UPPER(unit_plate),' ',''),'-','')=? AND ${ov} LIMIT 1`).bind(normPlate(plate).replace(/[^A-Z0-9]/g, ""), endIso, startIso, excludeId || "").all<{ booking_number: string }>()).results[0];
+    if (p) return `Bike ${normPlate(plate)} is already booked for these dates (${p.booking_number})`;
   }
   return null;
+}
+/** "bfu6238", "BFU-6238", "bfu  6238" → "BFU 6238" */
+export function normPlate(p: string) {
+  const s = String(p || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+  const m = s.match(/^([A-Z]{1,3})(\d{1,4})$/);
+  return m ? `${m[1]} ${m[2]}` : String(p || "").toUpperCase().replace(/\s+/g, " ").trim();
 }
 
 export type Location = { id: string; name: string; pickup_charge_lkr: number; dropoff_charge_lkr: number; is_active: number };

@@ -3,6 +3,9 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { CheckCircle2, Search } from "lucide-react";
 import { ChangePhone } from "@/components/admin/ChangePhone";
+import { BookingForm, type EditBooking } from "./BookingForm";
+import { ConfirmShare } from "./ConfirmShare";
+import { Handover } from "./Handover";
 import { computeInvoice, type BookingRow } from "@/lib/billing/invoice";
 import { formatLKR } from "@/lib/utils";
 
@@ -14,10 +17,11 @@ const dt = (s: string) => new Date(s).toLocaleString("en-LK", { timeZone: "Asia/
 export function PosManage({ mode }: { mode: "return" | "extend" }) {
   const [rows, setRows] = useState<BookingRow[]>([]); const [q, setQ] = useState(""); const [sel, setSel] = useState<BookingRow | null>(null);
   const [f, setF] = useState({ ...EMPTY });
-  const [msg, setMsg] = useState(""); const [done, setDone] = useState<{ id: string; total: number; balance: number; status: string; paid: number; received: number; lines: { label: string; amount: number }[]; usedKm: number | null; allowanceKm: number; customer_id: string | null } | null>(null); const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState(""); const [creating, setCreating] = useState(false); const [editing, setEditing] = useState(false); const [confirm, setConfirm] = useState("");
+  const [filter, setFilter] = useState<"bookings" | "active" | "all">("all"); const [done, setDone] = useState<{ id: string; total: number; balance: number; status: string; paid: number; received: number; lines: { label: string; amount: number }[]; usedKm: number | null; allowanceKm: number; customer_id: string | null } | null>(null); const [busy, setBusy] = useState(false);
   const load = () => fetch("/api/pos?active=1").then((r) => r.json()).then((d) => setRows(d.rentals || []));
   useEffect(() => { load(); }, []);
-  const list = rows.filter((r) => (mode === "return" ? r.status === "active" : true)).filter((r) => !q || [r.customer_name, r.customer_phone, r.customer_nic, r.unit_plate, r.booking_number].join(" ").toLowerCase().includes(q.toLowerCase()));
+  const list = rows.filter((r) => (mode === "return" ? r.status === "active" : filter === "bookings" ? ["approved", "pending"].includes(String(r.status)) : filter === "active" ? r.status !== "approved" && r.status !== "pending" : true)).filter((r) => !q || [r.customer_name, r.customer_phone, r.customer_nic, r.unit_plate, r.booking_number].join(" ").toLowerCase().includes(q.toLowerCase()));
   const n = (v: string) => Number(v) || 0;
   const actual = f.actual_return_at ? isoL(f.actual_return_at) : new Date().toISOString();
   const autoLate = sel ? latePeriods(sel.return_at, actual) * (sel.late_rate_lkr ?? 3000) : 0;
@@ -57,18 +61,42 @@ export function PosManage({ mode }: { mode: "return" | "extend" }) {
   return (
     <div className="grid gap-4 lg:grid-cols-[1fr_400px]">
       <section>
-        <h2 className="mb-2 text-sm font-extrabold uppercase text-slate-500">1. Find the rental</h2>
+        {mode === "extend" && <div className="mb-3 space-y-2">
+          <button onClick={() => setCreating(true)} className="w-full rounded-2xl bg-brand-red py-3.5 text-base font-extrabold text-white shadow">+ New booking (future date)</button>
+          <div className="grid grid-cols-3 gap-1 rounded-xl bg-white p-1 text-sm font-bold">{([["all", "All"], ["bookings", `Bookings (${rows.filter((r) => ["approved", "pending"].includes(String(r.status))).length})`], ["active", "Active"]] as const).map(([k, l]) =>
+            <button key={k} onClick={() => setFilter(k)} className={`rounded-lg py-2 ${filter === k ? "bg-slate-900 text-white" : "text-slate-500"}`}>{l}</button>)}</div>
+        </div>}
+        <h2 className="mb-2 text-sm font-extrabold uppercase text-slate-500">1. Find the {mode === "extend" ? "booking or rental" : "rental"}</h2>
         <div className="mb-3 flex items-center gap-2 rounded-xl border bg-white px-3"><Search className="h-5 w-5 text-slate-400" />
           <input className="w-full py-3 text-base outline-none" placeholder="Name, phone, NIC, plate or booking no." value={q} onChange={(e) => setQ(e.target.value)} /></div>
         <div className="space-y-2">{list.map((r) => { const late = new Date(r.return_at) < new Date() && r.status === "active"; return (
-          <button key={r.id} onClick={() => setSel(r)} className={`w-full rounded-2xl border-2 bg-white p-3 text-left ${sel?.id === r.id ? "border-brand-red" : "border-transparent"}`}>
-            <div className="flex items-center justify-between"><b>{r.customer_name}</b><span className={`rounded-full px-2 text-xs font-bold ${late ? "bg-red-100 text-brand-red" : r.status === "approved" ? "bg-blue-100 text-blue-700" : "bg-emerald-100 text-emerald-700"}`}>{late ? "OVERDUE" : r.status === "approved" ? "BOOKED" : r.status}</span></div>
+          <button key={r.id} onClick={() => { setSel(r); setConfirm(""); setMsg(""); }} className={`w-full rounded-2xl border-2 bg-white p-3 text-left ${sel?.id === r.id ? "border-brand-red" : "border-transparent"}`}>
+            <div className="flex items-center justify-between"><b>{r.customer_name}</b><span className={`rounded-full px-2 text-xs font-bold ${late ? "bg-red-100 text-brand-red" : r.status === "approved" ? "bg-blue-100 text-blue-700" : "bg-emerald-100 text-emerald-700"}`}>{late ? "OVERDUE" : r.status === "approved" ? "BOOKED" : r.status === "pending" ? "REQUEST" : r.status}</span></div>
             <p className="text-sm text-slate-600">{r.model_name} {r.unit_plate && <span className="rounded bg-yellow-300 px-1 text-xs font-extrabold">{r.unit_plate}</span>} · {r.booking_number}</p>
-            <p className="text-xs text-slate-500">{r.status === "approved" ? `Pickup ${dt(r.pickup_at)} · ` : ""}Return by {dt(r.return_at)} · Balance {formatLKR(computeInvoice(r).balance)}</p></button>); })}
+            <p className="text-xs text-slate-500">{["approved", "pending"].includes(String(r.status)) ? `Pickup ${dt(r.pickup_at)} · ` : ""}Return by {dt(r.return_at)} · Balance {formatLKR(computeInvoice(r).balance)}</p></button>); })}
           {!list.length && <p className="rounded-2xl bg-white p-6 text-center text-sm text-slate-400">No {mode === "return" ? "active" : "open"} rentals</p>}</div>
       </section>
       <aside className="space-y-3 lg:sticky lg:top-20 lg:self-start">
-        {!sel ? <div className="rounded-2xl border-2 border-dashed bg-white p-6 text-center text-sm text-slate-400">Select a rental on the left</div> : <>
+        {!sel ? <div className="rounded-2xl border-2 border-dashed bg-white p-6 text-center text-sm text-slate-400">Select a {mode === "extend" ? "booking or rental" : "rental"} on the left</div> : sel.status === "approved" || sel.status === "pending" ? <>
+          <div className="rounded-2xl bg-white p-3 text-sm">
+            <div className="flex items-start justify-between gap-2"><div><p className="font-extrabold">{sel.customer_name}</p><p className="text-xs text-slate-500">📱 {sel.customer_phone} · {sel.booking_number}</p></div>
+              <span className={`rounded-full px-2 py-0.5 text-[11px] font-extrabold ${sel.status === "pending" ? "bg-amber-100 text-amber-700" : "bg-blue-100 text-blue-700"}`}>{sel.status === "pending" ? "WEBSITE REQUEST" : "BOOKED"}</span></div>
+            {sel.status === "pending" && <button onClick={async () => { setMsg(""); const r = await fetch("/api/pos/bookings", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: sel.id, action: "approve" }) }); const d = await r.json(); if (!r.ok) return setMsg(d.error); setConfirm(d.confirmation); setSel({ ...sel, status: "approved" }); load(); setMsg(d.sms === "sent" ? "Confirmed ✓ — bike reserved, SMS sent" : "Confirmed ✓ — bike reserved"); }}
+              className="mt-2 w-full rounded-xl bg-blue-600 py-2.5 text-sm font-extrabold text-white">✅ Confirm & reserve bike</button>}
+            <p className="mt-2 text-xs text-slate-600"><b>{sel.model_name}</b> · {dt(sel.pickup_at)} → {dt(sel.return_at)}</p>
+            {((sel as { pickup_location?: string }).pickup_location || (sel as { dropoff_location?: string }).dropoff_location) && <p className="text-xs text-blue-700">📍 {(sel as { pickup_location?: string }).pickup_location || "Office"} → {(sel as { dropoff_location?: string }).dropoff_location || "Office"}</p>}
+            <p className="text-xs text-slate-500">Paid so far {formatLKR(sel.paid_lkr || 0)}{(sel as { notes?: string }).notes ? ` · ${(sel as { notes?: string }).notes}` : ""}</p>
+            <div className="mt-3 grid grid-cols-2 gap-2 text-sm font-bold">
+              <button onClick={() => setEditing(true)} className="rounded-xl border py-2.5">✏️ Edit booking</button>
+              <button onClick={async () => { const r = await fetch("/api/pos/bookings", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: sel.id, action: "confirm" }) }); const d = await r.json(); r.ok ? setConfirm(d.confirmation) : setMsg(d.error); }} className="rounded-xl border py-2.5">📨 Confirmation</button>
+            </div>
+            {confirm && <div className="mt-3"><ConfirmShare text={confirm} phone={sel.customer_phone || ""} bookingId={sel.id} /></div>}
+            <div className="mt-3 flex gap-2"><input inputMode="numeric" placeholder="Advance / payment Rs" className={inp + " mt-0"} value={f.amount} onChange={(e) => setF({ ...f, amount: e.target.value.replace(/\D/g, "") })} />
+              <button disabled={busy || !n(f.amount)} onClick={() => submit("pay")} className="shrink-0 rounded-xl bg-emerald-600 px-4 text-sm font-extrabold text-white disabled:opacity-40">Take payment</button></div>
+          </div>
+          {msg && <p className="text-sm font-bold text-brand-red">{msg}</p>}
+          <Handover key={sel.id} booking={sel} onStarted={(d) => { setDone({ ...d, usedKm: null, allowanceKm: 0, customer_id: null } as NonNullable<typeof done>); load(); }} />
+        </> : <>
           <div className="rounded-2xl bg-white p-3 text-sm"><p className="font-extrabold">{sel.customer_name}</p><p className="text-xs text-slate-500">📱 {sel.customer_phone}</p>
             <ChangePhone customerId={(sel as { customer_id?: string }).customer_id} oldPhone={sel.customer_phone || ""} field="phone" label="customer phone" onDone={(p) => { setSel({ ...sel, customer_phone: p }); setRows((rs) => rs.map((r) => (r.id === sel.id ? { ...r, customer_phone: p } : r))); setMsg("Phone number updated ✓ — reminders will go to the new number"); }} /></div>
           <a href={`/pos/docs?booking=${sel.id}&auto=1`} target="_blank" rel="noreferrer" className="flex items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-slate-300 bg-white py-3 text-sm font-bold text-slate-700">🖨 Print customer ID documents</a>
@@ -107,14 +135,12 @@ export function PosManage({ mode }: { mode: "return" | "extend" }) {
             <div className="flex justify-between text-lg font-extrabold"><span>Balance</span><span>{formatLKR(preview.balance)}</span></div></div>}
           {msg && <p className="text-sm font-bold text-brand-red">{msg}</p>}
           {mode === "return" ? <button disabled={busy} onClick={() => submit("return")} className="w-full rounded-2xl bg-brand-red py-4 text-lg font-extrabold text-white disabled:opacity-40">{busy ? "Saving…" : "Complete return"}</button>
-            : sel.status === "approved" ? <div className="space-y-2 rounded-2xl bg-white p-3"><p className="text-xs font-bold text-slate-500">Hand over this booked bike</p>
-              <div className="grid grid-cols-3 gap-2">{([["unit_plate", "Plate"], ["odometer_out", "Odometer"], ["helmets_out", "Helmets"]] as const).map(([k, l]) => <label key={k} className="text-xs font-bold text-slate-500">{l}<input className={inp} placeholder={k === "helmets_out" ? String(sel.helmets_out ?? 1) : k === "unit_plate" ? sel.unit_plate || "" : ""} value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value })} /></label>)}</div>
-              <button disabled={busy} onClick={() => submit("start")} className="w-full rounded-2xl bg-brand-red py-4 text-lg font-extrabold text-white disabled:opacity-40">Hand over bike — start rental</button>
-              <button disabled={busy || !n(f.amount)} onClick={() => submit("pay")} className="w-full rounded-2xl bg-emerald-600 py-3 font-extrabold text-white disabled:opacity-40">Take payment</button></div>
             : <div className="grid grid-cols-2 gap-2"><button disabled={busy} onClick={() => submit("extend")} className="rounded-2xl bg-brand-red py-4 font-extrabold text-white disabled:opacity-40">Extend {f.days} day(s)</button>
               <button disabled={busy || !n(f.amount)} onClick={() => submit("pay")} className="rounded-2xl bg-emerald-600 py-4 font-extrabold text-white disabled:opacity-40">Take payment</button></div>}
         </>}
       </aside>
+      {creating && <BookingForm onClose={() => setCreating(false)} onSaved={load} />}
+      {editing && sel && <BookingForm edit={sel as unknown as EditBooking} onClose={() => setEditing(false)} onSaved={() => { load(); setSel(null); setMsg("Booking updated ✓"); }} />}
     </div>
   );
 }
