@@ -1,10 +1,9 @@
 "use client";
 import { useEffect, useState } from "react";
+import type { Cost, Income, LedgerDay } from "@/lib/ledger";
 
-type Sale = { at: string; type: string; what: string; plate: string; bike: string; customer: string; ref: string; method: string; amount: number };
 type Ret = { plate: string; bike: string; customer: string; booking: string; at: string; total: number; paid: number; balance: number; status: string; rating: number | null };
-type Day = { day: string; rentals: number; parts: number; income: number; expenses: number; net: number };
-type Data = { date: string; weekStart: string; weekEnd: string; today: Day; week: Omit<Day, "day">; days: Day[]; sales: Sale[]; returns: Ret[]; expenses: { created_at: string; category: string; description: string; amount_lkr: number }[] };
+type Data = { date: string; weekStart: string; weekEnd: string; today: LedgerDay; week: Omit<LedgerDay, "date" | "parts_sales">; days: LedgerDay[]; sales: Income[]; costs: Cost[]; pending: Cost[]; returns: Ret[] };
 
 const slToday = () => new Date(Date.now() + 330 * 60e3).toISOString().slice(0, 10);
 const rs = (n: number) => `Rs ${Math.round(n || 0).toLocaleString("en-LK")}`;
@@ -14,7 +13,7 @@ const shift = (d: string, n: number) => new Date(new Date(d + "T00:00:00Z").getT
 const KIND: Record<string, string> = { "Advance (rental start)": "bg-blue-100 text-blue-700", "Final payment (return)": "bg-emerald-100 text-emerald-700", "Part payment / extension": "bg-amber-100 text-amber-700" };
 
 function Plate({ v }: { v: string }) {
-  return <span className="inline-block rounded-md border border-yellow-500 bg-yellow-300 px-2 py-0.5 font-mono text-xs font-extrabold tracking-wide text-slate-900">{v}</span>;
+  return <span className="inline-block rounded-md border border-yellow-500 bg-yellow-300 px-2 py-0.5 font-mono text-xs font-extrabold tracking-wide text-slate-900">{v || "No number"}</span>;
 }
 function Stat({ label, value, tone = "" }: { label: string; value: number; tone?: string }) {
   return <div className="min-w-0"><p className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">{label}</p><p className={`truncate text-sm font-extrabold ${tone}`}>{rs(value)}</p></div>;
@@ -24,7 +23,7 @@ export function FinanceView() {
   const today = slToday();
   const [date, setDate] = useState(today); const [d, setD] = useState<Data | null>(null); const [err, setErr] = useState("");
   const [tab, setTab] = useState<"sales" | "returns" | "week">("sales");
-  useEffect(() => { setD(null); setErr(""); fetch(`/api/admin/finance?date=${date}`).then(async (r) => { const j = await r.json(); r.ok ? setD(j) : setErr(j.error); }); }, [date]);
+  useEffect(() => { let live = true; setD(null); setErr(""); fetch(`/api/admin/finance?date=${date}`).then(async (r) => { const j = await r.json(); if (!live) return; r.ok ? setD(j) : setErr(j.error); }).catch(() => live && setErr("Could not load — check the connection")); return () => { live = false; }; }, [date]);
   const isToday = date === today;
   const maxDay = d ? Math.max(1, ...d.days.map((x) => x.income)) : 1;
 
@@ -51,7 +50,7 @@ export function FinanceView() {
           <p className="mt-1 text-4xl font-extrabold tracking-tight">{rs(d.today.income)}</p>
           <div className="mt-4 grid grid-cols-3 gap-2 rounded-2xl bg-white/10 p-3 text-center">
             <div><p className="text-[10px] uppercase text-emerald-100">Rentals</p><p className="text-sm font-extrabold">{rs(d.today.rentals)}</p></div>
-            <div><p className="text-[10px] uppercase text-emerald-100">Parts</p><p className="text-sm font-extrabold">{rs(d.today.parts)}</p></div>
+            <div><p className="text-[10px] uppercase text-emerald-100">Workshop</p><p className="text-sm font-extrabold">−{rs(d.today.parts + d.today.garage)}</p></div>
             <div><p className="text-[10px] uppercase text-emerald-100">Expenses</p><p className="text-sm font-extrabold">−{rs(d.today.expenses)}</p></div>
           </div>
           <p className="mt-3 text-right text-sm">Net <b className="text-lg">{rs(d.today.net)}</b> · {d.sales.length} sales · {d.returns.length} returns</p>
@@ -64,7 +63,7 @@ export function FinanceView() {
             <p className="text-[11px] font-semibold text-slate-400">{dayName(d.weekStart)} – {dayName(d.weekEnd)}</p>
           </div>
           <p className="mt-1 text-3xl font-extrabold text-slate-900">{rs(d.week.income)}</p>
-          <div className="mt-3 grid grid-cols-3 gap-3 border-t pt-3"><Stat label="Rentals" value={d.week.rentals} /><Stat label="Expenses" value={d.week.expenses} tone="text-brand-red" /><Stat label="Net" value={d.week.net} tone="text-emerald-700" /></div>
+          <div className="mt-3 grid grid-cols-3 gap-3 border-t pt-3"><Stat label="Rentals" value={d.week.rentals} /><Stat label="Costs" value={d.week.cost} tone="text-brand-red" /><Stat label="Net" value={d.week.net} tone="text-emerald-700" /></div>
         </section>
 
         {/* Tabs */}
@@ -84,16 +83,17 @@ export function FinanceView() {
                     <p className="mt-1 truncate text-sm font-bold text-slate-900">{s.customer}</p></div>
                   <p className="shrink-0 text-base font-extrabold text-emerald-700">{rs(s.amount)}</p>
                 </div>
-                <p className="mt-1 truncate text-xs text-slate-500">{s.bike ? `${s.bike} · ` : ""}{s.type === "Parts" ? s.what : ""}</p>
+                <p className="mt-1 truncate text-xs text-slate-500">{s.bike}</p>
                 <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-                  {s.type === "Rental" && <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${KIND[s.what] || "bg-slate-100 text-slate-600"}`}>{s.what}</span>}
+                  {s.type === "Rental" && <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${KIND[s.kind] || "bg-slate-100 text-slate-600"}`}>{s.kind}</span>}
                   <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold capitalize text-slate-600">{s.method || "cash"}</span>
                 </div>
               </div>
             </div>))}
           {d.sales.length > 0 && <div className="flex justify-between rounded-2xl bg-slate-900 p-4 text-white"><span className="font-bold">Total · {d.sales.length} sales</span><span className="text-lg font-extrabold">{rs(d.today.income)}</span></div>}
-          {d.expenses.length > 0 && <div className="rounded-2xl bg-white p-3 shadow-sm"><p className="mb-1 text-xs font-bold uppercase text-slate-400">Expenses</p>
-            {d.expenses.map((e, k) => <div key={k} className="flex justify-between gap-3 border-t py-2 text-sm first:border-0"><span className="min-w-0 truncate">{e.category}{e.description ? ` — ${e.description}` : ""}</span><b className="shrink-0 text-brand-red">−{rs(e.amount_lkr)}</b></div>)}</div>}
+          {d.costs.length > 0 && <div className="rounded-2xl bg-white p-3 shadow-sm"><p className="mb-1 flex justify-between text-xs font-bold uppercase text-slate-400"><span>Expenses — parts, garage & other</span><span>−{rs(d.today.cost)}</span></p>
+            {d.costs.map((e, k) => <div key={k} className="flex items-start justify-between gap-3 border-t py-2 text-sm"><span className="min-w-0">{e.plate && <><Plate v={e.plate} />{" "}</>}<b>{e.type === "Garage" ? "Garage / labour" : e.type}</b> · {e.what}</span><b className="shrink-0 text-brand-red">−{rs(e.amount)}</b></div>)}</div>}
+          {d.pending.length > 0 && <p className="rounded-2xl bg-amber-50 p-3 text-xs font-bold text-amber-800">{d.pending.length} expense(s) worth {rs(d.pending.reduce((a, x) => a + x.amount, 0))} are not approved yet, so they are not counted. Approve them in the Expenses tab.</p>}
         </section>}
 
         {tab === "returns" && <section className="space-y-2">
@@ -111,10 +111,10 @@ export function FinanceView() {
 
         {tab === "week" && <section className="space-y-2">
           {d.days.map((x) => (
-            <button key={x.day} onClick={() => { setDate(x.day); setTab("sales"); }} className={`block w-full rounded-2xl bg-white p-3 text-left shadow-sm ${x.day === d.date ? "ring-2 ring-brand-red" : ""}`}>
-              <div className="flex items-center justify-between gap-2"><p className="text-sm font-bold">{dayName(x.day, true)}{x.day === today ? " · Today" : ""}</p><p className="text-base font-extrabold">{rs(x.income)}</p></div>
+            <button key={x.date} onClick={() => { setDate(x.date); setTab("sales"); }} className={`block w-full rounded-2xl bg-white p-3 text-left shadow-sm ${x.date === d.date ? "ring-2 ring-brand-red" : ""}`}>
+              <div className="flex items-center justify-between gap-2"><p className="text-sm font-bold">{dayName(x.date, true)}{x.date === today ? " · Today" : ""}</p><p className="text-base font-extrabold">{rs(x.income)}</p></div>
               <div className="mt-2 h-2 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-emerald-500" style={{ width: `${(x.income / maxDay) * 100}%` }} /></div>
-              <p className="mt-1.5 text-xs text-slate-500">Rentals {rs(x.rentals)} · Parts {rs(x.parts)} · Exp −{rs(x.expenses)} · <b className="text-slate-700">Net {rs(x.net)}</b></p>
+              <p className="mt-1.5 text-xs text-slate-500">Rentals {rs(x.rentals)} · Workshop −{rs(x.parts + x.garage)} · Exp −{rs(x.expenses)} · <b className="text-slate-700">Net {rs(x.net)}</b></p>
             </button>))}
         </section>}
 

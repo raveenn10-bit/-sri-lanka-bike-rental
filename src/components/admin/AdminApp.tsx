@@ -17,6 +17,8 @@ import { AdminAccount } from "./AdminAccount";
 import { Workshop } from "@/components/pos/Workshop";
 import { FinanceView } from "./FinanceView";
 import { SeoHealth } from "./SeoHealth";
+import { ReturnsDue } from "./ReturnsDue";
+import { SessionGuard } from "./SessionGuard";
 
 type Access = { role: "admin" | "staff"; user: string; perms: string[] };
 type Key = "overview" | "rentals" | "customers" | "finance" | "fleet" | "sms" | "website" | "access" | "guide";
@@ -33,13 +35,13 @@ const NAV: Nav[] = [
   { key: "access", label: "Staff & Access", short: "Staff", hint: "Staff, permissions & backups", icon: ShieldCheck, admin: true, color: "from-zinc-700 to-zinc-900", soft: "bg-zinc-100", text: "text-zinc-700" },
   { key: "guide", label: "Guide", short: "Guide", hint: "How to use the system", icon: BookOpen, color: "from-pink-500 to-fuchsia-600", soft: "bg-pink-50", text: "text-pink-600" },
 ];
-const TABS: Partial<Record<Key, string[]>> = { website: ["Site details", "Customer reviews", "SEO health"], customers: ["Customers", "Account requests"], overview: ["Dashboard", "Daily report"], rentals: ["All", "Pending", "Active", "Returned"], finance: ["Daily & weekly", "Payments", "Expenses"], fleet: ["Bikes & prices", "Number plates", "Workshop", "Locations"], access: ["Staff", "My account", "Backup & demo", "Audit log"], sms: ["Send", "Templates", "Settings", "Log"] };
+const TABS: Partial<Record<Key, string[]>> = { website: ["Site details", "Customer reviews", "SEO health"], customers: ["Customers", "Account requests"], overview: ["Dashboard", "Daily report"], rentals: ["Returns due", "All", "Pending", "Active", "Returned"], finance: ["Daily & weekly", "Payments", "Expenses"], fleet: ["Bikes & prices", "Number plates", "Workshop", "Locations"], access: ["Staff", "My account", "Backup & demo", "Audit log"], sms: ["Send", "Templates", "Settings", "Log"] };
 const BOTTOM: Key[] = ["rentals", "customers", "finance", "fleet"];
 
 export function AdminApp({ portal }: { portal: "admin" | "erp" }) {
   const [me, setMe] = useState<Access | null>(null);
   const [view, setView] = useState<Key>("overview"); const [tab, setTab] = useState(0); const [more, setMore] = useState(false);
-  useEffect(() => { fetch("/api/admin/me").then((r) => (r.ok ? r.json() : null)).then((a) => { setMe(a); if (a && a.role !== "admin") setView("rentals"); }); }, []);
+  useEffect(() => { fetch("/api/admin/me").then((r) => { if (r.status === 401) location.href = `/${portal}/login`; return r.ok ? r.json() : null; }).then((a) => { setMe(a); if (a && a.role !== "admin") setView("rentals"); }); }, [portal]);
   const allowed = NAV.filter((n) => me && (me.role === "admin" || (!n.admin && (!n.perm || me.perms.includes(n.perm)))));
   const go = (k: Key) => { setView(k); setTab(0); setMore(false); window.scrollTo({ top: 0 }); };
   const logout = async () => { await fetch("/api/portal-auth", { method: "POST", body: JSON.stringify({ portal, action: "logout" }) }); location.href = `/${portal}/login`; };
@@ -50,6 +52,7 @@ export function AdminApp({ portal }: { portal: "admin" | "erp" }) {
 
   return (
     <div className="min-h-screen bg-slate-100 pb-24 lg:pb-0 lg:pl-64">
+      <SessionGuard portal={portal} />
       {/* Desktop sidebar */}
       <aside className="fixed inset-y-0 left-0 hidden w-64 flex-col gap-1 overflow-y-auto bg-slate-950 p-3 lg:flex">
         <div className="mb-4 flex items-center gap-2 px-2">{/* eslint-disable-next-line @next/next/no-img-element */}<img src="/images/logo-round.png" alt="SLBR" className="h-11 w-11 rounded-full" />
@@ -76,11 +79,12 @@ export function AdminApp({ portal }: { portal: "admin" | "erp" }) {
 
       <main className="mx-auto max-w-7xl space-y-4 p-3 sm:p-6">
         {!me && <p className="text-sm text-slate-500">Loading…</p>}
-        {me && t === "Dashboard" && <Overview />}
+        {me && t === "Dashboard" && <><ReturnsDue /><Overview /></>}
         {me && t === "Daily report" && <DailyReport />}
         {me && t === "Backup & demo" && <BackupPanel />}
         {me && t === "My account" && <AdminAccount />}
-        {me && view === "rentals" && <BookingsManager key={t} status={t === "All" ? undefined : t?.toLowerCase()} />}
+        {me && t === "Returns due" && <ReturnsDue />}
+        {me && view === "rentals" && t !== "Returns due" && <BookingsManager key={t} status={t === "All" ? undefined : t?.toLowerCase()} />}
         {me && t === "Customers" && <MembersManager />}
         {me && t === "Account requests" && <RequestsPanel />}
         {me && t === "Daily & weekly" && <FinanceView />}

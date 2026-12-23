@@ -9,6 +9,8 @@ import { PosManage } from "./PosManage";
 import { Workshop } from "./Workshop";
 import { OtpGate } from "@/components/admin/OtpGate";
 import { MembersManager } from "@/components/admin/MembersManager";
+import { ReturnsDue } from "@/components/admin/ReturnsDue";
+import { SessionGuard } from "@/components/admin/SessionGuard";
 import type { PublicBikeModel } from "@/types/database";
 
 const local = (d: Date) => new Date(d.getTime() + 5.5 * 3.6e6).toISOString().slice(0, 16);
@@ -23,13 +25,14 @@ export function PosD1() {
   const [advance, setAdvance] = useState(""); const [method, setMethod] = useState("cash"); const [odo, setOdo] = useState("");
   const [msg, setMsg] = useState(""); const [done, setDone] = useState<{ id: string; booking_number: string; total: number; balance: number; customer_id?: string | null; status?: string } | null>(null); const [busy, setBusy] = useState(false);
   const [key, setKey] = useState(() => crypto.randomUUID());
-  const [mode, setMode] = useState<"new" | "return" | "extend" | "parts" | "customers">("new"); const [plate, setPlate] = useState("");
+  const [mode, setMode] = useState<"new" | "return" | "extend" | "parts" | "customers" | "due">("new"); const [openId, setOpenId] = useState(""); const [plate, setPlate] = useState("");
   type Loc = { id: string; name: string; pickup_charge_lkr: number; dropoff_charge_lkr: number };
   const [locs, setLocs] = useState<Loc[]>([]); const [pick, setPick] = useState("office"); const [drop, setDrop] = useState("office");
   const [cust, setCust] = useState<{ customer_type?: string; is_banned?: number; ban_reason?: string; photo_key?: string } | null>(null);
   const [docs, setDocs] = useState<{ foreign: boolean; count: number; passportLicence: boolean } | null>(null); const [ratings, setRatings] = useState<{ rating: number; booking_number: string }[]>([]);
   const [x, setX] = useState({ helmets_out: "1", late_rate: "3000", rental_override: "", deposit: "", discount_pct: "", discount_lkr: "" });
   const [override, setOverride] = useState(false); const [terms, setTerms] = useState(false);
+  useEffect(() => { const id = new URLSearchParams(location.search).get("return"); if (id) { setOpenId(id); setMode("return"); history.replaceState(null, "", "/pos"); } }, []);
   useEffect(() => { fetch("/api/pos").then(async (r) => { const d = await r.json(); if (r.ok) { setBikes(d.bikes); setLocs(d.locations || []); } else setMsg(d.error); }); }, []);
   const end = useMemo(() => local(new Date(new Date(iso(start)).getTime() + PLAN_H[plan] * units * 3.6e6)), [start, plan, units]);
   const foreign = cust?.customer_type === "foreign";
@@ -66,12 +69,13 @@ export function PosD1() {
 
   return (
     <div className="min-h-screen bg-slate-100 pb-28 lg:pb-6">
+      <SessionGuard portal="erp" />
       <header className="sticky top-0 z-20 flex items-center gap-3 bg-brand-charcoal px-4 py-3 text-white">
         <Link href="/erp" className="rounded-lg bg-white/10 p-2"><ArrowLeft className="h-5 w-5" /></Link><h1 className="text-lg font-extrabold">Rental POS</h1>
         <span className="ml-auto hidden text-xs text-slate-300 sm:inline">{msg}</span></header>
-      <div className="sticky top-[60px] z-10 grid grid-cols-3 gap-1 border-b bg-white p-2 sm:grid-cols-5">{([["new", "➕ New rental"], ["return", "↩️ Return bike"], ["extend", "⏱️ Bookings / Extend / Pay"], ["customers", "👤 Customers"], ["parts", "🔧 Workshop"]] as const).map(([k, l]) =>
-        <button key={k} onClick={() => setMode(k)} className={`rounded-xl py-2.5 text-sm font-extrabold ${mode === k ? "bg-brand-red text-white" : "bg-slate-100 text-slate-600"}`}>{l}</button>)}</div>
-      {mode === "parts" ? <div className="mx-auto max-w-7xl p-3 sm:p-4"><Workshop /></div> : mode === "customers" ? <div className="mx-auto max-w-7xl p-3 sm:p-4"><MembersManager /></div> : mode !== "new" ? <div className="mx-auto max-w-7xl p-3 sm:p-4"><PosManage key={mode} mode={mode} /></div> : <>
+      <div className="sticky top-[60px] z-10 grid grid-cols-3 gap-1 border-b bg-white p-2 sm:grid-cols-6">{([["new", "➕ New rental"], ["due", "📅 Returns due"], ["return", "↩️ Return bike"], ["extend", "⏱️ Bookings / Extend / Pay"], ["customers", "👤 Customers"], ["parts", "🔧 Workshop"]] as const).map(([k, l]) =>
+        <button key={k} onClick={() => { setOpenId(""); setMode(k); }} className={`rounded-xl py-2.5 text-sm font-extrabold ${mode === k ? "bg-brand-red text-white" : "bg-slate-100 text-slate-600"}`}>{l}</button>)}</div>
+      {mode === "due" ? <div className="mx-auto max-w-7xl p-3 sm:p-4"><ReturnsDue onOpen={(id) => { setOpenId(id); setMode("return"); }} /></div> : mode === "parts" ? <div className="mx-auto max-w-7xl p-3 sm:p-4"><Workshop /></div> : mode === "customers" ? <div className="mx-auto max-w-7xl p-3 sm:p-4"><MembersManager /></div> : mode !== "new" ? <div className="mx-auto max-w-7xl p-3 sm:p-4"><PosManage key={mode + openId} mode={mode} openId={openId} /></div> : <>
       <div className="mx-auto grid max-w-7xl gap-4 p-3 sm:p-4 lg:grid-cols-[1fr_380px]">
         <section>
           <h2 className="mb-2 text-sm font-extrabold uppercase text-slate-500">1. Choose bike</h2>

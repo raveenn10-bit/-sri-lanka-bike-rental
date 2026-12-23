@@ -14,13 +14,13 @@ const isoL = (v: string) => new Date(v + ":00+05:30").toISOString();
 const latePeriods = (due: string, actual: string) => { const over = new Date(actual).getTime() - new Date(due).getTime() - 3.6e6; return over < 0 ? 0 : 1 + Math.floor(over / 864e5); };
 const EMPTY = { odometer_out: "", extra_km: "", odometer_in: "", fuel: "", damage: "", late: "", discount: "", amount: "", days: "1", method: "cash", actual_return_at: "", service_kind: "wash_oil", service_charge: "1000", helmets_in: "", helmet_rate: "4300", rating: "", rating_note: "", helmets_out: "", unit_plate: "" };
 const dt = (s: string) => new Date(s).toLocaleString("en-LK", { timeZone: "Asia/Colombo", dateStyle: "medium", timeStyle: "short" });
-export function PosManage({ mode }: { mode: "return" | "extend" }) {
+export function PosManage({ mode, openId }: { mode: "return" | "extend"; openId?: string }) {
   const [rows, setRows] = useState<BookingRow[]>([]); const [q, setQ] = useState(""); const [sel, setSel] = useState<BookingRow | null>(null);
   const [f, setF] = useState({ ...EMPTY });
   const [msg, setMsg] = useState(""); const [creating, setCreating] = useState(false); const [editing, setEditing] = useState(false); const [confirm, setConfirm] = useState("");
   const [filter, setFilter] = useState<"bookings" | "active" | "all">("all"); const [done, setDone] = useState<{ id: string; total: number; balance: number; status: string; paid: number; received: number; lines: { label: string; amount: number }[]; usedKm: number | null; allowanceKm: number; customer_id: string | null } | null>(null); const [busy, setBusy] = useState(false);
   const load = () => fetch("/api/pos?active=1").then((r) => r.json()).then((d) => setRows(d.rentals || []));
-  useEffect(() => { load(); }, []);
+  useEffect(() => { fetch("/api/pos?active=1").then((r) => r.json()).then((d) => { const rs: BookingRow[] = d.rentals || []; setRows(rs); const r = openId && rs.find((x) => x.id === openId); if (r) { setSel(r); setQ(r.booking_number); } }); }, [openId]);
   const list = rows.filter((r) => (mode === "return" ? r.status === "active" : filter === "bookings" ? ["approved", "pending"].includes(String(r.status)) : filter === "active" ? r.status !== "approved" && r.status !== "pending" : true)).filter((r) => !q || [r.customer_name, r.customer_phone, r.customer_nic, r.unit_plate, r.booking_number].join(" ").toLowerCase().includes(q.toLowerCase()));
   const n = (v: string) => Number(v) || 0;
   const actual = f.actual_return_at ? isoL(f.actual_return_at) : new Date().toISOString();
