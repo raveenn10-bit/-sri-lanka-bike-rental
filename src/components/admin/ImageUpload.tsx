@@ -1,12 +1,12 @@
 "use client";
 import { useState } from "react";
+import { uploadFile } from "@/lib/uploadFile";
 export function ImageUpload({ value, onChange }: { value?: string; onChange: (url: string) => void }) {
   const [busy, setBusy] = useState(false); const [err, setErr] = useState("");
   async function pick(file?: File) {
     if (!file) return; setBusy(true); setErr("");
-    const fd = new FormData(); fd.append("file", file);
-    const r = await fetch("/api/admin/upload", { method: "POST", body: fd }); const d = await r.json(); setBusy(false);
-    r.ok ? onChange(d.url) : setErr(d.error);
+    const d = await uploadFile("/api/admin/upload", file); setBusy(false);
+    d.url ? onChange(d.url) : setErr(d.error || "Upload failed");
   }
   return (
     <div className="mt-1 flex items-center gap-3">
