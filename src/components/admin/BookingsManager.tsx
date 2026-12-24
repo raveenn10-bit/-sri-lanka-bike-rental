@@ -42,7 +42,10 @@ export function BookingsManager({ status }: { status?: string } = {}) {
   const extend = (days: number) => edit && setEdit({ ...edit, extra_days: (Number(edit.extra_days) || 0) + days,
     return_at: new Date(new Date(edit.return_at || Date.now()).getTime() + days * 864e5).toISOString() });
 
-  const list = rows.filter((b) => !status || b.status === status).filter((b) => !q || [b.booking_number, b.customer_name, b.customer_phone, b.customer_nic, b.model_name, b.unit_plate].join(" ").toLowerCase().includes(q.toLowerCase()));
+  // "Returned" is the full return history: bikes that came back with a balance (returned) and settled ones (completed), newest first.
+  const back = (b: BookingRow) => new Date(b.actual_return_at || b.return_at).getTime();
+  const byTab = status === "returned" ? rows.filter((b) => b.status === "returned" || b.status === "completed").sort((x, y) => back(y) - back(x)) : rows.filter((b) => !status || b.status === status);
+  const list = byTab.filter((b) => !q || [b.booking_number, b.customer_name, b.customer_phone, b.customer_nic, b.model_name, b.unit_plate].join(" ").toLowerCase().includes(q.toLowerCase()));
   const inp = "w-full rounded-lg border border-slate-200 px-3 py-2 text-sm";
   const F = (k: keyof BookingRow, label: string, type = "text") => (
     <label className="text-xs font-bold text-slate-600">{label}
