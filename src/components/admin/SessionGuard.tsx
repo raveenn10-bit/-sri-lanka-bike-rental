@@ -36,6 +36,12 @@ export function SessionGuard({ portal }: { portal: "admin" | "erp" }) {
     real!("/api/admin/me").then(async (r) => { if (r.ok) { first = await r.json(); setU(first!.user); } }).catch(() => null);
     return () => { show = null; };
   }, []);
+  const [stale, setStale] = useState(false);
+  useEffect(() => { // a newer version was deployed while this page stayed open
+    const check = () => { if (document.visibilityState === "visible") fetch("/api/version", { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).then((d) => { if (d?.v && process.env.NEXT_PUBLIC_BUILD && d.v !== process.env.NEXT_PUBLIC_BUILD) setStale(true); }).catch(() => null); };
+    check(); const t = setInterval(check, 5 * 60e3); document.addEventListener("visibilitychange", check);
+    return () => { clearInterval(t); document.removeEventListener("visibilitychange", check); };
+  }, []);
   async function login(e: React.FormEvent) {
     e.preventDefault(); setBusy(true); setErr("");
     try {
@@ -46,7 +52,7 @@ export function SessionGuard({ portal }: { portal: "admin" | "erp" }) {
     } catch { setErr("No connection — please try again"); }
     setBusy(false);
   }
-  if (!open) return null;
+  if (!open) return stale ? <button onClick={() => location.reload()} className="fixed left-1/2 top-3 z-[90] -translate-x-1/2 whitespace-nowrap rounded-full bg-slate-900 px-5 py-3 text-sm font-extrabold text-white shadow-2xl ring-2 ring-white print:hidden">🔄 New version ready — tap to update</button> : null;
   const inp = "mt-1 w-full rounded-xl border border-slate-200 px-3 py-3 text-base font-normal";
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 p-4" role="dialog" aria-modal="true" aria-label="Sign in again">

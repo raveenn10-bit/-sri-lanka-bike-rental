@@ -1,6 +1,11 @@
 import type { NextConfig } from "next";
+import { execSync } from "node:child_process";
+
+// Same value for browser and server code of one build (the commit), used to detect a newer deployment.
+const build = process.env.WORKERS_CI_COMMIT_SHA || (() => { try { return execSync("git rev-parse HEAD", { stdio: ["ignore", "pipe", "ignore"] }).toString().trim(); } catch { return ""; } })();
 
 const nextConfig: NextConfig = {
+  env: { NEXT_PUBLIC_BUILD: build },
   images: {
     unoptimized: true,
     formats: ["image/avif", "image/webp"],

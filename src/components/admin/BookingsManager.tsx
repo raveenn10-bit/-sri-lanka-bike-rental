@@ -10,7 +10,7 @@ const toLocal = (iso: string) => (iso ? new Date(new Date(iso).getTime() + 5.5 *
 const fromLocal = (v: string) => (v ? new Date(v + ":00+05:30").toISOString() : "");
 
 export function BookingsManager({ status }: { status?: string } = {}) {
-  const [rows, setRows] = useState<BookingRow[]>([]);
+  const [rows, setRows] = useState<BookingRow[]>([]); const [ready, setReady] = useState(false);
   const [models, setModels] = useState<Model[]>([]);
   const [edit, setEdit] = useState<Partial<BookingRow> | null>(null);
   const [q, setQ] = useState(""); const [msg, setMsg] = useState(""); const [admin, setAdmin] = useState(false);
@@ -22,7 +22,7 @@ export function BookingsManager({ status }: { status?: string } = {}) {
     const r = await fetch(`/api/admin/bookings?id=${b.id}`, { method: "DELETE" }); const d = await r.json(); setMsg(r.ok ? "Deleted" : d.error); load(); }
   const load = useCallback(async () => {
     const r = await fetch("/api/admin/bookings"); const d = await r.json();
-    if (!r.ok) return setMsg(d.error); setRows(d.bookings); setModels(d.models);
+    if (!r.ok) return setMsg(d.error); setReady(true); setRows(d.bookings); setModels(d.models);
   }, []);
   useEffect(() => { load(); }, [load]);
 
@@ -87,7 +87,7 @@ export function BookingsManager({ status }: { status?: string } = {}) {
               {(admin || !started(b)) ? <button onClick={() => open(b)} className="rounded-lg bg-red-50 py-2 text-brand-red">Edit</button> : <a href={`tel:${b.customer_phone}`} className="rounded-lg bg-slate-100 py-2 text-center">Call</a>}
             </div>
           </div>); })}
-        {!list.length && <p className="rounded-2xl bg-white p-8 text-center text-sm text-slate-400">No bookings yet</p>}
+        {!list.length && <p className="rounded-2xl bg-white p-8 text-center text-sm text-slate-400">{ready ? "No bookings here" : "Loading…"}</p>}
       </div>
       <div className="hidden overflow-x-auto rounded-2xl border bg-white md:block">
         <table className="w-full text-left text-sm">
@@ -114,7 +114,7 @@ export function BookingsManager({ status }: { status?: string } = {}) {
                   href={`https://wa.me/${(b.customer_phone || "").replace(/\D/g, "").replace(/^0/, "94")}?text=${encodeURIComponent(whatsappSummary(b))}`}>WhatsApp</a>
               </td>
             </tr>); })}
-            {!list.length && <tr><td colSpan={13} className="px-3 py-8 text-center text-slate-400">No bookings yet</td></tr>}
+            {!list.length && <tr><td colSpan={13} className="px-3 py-8 text-center text-slate-400">{ready ? "No bookings here" : "Loading…"}</td></tr>}
           </tbody>
         </table>
       </div>
