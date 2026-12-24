@@ -8,7 +8,7 @@ export type Cost = { date: string; type: "Parts" | "Garage" | "Expense"; plate: 
 export type LedgerDay = { date: string; rentals: number; parts_sales: number; income: number; parts: number; garage: number; expenses: number; cost: number; net: number };
 
 const SL = (c: string) => `date(datetime(${c}, '+330 minutes'))`;
-const KIND: Record<string, string> = { advance: "Advance (rental start)", balance: "Final payment (return)", partial: "Part payment / extension", refund: "Refund" };
+const KIND: Record<string, string> = { advance: "Advance (rental start)", balance: "Final payment (return)", partial: "Part payment / extension", refund: "Refund / correction" };
 export const slToday = () => new Date(Date.now() + 330 * 60e3).toISOString().slice(0, 10);
 export const isDay = (v: string | null): v is string => !!v && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v + "T00:00:00Z"));
 export const addDays = (d: string, n: number) => new Date(Date.parse(d + "T00:00:00Z") + n * 864e5).toISOString().slice(0, 10);

@@ -1,5 +1,6 @@
 import { parseSL, toIsoSL } from "@/lib/time";
-import { resetDueReminders } from "@/lib/sms";
+import { autoSms, resetDueReminders } from "@/lib/sms";
+import { computeInvoice, type BookingRow } from "@/lib/billing/invoice";
 import { NextResponse } from "next/server";
 import { can, getAccess } from "@/lib/auth/requireAdmin";
 import { checkAvailability } from "@/lib/rental";
@@ -13,6 +14,15 @@ const EDITABLE = ["customer_name","customer_phone","customer_email","customer_ni
 const INT = new Set(["extra_km_manual","extra_days","odometer_out","odometer_in","late_fee_lkr","fuel_charge_lkr","damage_charge_lkr","discount_lkr","paid_lkr","deposit_lkr",
   "rental_override_lkr","discount_pct","late_rate_lkr","helmets_out","helmets_in","helmet_rate_lkr","service_charge_lkr","location_charge_lkr","rating"]);
 const NULLABLE = new Set(["extra_km_manual","rental_override_lkr","helmets_in","rating"]);
+
+// Money received on this save. Kept apart from the other fields so it always creates a payment record (Finance / Daily report).
+function received(body: Record<string, unknown>) {
+  const v = body.payment_received; if (v === undefined || v === null || v === "") return 0;
+  const n = Number(v); if (!Number.isInteger(n) || n < 0) throw new Error("Payment received must be a whole positive number");
+  return n;
+}
+const payRow = (DB: NonNullable<Awaited<ReturnType<typeof cfEnv>>["DB"]>, id: string, amount: number, method: unknown, kind: string, ref: string) =>
+  DB.prepare("INSERT INTO payments (id,booking_id,amount_lkr,method,kind,reference,status) VALUES (?,?,?,?,?,?,'confirmed')").bind(uid(), id, amount, method ? String(method) : "cash", kind, ref);
 
 async function guard() {
   if (!(await can("rentals")) && !(await can("pos"))) return { err: NextResponse.json({ error: "Forbidden" }, { status: 403 }) };
@@ -45,38 +55,59 @@ function clean(body: Record<string, unknown>) {
 export async function PATCH(req: Request) {
   const g = await guard(); if (g.err) return g.err;
   const body = (await req.json()) as Record<string, unknown>;
-  let data; try { data = clean(body); } catch (e) { return NextResponse.json({ error: (e as Error).message }, { status: 400 }); }
-  const keys = Object.keys(data); if (!keys.length) return NextResponse.json({ ok: true });
-  const cur = (await g.DB!.prepare("SELECT * FROM bookings WHERE id=?").bind(String(body.id)).all<{ odometer_out: number | null; odometer_in: number | null; return_at: string | null; status: string }>()).results[0];
+  let data, pay = 0; try { data = clean(body); pay = received(body); } catch (e) { return NextResponse.json({ error: (e as Error).message }, { status: 400 }); }
+  const cur = (await g.DB!.prepare("SELECT b.*, m.name AS model_name, m.daily_rate_lkr, m.weekly_rate_lkr, m.monthly_rate_lkr FROM bookings b JOIN bike_models m ON m.id=b.model_id WHERE b.id=?").bind(String(body.id)).all<BookingRow>()).results[0];
   if (!cur) return NextResponse.json({ error: "Booking not found" }, { status: 404 });
   const acc = await getAccess();
   // Rental amounts, deposits and dates lock at commencement. After that only the Admin may edit the rental / bill (audited).
   if (acc?.role !== "admin" && ["active", "returned", "completed"].includes(cur.status)) return NextResponse.json({ error: "This rental has started — only the Admin can edit rental records and bills" }, { status: 403 });
   if (acc?.role !== "admin" && data.status && ["active", "returned", "completed"].includes(String(data.status))) return NextResponse.json({ error: "Use the POS to hand over or return bikes" }, { status: 403 });
+  // "Total paid" is never overwritten silently: a correction is written to the payment records as the difference.
+  const paidNow = cur.paid_lkr || 0; let fix = 0;
+  if ("paid_lkr" in data) {
+    fix = (data.paid_lkr as number) - paidNow; delete data.paid_lkr;
+    if (fix && (Number(body.paid_before) !== paidNow || body.paid_before == null)) return NextResponse.json({ error: "The paid amount changed since this page was opened — refresh the page and try again" }, { status: 409 });
+    if (fix && pay) return NextResponse.json({ error: "Enter a new payment or correct the total paid — not both together" }, { status: 400 });
+  }
+  const delta = pay || fix, paid = paidNow + delta;
+  const inv = computeInvoice({ ...cur, ...data, paid_lkr: paid } as BookingRow);
+  // Same rule as the POS return: a returned rental is completed once nothing is owed.
+  if (pay && cur.status === "returned" && (data.status ?? "returned") === "returned" && inv.balance <= 0) data.status = "completed";
+  const keys = Object.keys(data); if (!keys.length && !delta) return NextResponse.json({ ok: true });
   const before = Object.fromEntries(keys.map((k) => [k, (cur as Record<string, unknown>)[k]]));
   const oo = (data.odometer_out ?? cur.odometer_out) as number | null, oi = (data.odometer_in ?? cur.odometer_in) as number | null;
   if (oo != null && oi != null && oi < oo) return NextResponse.json({ error: "Return odometer cannot be lower than handover odometer" }, { status: 400 });
-  await g.DB!.batch([
-    g.DB!.prepare(`UPDATE bookings SET ${keys.map((k) => `${k}=?`).join(",")}, updated_at=CURRENT_TIMESTAMP WHERE id=?`).bind(...keys.map((k) => data[k]), String(body.id)),
-    g.DB!.prepare(`INSERT INTO audit_logs (actor,action,entity,entity_id,detail) VALUES (?,?,'bookings',?,?)`).bind(acc?.user ?? "?", ["active", "returned", "completed"].includes(cur.status) ? "edit_bill" : "edit_booking", String(body.id), JSON.stringify({ before, after: data }).slice(0, 4000)),
-  ]);
+  const ref = /^[a-z0-9-]{8,40}$/i.test(String(body.payment_ref || "")) ? String(body.payment_ref) : uid();
+  const audit = delta ? { payment: { type: pay ? "received" : "correction", amount: delta, method: data.payment_method || "cash", paid_before: paidNow, paid_after: paid } } : {};
+  try { await g.DB!.batch([
+    ...(delta ? [payRow(g.DB!, String(body.id), Math.abs(delta), data.payment_method, delta < 0 ? "refund" : ["returned", "completed"].includes(cur.status) ? "balance" : cur.status === "active" ? "partial" : "advance", `RCPT-${cur.booking_number}-${ref}`)] : []),
+    g.DB!.prepare(`UPDATE bookings SET ${[...keys.map((k) => `${k}=?`), "paid_lkr=COALESCE(paid_lkr,0)+?"].join(",")}, updated_at=CURRENT_TIMESTAMP WHERE id=?`).bind(...keys.map((k) => data[k]), delta, String(body.id)),
+    g.DB!.prepare(`INSERT INTO audit_logs (actor,action,entity,entity_id,detail) VALUES (?,?,'bookings',?,?)`).bind(acc?.user ?? "?", ["active", "returned", "completed"].includes(cur.status) ? "edit_bill" : "edit_booking", String(body.id), JSON.stringify({ ...audit, before, after: data }).slice(0, 4000)),
+  ]); } catch (e) {
+    if (/UNIQUE/i.test(String(e))) return NextResponse.json({ error: "This payment is already saved — refresh the page to see it" }, { status: 409 });
+    throw e;
+  }
   if (data.return_at && parseSL(String(data.return_at)).getTime() !== parseSL(cur.return_at).getTime()) await resetDueReminders(g.DB!, String(body.id));
-  return NextResponse.json({ ok: true });
+  if (pay) await autoSms(g.DB!, "payment_received", String(data.customer_phone ?? cur.customer_phone ?? ""), { name: data.customer_name ?? cur.customer_name, bike: cur.model_name, plate: data.unit_plate ?? cur.unit_plate ?? "", booking: cur.booking_number, amount: pay, balance: inv.balance, total: inv.total,
+    return_date: parseSL(String(data.return_at ?? cur.return_at)).toLocaleString("en-LK", { timeZone: "Asia/Colombo", dateStyle: "medium", timeStyle: "short" }) }).catch(() => null);
+  return NextResponse.json({ ok: true, received: pay, paid, balance: inv.balance });
 }
 
 const row0 = (d: Record<string, unknown>) => d.status ?? "approved";
 export async function POST(req: Request) {
   const g = await guard(); if (g.err) return g.err;
   const body = (await req.json()) as Record<string, unknown>;
-  let data; try { data = clean(body); } catch (e) { return NextResponse.json({ error: (e as Error).message }, { status: 400 }); }
+  let data, pay = 0; try { data = clean(body); pay = received(body) || Number(data.paid_lkr) || 0; } catch (e) { return NextResponse.json({ error: (e as Error).message }, { status: 400 }); }
+  if (pay) data.paid_lkr = pay;
   const m = await g.DB!.prepare("SELECT deposit_lkr FROM bike_models WHERE id=?").bind(String(data.model_id)).all<{ deposit_lkr: number }>();
   if (!m.results[0] || !data.pickup_at || !data.return_at) return NextResponse.json({ error: "Bike, pickup and return are required" }, { status: 400 });
   if (["approved", "active"].includes(String(row0(data)))) { const err = await checkAvailability(g.DB!, String(data.model_id), String(data.pickup_at), String(data.return_at), data.unit_plate as string); if (err) return NextResponse.json({ error: err }, { status: 409 }); }
   const id = uid(), num = `BK-${new Date().toISOString().slice(0, 10).replace(/-/g, "")}-${id.slice(0, 5).toUpperCase()}`;
   const row = { rental_plan: "daily", status: "approved", deposit_lkr: m.results[0].deposit_lkr, ...data };
   const keys = Object.keys(row);
-  await g.DB!.prepare(`INSERT INTO bookings (id,booking_number,estimated_rental_lkr,${keys.join(",")}) VALUES (?,?,0,${keys.map(() => "?").join(",")})`)
-    .bind(id, num, ...keys.map((k) => (row as Record<string, unknown>)[k])).run();
+  await g.DB!.batch([g.DB!.prepare(`INSERT INTO bookings (id,booking_number,estimated_rental_lkr,${keys.join(",")}) VALUES (?,?,0,${keys.map(() => "?").join(",")})`)
+    .bind(id, num, ...keys.map((k) => (row as Record<string, unknown>)[k])),
+    ...(pay ? [payRow(g.DB!, id, pay, data.payment_method, "advance", `RCPT-${num}`)] : [])]);
   return NextResponse.json({ ok: true, id }, { status: 201 });
 }
 

@@ -14,6 +14,8 @@ export function BookingsManager({ status }: { status?: string } = {}) {
   const [models, setModels] = useState<Model[]>([]);
   const [edit, setEdit] = useState<Partial<BookingRow> | null>(null);
   const [q, setQ] = useState(""); const [msg, setMsg] = useState(""); const [admin, setAdmin] = useState(false);
+  const [pay, setPay] = useState(""); const [fixPaid, setFixPaid] = useState<string | null>(null); const [payRef, setPayRef] = useState(""); const [saving, setSaving] = useState(false); const [err, setErr] = useState("");
+  const open = (b: Partial<BookingRow>) => { setPay(""); setFixPaid(null); setErr(""); setPayRef(Array.from(crypto.getRandomValues(new Uint8Array(8)), (x) => x.toString(16).padStart(2, "0")).join("")); setEdit(b); };
   useEffect(() => { fetch("/api/admin/me").then((r) => r.json()).then((a) => setAdmin(a?.role === "admin")).catch(() => null); }, []);
   const started = (b: Partial<BookingRow>) => ["active", "returned", "completed"].includes(String(b.status));
   async function del(b: BookingRow) { if (!confirm(`Delete ${b.booking_number}? This removes the rental record and its payments. This is logged.`)) return;
@@ -25,11 +27,17 @@ export function BookingsManager({ status }: { status?: string } = {}) {
   useEffect(() => { load(); }, [load]);
 
   async function save() {
-    if (!edit) return;
-    const body = edit;
-    const r = await fetch("/api/admin/bookings", { method: edit.id ? "PATCH" : "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
-    const d = await r.json(); if (!r.ok) return setMsg(d.error);
-    setMsg("Saved ✓"); setEdit(null); load();
+    if (!edit || saving) return;
+    if (fixPaid === "") return setErr("Enter the correct total paid (0 if nothing was paid)");
+    if (+pay && preview && +pay > preview.balance + +pay && !confirm(`This is more than the balance due (${formatLKR(Math.max(0, preview.balance + +pay))}). Save ${formatLKR(+pay)} anyway?`)) return;
+    const { paid_lkr: _paid, ...rest } = edit; // the total paid only changes through a payment or a correction
+    const body = { ...rest, ...(fixPaid != null ? { paid_lkr: fixPaid, paid_before: edit.paid_lkr || 0 } : { payment_received: pay }), payment_ref: payRef };
+    setSaving(true); setErr("");
+    try {
+      const r = await fetch("/api/admin/bookings", { method: edit.id ? "PATCH" : "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+      const d = await r.json(); if (!r.ok) return setErr(d.error || "Could not save");
+      setMsg(+pay ? `Payment ${formatLKR(+pay)} saved ✓` : "Saved ✓"); setEdit(null); load();
+    } catch { setErr("Could not save — check the internet connection and try again"); } finally { setSaving(false); }
   }
   const extend = (days: number) => edit && setEdit({ ...edit, extra_days: (Number(edit.extra_days) || 0) + days,
     return_at: new Date(new Date(edit.return_at || Date.now()).getTime() + days * 864e5).toISOString() });
@@ -42,14 +50,14 @@ export function BookingsManager({ status }: { status?: string } = {}) {
   const preview = edit?.model_id && edit.pickup_at && edit.return_at ? (() => {
     const base = rows.find((r) => r.model_id === edit.model_id); if (!base) return null;
     return computeInvoice({ ...base, ...edit, extra_days: +(edit.extra_days || 0), odometer_in: edit.odometer_in ? +edit.odometer_in : null, odometer_out: edit.odometer_out ? +edit.odometer_out : null, extra_km_manual: edit.extra_km_manual ? +edit.extra_km_manual : null,
-      late_fee_lkr: +(edit.late_fee_lkr || 0), fuel_charge_lkr: +(edit.fuel_charge_lkr || 0), damage_charge_lkr: +(edit.damage_charge_lkr || 0), discount_lkr: +(edit.discount_lkr || 0), paid_lkr: +(edit.paid_lkr || 0) } as BookingRow);
+      late_fee_lkr: +(edit.late_fee_lkr || 0), fuel_charge_lkr: +(edit.fuel_charge_lkr || 0), damage_charge_lkr: +(edit.damage_charge_lkr || 0), discount_lkr: +(edit.discount_lkr || 0), paid_lkr: fixPaid != null ? +fixPaid : +(edit.paid_lkr || 0) + +pay } as BookingRow);
   })() : null;
 
   return (
     <div>
       <div className="mb-4 flex flex-wrap gap-2">
         <input placeholder="🔍 Search name, phone, NIC, plate…" value={q} onChange={(e) => setQ(e.target.value)} className={inp + " w-full bg-white py-2.5 sm:max-w-sm"} />
-        <button onClick={() => setEdit({ rental_plan: "daily", status: "approved", extra_days: 0, pickup_at: new Date().toISOString(), return_at: new Date(Date.now() + 864e5).toISOString() })}
+        <button onClick={() => open({ rental_plan: "daily", status: "approved", extra_days: 0, pickup_at: new Date().toISOString(), return_at: new Date(Date.now() + 864e5).toISOString() })}
           className="w-full rounded-xl bg-brand-red px-4 py-3 text-sm font-bold text-white shadow sm:w-auto sm:py-2">+ New booking</button>
         {msg && <span className="self-center text-sm font-semibold text-brand-deep">{msg}</span>}
       </div>
@@ -73,7 +81,7 @@ export function BookingsManager({ status }: { status?: string } = {}) {
             <div className="mt-2 grid grid-cols-3 gap-1.5 text-xs font-bold">
               <Link href={`/admin/invoice/${b.id}`} className="rounded-lg bg-slate-900 py-2 text-center text-white">Invoice</Link>
               <a target="_blank" rel="noopener noreferrer" className="rounded-lg bg-emerald-600 py-2 text-center text-white" href={`https://wa.me/${(b.customer_phone || "").replace(/\D/g, "").replace(/^0/, "94")}?text=${encodeURIComponent(whatsappSummary(b))}`}>WhatsApp</a>
-              {(admin || !started(b)) ? <button onClick={() => setEdit(b)} className="rounded-lg bg-red-50 py-2 text-brand-red">Edit</button> : <a href={`tel:${b.customer_phone}`} className="rounded-lg bg-slate-100 py-2 text-center">Call</a>}
+              {(admin || !started(b)) ? <button onClick={() => open(b)} className="rounded-lg bg-red-50 py-2 text-brand-red">Edit</button> : <a href={`tel:${b.customer_phone}`} className="rounded-lg bg-slate-100 py-2 text-center">Call</a>}
             </div>
           </div>); })}
         {!list.length && <p className="rounded-2xl bg-white p-8 text-center text-sm text-slate-400">No bookings yet</p>}
@@ -96,7 +104,7 @@ export function BookingsManager({ status }: { status?: string } = {}) {
               <td className={`px-3 py-2 font-bold ${i.balance > 0 ? "text-brand-red" : "text-emerald-600"}`}>{formatLKR(i.balance)}</td>
               <td className="px-3 py-2"><span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-bold">{b.status}</span></td>
               <td className="whitespace-nowrap px-3 py-2">
-                {(admin || !started(b)) && <button onClick={() => setEdit(b)} className="mr-2 text-xs font-bold text-brand-red">Edit</button>}
+                {(admin || !started(b)) && <button onClick={() => open(b)} className="mr-2 text-xs font-bold text-brand-red">Edit</button>}
                 {admin && <button onClick={() => del(b)} className="mr-2 text-xs font-bold text-slate-400">Delete</button>}
                 <Link href={`/admin/invoice/${b.id}`} className="mr-2 text-xs font-bold text-slate-700">Invoice</Link>
                 <a target="_blank" rel="noopener noreferrer" className="text-xs font-bold text-emerald-600"
@@ -113,6 +121,19 @@ export function BookingsManager({ status }: { status?: string } = {}) {
           <div className="max-h-[92vh] w-full max-w-3xl overflow-y-auto rounded-t-3xl bg-white p-5 pb-[max(env(safe-area-inset-bottom),20px)] sm:rounded-2xl" onClick={(e) => e.stopPropagation()}>
             <h2 className="mb-3 text-lg font-extrabold">{edit.id ? `Edit ${edit.booking_number}` : "New booking"}</h2>
             {edit.id && started(edit) && <p className="mb-3 rounded-lg bg-amber-50 p-2 text-xs font-bold text-amber-800">This rental has started — Admin edit. Every change is saved to the audit log with before/after values.</p>}
+            <div className="mb-4 rounded-2xl border-2 border-emerald-300 bg-emerald-50 p-3">
+              <h3 className="text-sm font-extrabold text-emerald-900">💵 {edit.id ? "Payment received" : "Advance received"}</h3>
+              <div className="my-2 grid grid-cols-3 gap-2 text-xs text-slate-600"><div>Total bill<br /><b className="text-sm text-slate-900">{preview ? formatLKR(preview.total) : "—"}</b></div>
+                <div>{fixPaid != null ? "Correct total paid" : "Already paid"}<br />{fixPaid != null ? <input inputMode="numeric" aria-label="Correct total paid" className={inp + " bg-white"} value={fixPaid} onChange={(e) => setFixPaid(e.target.value.replace(/\D/g, ""))} /> : <b className="text-sm text-emerald-700">{formatLKR(edit.paid_lkr || 0)}</b>}</div>
+                <div>Balance after this<br /><b className={`text-sm ${preview && preview.balance > 0 ? "text-brand-red" : "text-emerald-700"}`}>{preview ? formatLKR(preview.balance) : "—"}</b></div></div>
+              <div className="grid grid-cols-2 gap-2">
+                {fixPaid == null && <label className="text-xs font-bold text-slate-600">Amount received now (Rs)<input inputMode="numeric" placeholder="0" className={inp + " bg-white py-2.5 text-base font-bold"} value={pay} onChange={(e) => setPay(e.target.value.replace(/\D/g, ""))} /></label>}
+                <label className="text-xs font-bold text-slate-600">Payment method<select className={inp + " bg-white py-2.5 text-base"} value={edit.payment_method || "cash"} onChange={(e) => setEdit({ ...edit, payment_method: e.target.value })}>
+                  {[...new Set(["cash", "bank transfer", "card", edit.payment_method || "cash"])].map((p) => <option key={p}>{p}</option>)}</select></label></div>
+              <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+                {fixPaid == null && preview && preview.balance > 0 ? <button type="button" onClick={() => setPay(String(preview.balance + +pay))} className="rounded-lg bg-emerald-600 px-3 py-2 text-xs font-bold text-white">Full balance: {formatLKR(preview.balance + +pay)}</button> : <span />}
+                {edit.id && <button type="button" onClick={() => { setPay(""); setFixPaid(fixPaid == null ? String(edit.paid_lkr || 0) : null); }} className="text-xs font-bold text-slate-500 underline">{fixPaid == null ? "Wrong amount entered before? Correct total paid" : "Cancel correction"}</button>}</div>
+            </div>
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
               {F("customer_name", "Customer name")}{F("customer_phone", "Phone")}{F("customer_nic", "NIC")}
               <label className="text-xs font-bold text-slate-600">Bike<select className={inp} value={edit.model_id || ""} onChange={(e) => setEdit({ ...edit, model_id: e.target.value })}>
@@ -128,22 +149,21 @@ export function BookingsManager({ status }: { status?: string } = {}) {
                 <button type="button" onClick={() => (edit.extra_days || 0) > 0 && extend(-1)} className="rounded bg-slate-200 px-2 py-1">−1</button></div>
               {F("unit_plate", "Number plate")}{F("odometer_out", "Odometer out (km)", "number")}{F("odometer_in", "Odometer in (km)", "number")}{F("extra_km_manual", "Extra km (manual, overrides)", "number")}{F("late_fee_lkr", "Late fee (Rs)", "number")}
               {F("fuel_charge_lkr", "Fuel charge (Rs)", "number")}{F("damage_charge_lkr", "Damage (Rs)", "number")}{F("discount_lkr", "Discount (Rs)", "number")}
-              {F("paid_lkr", "Total paid (Rs)", "number")}{F("deposit_lkr", "Deposit (Rs)", "number")}
+              {F("deposit_lkr", "Deposit (Rs)", "number")}
               {F("rental_override_lkr", "Rental amount override (Rs)", "number")}{F("discount_pct", "Discount %", "number")}{F("late_rate_lkr", "Late fee per 24h (Rs)", "number")}
               {F("location_charge_lkr", "Pickup/drop-off charge (Rs)", "number")}{F("helmets_out", "Helmets out", "number")}{F("helmets_in", "Helmets in", "number")}{F("helmet_rate_lkr", "Missing helmet Rs each", "number")}
               <label className="text-xs font-bold text-slate-600">Wash & wax / Oil spray<select className={inp} value={edit.service_kind ? "wash_oil" : ""} onChange={(e) => setEdit({ ...edit, service_kind: e.target.value || null })}><option value="">None</option><option value="wash_oil">Wash & wax / Oil spray</option></select></label>
               {F("service_charge_lkr", "Service charge (Rs)", "number")}
               <label className="text-xs font-bold text-slate-600">Actual return<input type="datetime-local" className={inp} value={toLocal(edit.actual_return_at || "")} onChange={(e) => setEdit({ ...edit, actual_return_at: fromLocal(e.target.value) })} /></label>
-              <label className="text-xs font-bold text-slate-600">Payment method<select className={inp} value={edit.payment_method || ""} onChange={(e) => setEdit({ ...edit, payment_method: e.target.value })}>
-                {["", "cash", "bank transfer", "card"].map((p) => <option key={p}>{p}</option>)}</select></label>
             </div>
             <label className="mt-3 block text-xs font-bold text-slate-600">Notes<textarea className={inp} value={edit.notes || ""} onChange={(e) => setEdit({ ...edit, notes: e.target.value })} /></label>
             {preview && <div className="mt-3 grid grid-cols-2 gap-2 rounded-xl bg-slate-50 p-3 text-sm sm:grid-cols-4">
               <div>Allowance<br /><b>{preview.allowanceKm} km</b></div><div>Used<br /><b>{preview.usedKm ?? "—"} km</b></div>
               <div>Total<br /><b>{formatLKR(preview.total)}</b></div><div>Balance<br /><b className="text-brand-red">{formatLKR(preview.balance)}</b></div></div>}
+            {err && <p role="alert" className="mt-3 rounded-lg bg-red-50 p-3 text-sm font-bold text-brand-red">{err}</p>}
             <div className="mt-4 flex justify-end gap-2">
               <button onClick={() => setEdit(null)} className="rounded-lg border px-4 py-2 text-sm font-bold">Cancel</button>
-              <button onClick={save} className="rounded-lg bg-brand-red px-5 py-2 text-sm font-bold text-white">Save</button>
+              <button onClick={save} disabled={saving} className="rounded-lg bg-brand-red px-5 py-2 text-sm font-bold text-white disabled:opacity-50">{saving ? "Saving…" : +pay ? `Save payment ${formatLKR(+pay)}` : "Save"}</button>
             </div>
           </div>
         </div>)}
