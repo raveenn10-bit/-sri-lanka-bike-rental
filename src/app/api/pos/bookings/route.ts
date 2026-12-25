@@ -12,13 +12,24 @@ const fmt = (iso: string) => new Date(iso).toLocaleString("en-GB", { timeZone: "
 const OPEN = ["pending", "approved"];
 const validPhone = (p: string) => /^94\d{9}$/.test(toIntl(p));
 
-async function confirmationText(DB: D1, rows: { booking_number: string; customer_name: string; model_name: string; pickup_at: string; return_at: string; pickup_location: string | null; paid_lkr: number }[]) {
+async function confirmationText(DB: D1, rows: { booking_number: string; customer_name: string; model_name: string; pickup_at: string; return_at: string; pickup_location: string | null; paid_lkr: number; total: number }[]) {
   const b = rows[0];
   const t = (await DB.prepare("SELECT body FROM sms_templates WHERE id='booking_confirmed'").all<{ body: string }>()).results[0]?.body
     || "Dear {name}, your booking {booking} is confirmed. Bike: {bike}. Pickup: {pickup_date}. Return: {return_date}. Pickup at {pickup_location}. Once confirmed, cancellations, refunds and changes are not permitted. Call 0774578474 - SLBR";
+  const paid = rows.reduce((a, r) => a + (r.paid_lkr || 0), 0), balance = Math.max(0, rows.reduce((a, r) => a + r.total, 0) - paid);
+  const rs = (v: number) => v.toLocaleString("en-US");
+  // Advance already paid: always shown, even if the saved template has no place for it (added before the terms).
+  const line = `Advance paid: Rs.${rs(paid)}. Balance: Rs.${rs(balance)}. `;
+  const at = t.search(/Once confirmed/i) >= 0 ? t.search(/Once confirmed/i) : t.search(/Call \d/i);
+  const body = !paid || t.includes("{amount}") ? t : at >= 0 ? t.slice(0, at) + line + t.slice(at) : `${t.trimEnd()} ${line.trim()}`;
   const vars = { name: b.customer_name, booking: rows.map((r) => r.booking_number).join(", "), bike: rows.length > 1 ? `${rows.length} x ${b.model_name}` : b.model_name,
-    pickup_date: fmt(b.pickup_at), return_date: fmt(b.return_at), pickup_location: b.pickup_location || "our Pannipitiya office", amount: rows.reduce((a, r) => a + (r.paid_lkr || 0), 0) };
-  return render(t, vars);
+    pickup_date: fmt(b.pickup_at), return_date: fmt(b.return_at), pickup_location: b.pickup_location || "our Pannipitiya office", amount: rs(paid), balance: rs(balance) };
+  return render(body, vars);
+}
+// Bill of a saved booking: rates come from the bike model, less its current % offer.
+function billOf(cur: BookingRow & { model_discount_pct: number | null }) {
+  const off = (v: number) => Math.round((v * (100 - Math.min(90, Number(cur.model_discount_pct) || 0))) / 100);
+  return computeInvoice({ ...cur, daily_rate_lkr: off(cur.daily_rate_lkr), weekly_rate_lkr: off(cur.weekly_rate_lkr), monthly_rate_lkr: off(cur.monthly_rate_lkr) }).total;
 }
 type D1 = NonNullable<Awaited<ReturnType<typeof cfEnv>>["DB"]>;
 
@@ -73,7 +84,7 @@ export async function POST(req: Request) {
     await DB.batch([DB.prepare(`DELETE FROM payments WHERE booking_id IN (${rows.map(() => "?").join(",")})`).bind(...rows.map((r) => r.id)), DB.prepare(`DELETE FROM bookings WHERE id IN (${rows.map(() => "?").join(",")})`).bind(...rows.map((r) => r.id))]);
     return NextResponse.json({ error: `Another booking just took the last ${bike.name} for these dates — please choose another bike or dates` }, { status: 409 });
   }
-  const text = await confirmationText(DB, rows.map((r) => ({ booking_number: r.booking_number, customer_name: name, model_name: bike.name, pickup_at: start, return_at: end, pickup_location: loc.pickup, paid_lkr: 0 })));
+  const text = await confirmationText(DB, rows.map((r, i) => ({ booking_number: r.booking_number, customer_name: name, model_name: bike.name, pickup_at: start, return_at: end, pickup_location: loc.pickup, paid_lkr: i === 0 ? advance : 0, total: r.total })));
   let sms = "not sent";
   if (b.send_sms !== "0") sms = (await sendSms(DB, phone, text, "booking_confirmed").then(() => "sent").catch(() => "failed"));
   return NextResponse.json({ ok: true, bookings: rows, total: rows.reduce((a, r) => a + r.total, 0), advance, confirmation: text, sms }, { status: 201 });
@@ -90,7 +101,7 @@ export async function PATCH(req: Request) {
 
   if (b.action === "confirm") { // (re)send the confirmation by SMS and return the text for WhatsApp / copy
     const text = await confirmationText(DB, [{ booking_number: cur.booking_number, customer_name: cur.customer_name || "", model_name: cur.model_name, pickup_at: cur.pickup_at, return_at: cur.return_at,
-      pickup_location: (cur as { pickup_location?: string | null }).pickup_location ?? null, paid_lkr: cur.paid_lkr || 0 }]);
+      pickup_location: (cur as { pickup_location?: string | null }).pickup_location ?? null, paid_lkr: cur.paid_lkr || 0, total: billOf(cur) }]);
     const sms = b.send_sms === "1" && cur.customer_phone ? await sendSms(DB, cur.customer_phone, text, "booking_confirmed").then(() => "sent").catch(() => "failed") : "not sent";
     return NextResponse.json({ ok: true, confirmation: text, sms });
   }
@@ -100,7 +111,7 @@ export async function PATCH(req: Request) {
     await DB.batch([DB.prepare("UPDATE bookings SET status='approved', updated_at=CURRENT_TIMESTAMP WHERE id=? AND status='pending'").bind(cur.id),
       DB.prepare("INSERT INTO audit_logs (actor,action,entity,entity_id,detail) VALUES (?,'pos_booking_approve','bookings',?,'')").bind(acc?.user ?? "pos", cur.id)]);
     const text = await confirmationText(DB, [{ booking_number: cur.booking_number, customer_name: cur.customer_name || "", model_name: cur.model_name, pickup_at: cur.pickup_at, return_at: cur.return_at,
-      pickup_location: (cur as { pickup_location?: string | null }).pickup_location ?? null, paid_lkr: cur.paid_lkr || 0 }]);
+      pickup_location: (cur as { pickup_location?: string | null }).pickup_location ?? null, paid_lkr: cur.paid_lkr || 0, total: billOf(cur) }]);
     const sms = cur.customer_phone ? await sendSms(DB, cur.customer_phone, text, "booking_confirmed").then(() => "sent").catch(() => "failed") : "not sent";
     return NextResponse.json({ ok: true, confirmation: text, sms });
   }
