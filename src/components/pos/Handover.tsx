@@ -15,7 +15,7 @@ export function Handover({ booking, onStarted }: { booking: BookingRow & { custo
   const [cust, setCust] = useState<Cust | null>(null); const [docs, setDocs] = useState<Docs | null>(null); const [looked, setLooked] = useState(false);
   const [lookup, setLookup] = useState(""); const [register, setRegister] = useState(false);
   const [f, setF] = useState({ unit_plate: booking.unit_plate || "", odometer_out: "", helmets_out: "1", extra_helmet_rate: "100", deposit: "", late_rate: "3000", rental_override: "", discount_pct: "", discount_lkr: "", amount: "", method: "cash" });
-  const [override, setOverride] = useState(false); const [otp, setOtp] = useState<string | null>(null);
+  const [override, setOverride] = useState(false); const [otp, setOtp] = useState<string | null>(null); const [otpTrig, setOtpTrig] = useState(0);
   const [busy, setBusy] = useState(false); const [msg, setMsg] = useState("");
   const find = useCallback(async (q: string) => {
     if (!q) return;
@@ -34,7 +34,7 @@ export function Handover({ booking, onStarted }: { booking: BookingRow & { custo
     const r = await fetch("/api/pos", { method: "PATCH", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ id: booking.id, action: "start", customer_id: cust?.id, foreign_override: override ? "1" : "", otp_id: otp, ...f }) });
     const d = await r.json(); setBusy(false);
-    if (!r.ok) return setMsg(d.error);
+    if (!r.ok) { if (/OTP/i.test(d.error)) { setOtpTrig((t) => t + 1); return setMsg("The verification has expired — a new code was sent to the customer"); } return setMsg(d.error); }
     onStarted(d);
   }
   const inp = "mt-1 w-full rounded-xl border border-slate-200 px-3 py-2.5 text-base sm:text-sm";
@@ -74,7 +74,7 @@ export function Handover({ booking, onStarted }: { booking: BookingRow & { custo
       </div>
 
       {/* Step 3: verify & start */}
-      {cust && !cust.is_banned && docsOk && <OtpGate key={cust.id} phone={cust.phone} purpose="rental_start" onChange={setOtp} />}
+      {cust && !cust.is_banned && docsOk && <OtpGate key={cust.id} phone={cust.phone} purpose="rental_start" trigger={otpTrig} onChange={setOtp} />}
       {msg && <p className="rounded-xl bg-red-50 p-2 text-sm font-bold text-brand-red">{msg}</p>}
       <button disabled={busy || !cust || !!cust.is_banned || !docsOk} onClick={start} className="w-full rounded-2xl bg-brand-red py-4 text-lg font-extrabold text-white disabled:opacity-40">{busy ? "Starting…" : "Hand over bike — start rental"}</button>
 

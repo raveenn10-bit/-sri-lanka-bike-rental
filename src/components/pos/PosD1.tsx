@@ -31,10 +31,24 @@ export function PosD1() {
   const [cust, setCust] = useState<{ customer_type?: string; is_banned?: number; ban_reason?: string; photo_key?: string } | null>(null);
   const [docs, setDocs] = useState<{ foreign: boolean; count: number; passportLicence: boolean } | null>(null); const [ratings, setRatings] = useState<{ rating: number; booking_number: string }[]>([]);
   const [x, setX] = useState({ helmets_out: "1", extra_helmet_rate: "100", late_rate: "3000", rental_override: "", deposit: "", discount_pct: "", discount_lkr: "" });
-  const [override, setOverride] = useState(false); const [terms, setTerms] = useState(false);
+  const [override, setOverride] = useState(false); const [terms, setTerms] = useState(false); const [tick, setTick] = useState(0);
   useEffect(() => { const id = new URLSearchParams(location.search).get("return"); if (id) { setOpenId(id); setMode("return"); history.replaceState(null, "", "/pos"); } }, []);
   useEffect(() => { fetch("/api/pos").then(async (r) => { const d = await r.json(); if (r.ok) { setBikes(d.bikes); setLocs(d.locations || []); } else setMsg(d.error); }); }, []);
   const end = useMemo(() => local(new Date(new Date(iso(start)).getTime() + PLAN_H[plan] * units * 3.6e6)), [start, plan, units]);
+  // Bikes really free for the chosen dates (confirmed bookings and rentals both hold a bike)
+  type Holder = { id: string; model_id: string; booking_number: string; customer_name: string; customer_phone: string; unit_plate: string | null; status: string; pickup_at: string; return_at: string };
+  const [avail, setAvail] = useState<{ free: Record<string, number>; holders: Holder[] } | null>(null);
+  useEffect(() => {
+    if (mode !== "new" || done || !start) return; let live = true;
+    const t = setTimeout(() => fetch(`/api/pos/bookings?from=${encodeURIComponent(start)}&to=${encodeURIComponent(end)}`).then((r) => (r.ok ? r.json() : null)).then((d) => {
+      if (live) setAvail(d ? { free: Object.fromEntries(d.models.map((m: { id: string; free: number }) => [m.id, m.free])), holders: d.holders || [] } : null); }), 250);
+    return () => { live = false; clearTimeout(t); };
+  }, [start, end, mode, done, tick]);
+  const freeOf = (id: string) => (avail ? avail.free[id] ?? 0 : null);
+  const holders = bike && avail ? avail.holders.filter((h) => h.model_id === bike.id) : [];
+  const full = !!bike && freeOf(bike.id) === 0;
+  const own = c.phone ? holders.find((h) => h.status === "approved" && h.customer_phone === c.phone) : undefined;
+  const when = (s: string) => new Date(s).toLocaleString("en-GB", { timeZone: "Asia/Colombo", day: "numeric", month: "short", hour: "numeric", minute: "2-digit", hour12: true });
   const foreign = cust?.customer_type === "foreign";
   const deposit = x.deposit !== "" ? Number(x.deposit) : foreign ? 30000 : 10000;
   const lp = locs.find((l) => l.id === pick), ld = locs.find((l) => l.id === drop);
@@ -52,10 +66,10 @@ export function PosD1() {
     if (!bike) return setMsg("Select a bike"); setBusy(true); setMsg("");
     const r = await fetch("/api/pos", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...c, ...x, customer_id: custId, pickup_location: pick, dropoff_location: drop, foreign_override: override ? "1" : "", accept_terms: terms ? "1" : "", model_id: bike.id, plan, pickup_at: iso(start), return_at: iso(end), advance, method, odometer_out: odo, unit_plate: plate, otp_id: otpOverride ?? otpId, idempotency_key: key }) });
     const d = await r.json(); setBusy(false);
-    if (!r.ok) { if (/OTP/i.test(d.error)) { pending.current = true; setOtpTrig((t) => t + 1); return setMsg("OTP sent — enter the customer's code"); } return setMsg(d.error); }
+    if (!r.ok) { if (/OTP/i.test(d.error)) { pending.current = true; setOtpTrig((t) => t + 1); return setMsg("Customer verification needed — enter the 6-digit code sent to the customer"); } setTick((t) => t + 1); return setMsg(d.error); }
     setDone(d);
   }
-  const reset = () => { setDone(null); setBike(null); setC({ full_name: "", phone: "", nic: "" }); setAdvance(""); setOdo(""); setPlate(""); setLookup(""); setCustId(null); setCust(null); setDocs(null); setRatings([]); setOverride(false); setTerms(false); setPick("office"); setDrop("office"); setX({ helmets_out: "1", extra_helmet_rate: "100", late_rate: "3000", rental_override: "", deposit: "", discount_pct: "", discount_lkr: "" }); setKey(crypto.randomUUID()); setMsg(""); };
+  const reset = () => { setStart(local(new Date())); setTick((t) => t + 1); setOtpId(null); pending.current = false; setDone(null); setBike(null); setC({ full_name: "", phone: "", nic: "" }); setAdvance(""); setOdo(""); setPlate(""); setLookup(""); setCustId(null); setCust(null); setDocs(null); setRatings([]); setOverride(false); setTerms(false); setPick("office"); setDrop("office"); setX({ helmets_out: "1", extra_helmet_rate: "100", late_rate: "3000", rental_override: "", deposit: "", discount_pct: "", discount_lkr: "" }); setKey(crypto.randomUUID()); setMsg(""); };
   const inp = "w-full rounded-xl border border-slate-200 bg-white px-3 py-3 text-base";
 
   if (done) return (
@@ -72,7 +86,7 @@ export function PosD1() {
       <SessionGuard portal="erp" />
       <header className="sticky top-0 z-20 flex items-center gap-3 bg-brand-charcoal px-4 py-3 text-white">
         <Link href="/erp" className="rounded-lg bg-white/10 p-2"><ArrowLeft className="h-5 w-5" /></Link><h1 className="text-lg font-extrabold">Rental POS</h1>
-        <span className="ml-auto hidden text-xs text-slate-300 sm:inline">{msg}</span></header>
+        </header>
       <div className="sticky top-[60px] z-10 grid grid-cols-3 gap-1 border-b bg-white p-2 sm:grid-cols-6">{([["new", "➕ New rental"], ["due", "📅 Returns due"], ["return", "↩️ Return bike"], ["extend", "⏱️ Bookings / Extend / Pay"], ["customers", "👤 Customers"], ["parts", "🔧 Workshop"]] as const).map(([k, l]) =>
         <button key={k} onClick={() => { setOpenId(""); setMode(k); }} className={`rounded-xl py-2.5 text-sm font-extrabold ${mode === k ? "bg-brand-red text-white" : "bg-slate-100 text-slate-600"}`}>{l}</button>)}</div>
       {mode === "due" ? <div className="mx-auto max-w-7xl p-3 sm:p-4"><ReturnsDue onOpen={(id) => { setOpenId(id); setMode("return"); }} /></div> : mode === "parts" ? <div className="mx-auto max-w-7xl p-3 sm:p-4"><Workshop /></div> : mode === "customers" ? <div className="mx-auto max-w-7xl p-3 sm:p-4"><MembersManager /></div> : mode !== "new" ? <div className="mx-auto max-w-7xl p-3 sm:p-4"><PosManage key={mode + openId} mode={mode} openId={openId} /></div> : <>
@@ -81,10 +95,17 @@ export function PosD1() {
           <h2 className="mb-2 text-sm font-extrabold uppercase text-slate-500">1. Choose bike</h2>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">{bikes.map((m) => (
             <button key={m.id} onClick={() => setBike(m)}
-              className={`rounded-2xl border-2 bg-white p-3 text-left transition active:scale-[.98] ${m.available_quantity <= 0 ? "opacity-60" : ""} ${bike?.id === m.id ? "border-brand-red shadow-lg" : "border-transparent"}`}>
+              className={`rounded-2xl border-2 bg-white p-3 text-left transition active:scale-[.98] ${(freeOf(m.id) ?? m.available_quantity) <= 0 ? "opacity-60" : ""} ${bike?.id === m.id ? "border-brand-red shadow-lg" : "border-transparent"}`}>
               <div className="relative h-24 w-full"><Image src={cutoutSrc(m.image_url)} alt={m.name} fill sizes="200px" className="object-contain" /></div>
               <p className="mt-2 text-sm font-extrabold leading-tight">{m.name}</p><p className="text-xs font-bold text-brand-red">{formatLKR(m.daily_rate_lkr)}/day</p>
-              <p className={`text-[11px] font-bold ${m.available_quantity > 0 ? "text-emerald-600" : "text-slate-400"}`}>{m.available_quantity > 0 ? `${m.available_quantity} available now` : "Out now — future booking only"}</p></button>))}</div>
+              <p className={`text-[11px] font-bold ${(freeOf(m.id) ?? 1) > 0 ? "text-emerald-600" : "text-brand-red"}`}>{freeOf(m.id) === null ? "Checking…" : freeOf(m.id)! > 0 ? `${freeOf(m.id)} free for these dates` : "Not free for these dates"}</p></button>))}</div>
+          {full && <div role="alert" className="mt-3 space-y-2 rounded-2xl border-2 border-brand-red bg-red-50 p-3 text-sm">
+            <p className="font-extrabold text-brand-red">⚠️ No {bike!.name} is free from {when(iso(start))} to {when(iso(end))}</p>
+            {holders.length > 0 ? <p className="text-xs font-bold text-slate-600">These rentals and bookings hold them:</p> : <p className="text-xs font-bold text-slate-600">No bikes of this model are set up. The Admin can change the quantity in Fleet → Bikes & prices.</p>}
+            {holders.map((h) => <div key={h.id} className="flex items-center justify-between gap-2 rounded-xl bg-white p-2"><div className="min-w-0"><p className="truncate font-bold">{h.customer_name} {h.unit_plate && <span className="rounded bg-yellow-300 px-1 text-xs font-extrabold">{h.unit_plate}</span>}</p>
+              <p className="text-xs text-slate-500">{h.status === "active" ? `Out now — back ${when(h.return_at)}` : `Booked ${when(h.pickup_at)} → ${when(h.return_at)}`} · {h.booking_number}</p></div>
+              {h.status === "approved" && <button onClick={() => { setOpenId(h.id); setMode("extend"); }} className="shrink-0 rounded-lg bg-slate-900 px-3 py-2 text-xs font-bold text-white">{own?.id === h.id ? "Hand over this" : "Open"}</button>}</div>)}
+            <p className="text-xs text-slate-600">{own ? "This customer already has a booking — hand over that booking instead of starting a new rental." : "Choose another bike or shorter dates. A test or wrong booking can be deleted by the Admin in ERP → Rentals."}</p></div>}
           <h2 className="mb-2 mt-5 text-sm font-extrabold uppercase text-slate-500">2. Customer</h2>
           <div className="space-y-2 rounded-2xl bg-white p-3">
             <div className="flex gap-2"><input className={inp} placeholder="Search NIC or phone" value={lookup} onChange={(e) => setLookup(e.target.value)} />
@@ -137,7 +158,8 @@ export function PosD1() {
         </aside>
       </div>
       <div className="fixed inset-x-0 bottom-0 z-20 border-t bg-white p-3 lg:static lg:mx-auto lg:max-w-7xl lg:border-0 lg:bg-transparent lg:px-4">
-        <button disabled={busy || !bike || !custId || !!cust?.is_banned || (future && !terms)} onClick={() => submit()} className="w-full rounded-2xl bg-brand-red py-4 text-lg font-extrabold text-white shadow-lg disabled:opacity-40 lg:ml-auto lg:block lg:w-[380px]">
+        {(msg || full) && <p role="status" className={`mb-2 rounded-xl p-3 text-sm font-bold lg:ml-auto lg:w-[380px] ${!full && /✓/.test(msg) ? "bg-emerald-50 text-emerald-800" : "bg-red-50 text-brand-red"}`}>{full ? `No ${bike!.name} is free for these dates — see the list under the bikes` : msg}</p>}
+        <button disabled={busy || !bike || full || !custId || !!cust?.is_banned || (future && !terms)} onClick={() => submit()} className="w-full rounded-2xl bg-brand-red py-4 text-lg font-extrabold text-white shadow-lg disabled:opacity-40 lg:ml-auto lg:block lg:w-[380px]">
           {busy ? "Saving…" : `${future ? "Confirm future booking" : "Start rental"}${quote ? " · " + formatLKR(quote.total) : ""}`}</button></div></>}
     </div>
   );

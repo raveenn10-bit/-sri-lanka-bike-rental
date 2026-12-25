@@ -86,7 +86,7 @@ export async function POST(req: Request) {
   }
   const text = await confirmationText(DB, rows.map((r, i) => ({ booking_number: r.booking_number, customer_name: name, model_name: bike.name, pickup_at: start, return_at: end, pickup_location: loc.pickup, paid_lkr: i === 0 ? advance : 0, total: r.total })));
   let sms = "not sent";
-  if (b.send_sms !== "0") sms = (await sendSms(DB, phone, text, "booking_confirmed").then(() => "sent").catch(() => "failed"));
+  if (b.send_sms !== "0") sms = (await sendSms(DB, phone, text, "booking_confirmed").catch(() => "failed"));
   return NextResponse.json({ ok: true, bookings: rows, total: rows.reduce((a, r) => a + r.total, 0), advance, confirmation: text, sms }, { status: 201 });
 }
 
@@ -102,7 +102,7 @@ export async function PATCH(req: Request) {
   if (b.action === "confirm") { // (re)send the confirmation by SMS and return the text for WhatsApp / copy
     const text = await confirmationText(DB, [{ booking_number: cur.booking_number, customer_name: cur.customer_name || "", model_name: cur.model_name, pickup_at: cur.pickup_at, return_at: cur.return_at,
       pickup_location: (cur as { pickup_location?: string | null }).pickup_location ?? null, paid_lkr: cur.paid_lkr || 0, total: billOf(cur) }]);
-    const sms = b.send_sms === "1" && cur.customer_phone ? await sendSms(DB, cur.customer_phone, text, "booking_confirmed").then(() => "sent").catch(() => "failed") : "not sent";
+    const sms = b.send_sms === "1" && cur.customer_phone ? await sendSms(DB, cur.customer_phone, text, "booking_confirmed").catch(() => "failed") : "not sent";
     return NextResponse.json({ ok: true, confirmation: text, sms });
   }
   if (b.action === "approve") { // confirm a website request: reserve the bike and send the confirmation
@@ -112,7 +112,7 @@ export async function PATCH(req: Request) {
       DB.prepare("INSERT INTO audit_logs (actor,action,entity,entity_id,detail) VALUES (?,'pos_booking_approve','bookings',?,'')").bind(acc?.user ?? "pos", cur.id)]);
     const text = await confirmationText(DB, [{ booking_number: cur.booking_number, customer_name: cur.customer_name || "", model_name: cur.model_name, pickup_at: cur.pickup_at, return_at: cur.return_at,
       pickup_location: (cur as { pickup_location?: string | null }).pickup_location ?? null, paid_lkr: cur.paid_lkr || 0, total: billOf(cur) }]);
-    const sms = cur.customer_phone ? await sendSms(DB, cur.customer_phone, text, "booking_confirmed").then(() => "sent").catch(() => "failed") : "not sent";
+    const sms = cur.customer_phone ? await sendSms(DB, cur.customer_phone, text, "booking_confirmed").catch(() => "failed") : "not sent";
     return NextResponse.json({ ok: true, confirmation: text, sms });
   }
   if (!OPEN.includes(cur.status)) return NextResponse.json({ error: "This rental has already started — only the Admin can change it in ERP → Rentals" }, { status: 403 });
@@ -155,5 +155,8 @@ export async function GET(req: Request) {
   const { results } = await DB.prepare(`SELECT m.id, m.name, m.category, m.available_quantity, m.daily_rate_lkr, m.weekly_rate_lkr, m.monthly_rate_lkr,
       (SELECT COUNT(*) FROM bookings b WHERE b.model_id=m.id AND b.status IN ('approved','active') AND b.pickup_at < ? AND b.return_at > ? AND b.id <> ?) AS booked
     FROM bike_models m WHERE m.is_active=1 ORDER BY CASE WHEN m.category='scooter' THEN 0 ELSE 1 END, COALESCE(m.sort_order,0), m.daily_rate_lkr`).bind(to, from, exclude).all<{ available_quantity: number; booked: number }>();
-  return NextResponse.json({ models: results.map((m) => ({ ...m, free: Math.max(0, m.available_quantity - m.booked) })) });
+  // Who holds the bikes on these dates, so staff can see why a bike is not free
+  const holders = (await DB.prepare(`SELECT id, model_id, booking_number, customer_name, customer_phone, unit_plate, status, pickup_at, return_at FROM bookings
+    WHERE status IN ('approved','active') AND pickup_at < ? AND return_at > ? AND id <> ? ORDER BY status, pickup_at`).bind(to, from, exclude).all()).results;
+  return NextResponse.json({ models: results.map((m) => ({ ...m, free: Math.max(0, m.available_quantity - m.booked) })), holders });
 }

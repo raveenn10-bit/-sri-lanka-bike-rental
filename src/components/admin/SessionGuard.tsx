@@ -19,8 +19,16 @@ async function expired() {
 if (typeof window !== "undefined" && !real) {
   real = window.fetch.bind(window);
   window.fetch = async (input, init) => {
-    const res = await real!(input, init);
     const path = new URL(typeof input === "string" ? input : input instanceof URL ? input.href : input.url, location.href).pathname;
+    const ours = /^\/api\/(admin|pos|workshop)(\/|$)/.test(path);
+    const fail = (error: string) => new Response(JSON.stringify({ error }), { status: 503, headers: { "Content-Type": "application/json" } });
+    let res: Response;
+    try { res = await real!(input, init); } catch (e) {
+      // Without this a dropped connection left buttons on "Saving…" for ever
+      if (!ours || init?.signal?.aborted) throw e;
+      return fail("No connection — check the internet and try again");
+    }
+    if (ours && res.status >= 500 && !(res.headers.get("content-type") || "").includes("json")) return fail(`The server could not finish this (${res.status}) — please try again`);
     if ((res.status !== 401 && res.status !== 403) || !show || path === "/api/admin/me" || !/^\/api\/(admin|pos|workshop)(\/|$)/.test(path)) return res;
     if (!waiting && !(await expired())) return res;
     waiting = waiting || new Promise<void>((ok) => { done = () => { waiting = null; done = null; ok(); }; show?.(true); });

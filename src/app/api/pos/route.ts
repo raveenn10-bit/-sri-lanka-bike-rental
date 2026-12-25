@@ -37,13 +37,13 @@ export async function POST(req: Request) {
   b.pickup_at = toIsoSL(b.pickup_at); b.return_at = toIsoSL(b.return_at);
   if (Number.isNaN(Date.parse(b.pickup_at)) || Number.isNaN(Date.parse(b.return_at))) return NextResponse.json({ error: "Invalid pickup/return date" }, { status: 400 });
   if (new Date(b.return_at) <= new Date(b.pickup_at)) return NextResponse.json({ error: "Return must be after pickup" }, { status: 400 });
-  const cust = (await DB.prepare("SELECT * FROM customers WHERE id=? OR (nic IS NOT NULL AND nic=?) OR phone=? LIMIT 1").bind(b.customer_id || "", (b.nic || "").toUpperCase() || null, b.phone || "").all<CustomerRow>()).results[0];
+  const cust = (await DB.prepare("SELECT * FROM customers WHERE id=?1 OR (nic IS NOT NULL AND nic=?2) OR phone=?3 ORDER BY id=?1 DESC LIMIT 1").bind(b.customer_id || "", (b.nic || "").toUpperCase() || null, b.phone || "").all<CustomerRow>()).results[0];
   if (!cust) return NextResponse.json({ error: "Register this customer first (👤 Customers tab) and upload their documents" }, { status: 400 });
   if (cust.is_banned) return NextResponse.json({ error: `This customer is banned: ${cust.ban_reason || "no reason recorded"}` }, { status: 403 });
   { const err = docGate(cust, b.foreign_override === "1" || (b.foreign_override as unknown) === true); if (err) return NextResponse.json({ error: err }, { status: 400 }); }
   const bike = (await DB.prepare("SELECT * FROM bike_models WHERE id=? AND is_active=1").bind(b.model_id).all<Record<string, number & string>>()).results[0];
   if (!bike) return NextResponse.json({ error: "This bike model is not active" }, { status: 409 });
-  const plate = String(b.unit_plate || "").toUpperCase().trim() || null;
+  const plate = b.unit_plate && String(b.unit_plate).trim() ? normPlate(b.unit_plate) : null;
   { const err = await checkAvailability(DB, bike.id, b.pickup_at, b.return_at, plate); if (err) return NextResponse.json({ error: err }, { status: 409 }); }
   const future = new Date(b.pickup_at).getTime() > Date.now() + 30 * 60e3;
   if (future && !b.accept_terms) return NextResponse.json({ error: "Confirm that the customer accepts: no cancellations, refunds or changes after confirmation" }, { status: 400 });
@@ -95,7 +95,7 @@ export async function PATCH(req: Request) {
   if (b.action === "start") {
     // Convert a booking into an active rental: link the registered customer, check documents, agree amounts, then start.
     if (!["approved", "pending"].includes(String(row.status))) return NextResponse.json({ error: "Only confirmed bookings can be handed over" }, { status: 400 });
-    const cust = (await DB.prepare("SELECT * FROM customers WHERE id=? OR (? <> '' AND phone=?) LIMIT 1").bind(b.customer_id || (row as Record<string, unknown>).customer_id || "", row.customer_phone || "", row.customer_phone || "").all<CustomerRow>()).results[0];
+    const cust = (await DB.prepare("SELECT * FROM customers WHERE id=?1 OR (?2 <> '' AND phone=?2) ORDER BY id=?1 DESC LIMIT 1").bind(b.customer_id || (row as Record<string, unknown>).customer_id || "", row.customer_phone || "").all<CustomerRow>()).results[0];
     if (!cust) return NextResponse.json({ error: "Register this customer with their documents first (👤 Register customer), then hand over" }, { status: 400 });
     if (cust.is_banned) return NextResponse.json({ error: `This customer is blacklisted: ${cust.ban_reason || ""}` }, { status: 403 });
     { const err = docGate(cust, b.foreign_override === "1"); if (err) return NextResponse.json({ error: err }, { status: 400 }); }

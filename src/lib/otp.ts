@@ -11,7 +11,8 @@ export async function sendOtp(DB: D1Database, phone: string, purpose: string) {
   const to = toIntl(phone);
   if (!/^94\d{9}$/.test(to)) throw new Error("Enter a valid Sri Lankan mobile number");
   const recent = (await DB.prepare("SELECT COUNT(*) n FROM otp_codes WHERE phone=? AND created_at > datetime('now','-10 minutes')").bind(to).all<{ n: number }>()).results[0]?.n ?? 0;
-  if (recent >= 3) throw new Error("Too many codes sent to this number. Wait 10 minutes.");
+  // Staff may need several for one customer (registration, resend, rental start); the public website stays at 3
+  if (recent >= (purpose === "web_booking" ? 3 : 6)) throw new Error("Too many codes sent to this number. Wait 10 minutes.");
   const code = String(100000 + (crypto.getRandomValues(new Uint32Array(1))[0] % 900000));
   const id = uid();
   await DB.prepare("INSERT INTO otp_codes (id,phone,purpose,code_hash,expires_at) VALUES (?,?,?,?,datetime('now','+10 minutes'))").bind(id, to, purpose, await sha(id + code)).run();

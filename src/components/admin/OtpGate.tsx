@@ -5,12 +5,12 @@ import { ShieldCheck } from "lucide-react";
 export function OtpGate({ phone, purpose, onChange, trigger = 0 }: { phone: string; purpose: string; onChange: (id: string | null) => void; trigger?: number }) {
   const [required, setRequired] = useState<boolean | null>(null); const [id, setId] = useState(""); const [code, setCode] = useState("");
   const [ok, setOk] = useState(false); const [msg, setMsg] = useState(""); const [busy, setBusy] = useState(false);
-  useEffect(() => { fetch("/api/admin/otp").then((r) => r.json()).then((d) => setRequired(!!d.required)); }, []);
+  useEffect(() => { fetch("/api/admin/otp").then((r) => r.json()).then((d) => setRequired(d.required !== false)).catch(() => setRequired(true)); }, []);
   useEffect(() => { setOk(false); setId(""); setCode(""); setMsg(""); onChange(null); }, [phone]); // eslint-disable-line react-hooks/exhaustive-deps
   const post = async (body: object) => { setBusy(true); const r = await fetch("/api/admin/otp", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }); const d = await r.json(); setBusy(false); return { r, d }; };
   const send = async () => { const { r, d } = await post({ action: "send", phone, purpose }); if (!r.ok) return setMsg(d.error); setId(d.id); setCode(""); setMsg(d.sms === "sent" ? `New 6-digit code sent to ${phone} ✓` : `SMS status: ${d.sms}`); };
-  // auto-send a fresh random OTP when the staff member presses Save / Start / Complete
-  useEffect(() => { if (trigger > 0 && required && !ok && !busy) send(); }, [trigger]); // eslint-disable-line react-hooks/exhaustive-deps
+  // auto-send a fresh random OTP (also when an earlier verification has expired or was used) when the staff member presses Save / Start / Complete
+  useEffect(() => { if (trigger > 0 && !busy) { setOk(false); setRequired(true); onChange(null); send(); } }, [trigger]); // eslint-disable-line react-hooks/exhaustive-deps
   if (required === false) return null;
   if (ok) return <p className="flex items-center gap-2 rounded-xl bg-emerald-50 px-3 py-2.5 text-sm font-bold text-emerald-700"><ShieldCheck className="h-4 w-4" />Phone verified</p>;
   return (

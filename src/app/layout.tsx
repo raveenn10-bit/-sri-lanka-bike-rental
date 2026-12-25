@@ -58,6 +58,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en" className={`${jakarta.variable} ${sinhala.variable}`}>
       <body className="min-h-screen bg-white font-sans text-brand-charcoal antialiased">
+        {/* A page kept from before an update asks for files that no longer exist: load the current page once. */}
+        <script dangerouslySetInnerHTML={{ __html: `addEventListener("error",function(e){var t=e.target,u=t&&(t.src||t.href);if(!u||String(u).indexOf("/_next/static/")<0)return;try{var k="slbr-reload",n=Date.now();if(n-(+sessionStorage.getItem(k)||0)<60000)return;sessionStorage.setItem(k,n);location.reload()}catch(_){}} ,true)` }} />
         <JsonLd data={businessJsonLd()} />
         <AppProviders>{children}</AppProviders>
       </body>
