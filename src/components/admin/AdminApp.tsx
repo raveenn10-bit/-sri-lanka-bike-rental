@@ -18,6 +18,7 @@ import { Workshop } from "@/components/pos/Workshop";
 import { FinanceView } from "./FinanceView";
 import { SeoHealth } from "./SeoHealth";
 import { ReturnsDue } from "./ReturnsDue";
+import { FleetStatus } from "./FleetStatus";
 import { SessionGuard } from "./SessionGuard";
 
 type Access = { role: "admin" | "staff"; user: string; perms: string[] };
@@ -35,7 +36,7 @@ const NAV: Nav[] = [
   { key: "access", label: "Staff & Access", short: "Staff", hint: "Staff, permissions & backups", icon: ShieldCheck, admin: true, color: "from-zinc-700 to-zinc-900", soft: "bg-zinc-100", text: "text-zinc-700" },
   { key: "guide", label: "Guide", short: "Guide", hint: "How to use the system", icon: BookOpen, color: "from-pink-500 to-fuchsia-600", soft: "bg-pink-50", text: "text-pink-600" },
 ];
-const TABS: Partial<Record<Key, string[]>> = { website: ["Site details", "Customer reviews", "SEO health"], customers: ["Customers", "Account requests"], overview: ["Dashboard", "Daily report"], rentals: ["Returns due", "All", "Pending", "Active", "Returned"], finance: ["Daily & weekly", "Payments", "Expenses"], fleet: ["Bikes & prices", "Number plates", "Workshop", "Locations"], access: ["Staff", "My account", "Backup & demo", "Audit log"], sms: ["Send", "Templates", "Settings", "Log"] };
+const TABS: Partial<Record<Key, string[]>> = { website: ["Site details", "Customer reviews", "SEO health"], customers: ["Customers", "Account requests"], overview: ["Dashboard", "Daily report"], rentals: ["Returns due", "All", "Booked", "Pending", "Active", "Returned"], finance: ["Daily & weekly", "Payments", "Expenses"], fleet: ["Bikes & prices", "Number plates", "Workshop", "Locations"], access: ["Staff", "My account", "Backup & demo", "Audit log"], sms: ["Send", "Templates", "Settings", "Log"] };
 const BOTTOM: Key[] = ["rentals", "customers", "finance", "fleet"];
 
 export function AdminApp({ portal }: { portal: "admin" | "erp" }) {
@@ -84,13 +85,13 @@ export function AdminApp({ portal }: { portal: "admin" | "erp" }) {
         {me && t === "Backup & demo" && <BackupPanel />}
         {me && t === "My account" && <AdminAccount />}
         {me && t === "Returns due" && <ReturnsDue />}
-        {me && view === "rentals" && t !== "Returns due" && <BookingsManager key={t} status={t === "All" ? undefined : t?.toLowerCase()} />}
+        {me && view === "rentals" && t !== "Returns due" && <BookingsManager key={t} status={t === "All" ? undefined : t === "Booked" ? "approved" : t?.toLowerCase()} />}
         {me && t === "Customers" && <MembersManager />}
         {me && t === "Account requests" && <RequestsPanel />}
         {me && t === "Daily & weekly" && <FinanceView />}
         {me && t === "Payments" && <ModuleTable table="payments" />}
         {me && t === "Expenses" && <ModuleTable table="expenses" />}
-        {me && t === "Bikes & prices" && <ModuleTable table="bike_models" />}
+        {me && t === "Bikes & prices" && <><FleetStatus /><ModuleTable table="bike_models" /></>}
         {me && t === "Number plates" && <ModuleTable table="bike_units" />}
         {me && t === "Workshop" && <Workshop />}
         {me && t === "Locations" && <ModuleTable table="locations" />}

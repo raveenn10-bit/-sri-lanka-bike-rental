@@ -18,8 +18,8 @@ export function BookingsManager({ status }: { status?: string } = {}) {
   const open = (b: Partial<BookingRow>) => { setPay(""); setFixPaid(null); setErr(""); setPayRef(Array.from(crypto.getRandomValues(new Uint8Array(8)), (x) => x.toString(16).padStart(2, "0")).join("")); setEdit(b); };
   useEffect(() => { fetch("/api/admin/me").then((r) => r.json()).then((a) => setAdmin(a?.role === "admin")).catch(() => null); }, []);
   const started = (b: Partial<BookingRow>) => ["active", "returned", "completed"].includes(String(b.status));
-  async function del(b: BookingRow) { if (!confirm(`Delete ${b.booking_number}? This removes the rental record and its payments. This is logged.`)) return;
-    const r = await fetch(`/api/admin/bookings?id=${b.id}`, { method: "DELETE" }); const d = await r.json(); setMsg(r.ok ? "Deleted" : d.error); load(); }
+  async function del(b: BookingRow) { if (!confirm(`Delete ${b.booking_number} — ${b.customer_name}? The record and its payments${b.paid_lkr ? ` (${formatLKR(b.paid_lkr)})` : ""} are removed. This cannot be undone.`)) return;
+    const r = await fetch(`/api/admin/bookings?id=${b.id}`, { method: "DELETE" }); const d = await r.json(); setMsg(r.ok ? `${b.booking_number} deleted ✓` : d.error); load(); }
   const load = useCallback(async () => {
     const r = await fetch("/api/admin/bookings"); const d = await r.json();
     if (!r.ok) return setMsg(d.error); setReady(true); setRows(d.bookings); setModels(d.models);
@@ -81,17 +81,18 @@ export function BookingsManager({ status }: { status?: string } = {}) {
               <div><p className="font-bold uppercase text-slate-400">Final bill</p><p className="text-sm font-extrabold">{formatLKR(i.total)}</p></div>
               <div><p className="font-bold uppercase text-slate-400">Balance</p><p className={`text-sm font-extrabold ${i.balance > 0 ? "text-brand-red" : "text-emerald-600"}`}>{i.balance > 0 ? formatLKR(i.balance) : "Settled"}</p></div>
             </div>
-            <div className="mt-2 grid grid-cols-3 gap-1.5 text-xs font-bold">
+            <div className={`mt-2 grid gap-1.5 text-xs font-bold ${admin ? "grid-cols-4" : "grid-cols-3"}`}>
               <Link href={`/admin/invoice/${b.id}`} className="rounded-lg bg-slate-900 py-2 text-center text-white">Invoice</Link>
               <a target="_blank" rel="noopener noreferrer" className="rounded-lg bg-emerald-600 py-2 text-center text-white" href={`https://wa.me/${(b.customer_phone || "").replace(/\D/g, "").replace(/^0/, "94")}?text=${encodeURIComponent(whatsappSummary(b))}`}>WhatsApp</a>
               {(admin || !started(b)) ? <button onClick={() => open(b)} className="rounded-lg bg-red-50 py-2 text-brand-red">Edit</button> : <a href={`tel:${b.customer_phone}`} className="rounded-lg bg-slate-100 py-2 text-center">Call</a>}
+              {admin && <button onClick={() => del(b)} className="rounded-lg border border-red-200 py-2 text-brand-red">Delete</button>}
             </div>
           </div>); })}
         {!list.length && <p className="rounded-2xl bg-white p-8 text-center text-sm text-slate-400">{ready ? "No bookings here" : "Loading…"}</p>}
       </div>
       <div className="hidden overflow-x-auto rounded-2xl border bg-white md:block">
         <table className="w-full text-left text-sm">
-          <thead className="bg-slate-100 text-xs uppercase text-slate-500"><tr>{["Booking", "Plate", "Customer", "Start", "Expected close", "Actual return", "Rental", "Deposit", "Extras", "Final bill", "Balance", "Status", ""].map((h) => <th key={h} className="px-3 py-2">{h}</th>)}</tr></thead>
+          <thead className="bg-slate-100 text-xs uppercase text-slate-500"><tr>{["Booking", "Plate", "Customer", "Start", "Expected close", "Actual return", "Rental", "Deposit", "Extras", "Final bill", "Balance", "Status", "Actions"].map((h) => <th key={h} className={`px-3 py-2 ${h === "Actions" ? "sticky right-0 bg-slate-100 text-center" : ""}`}>{h}</th>)}</tr></thead>
           <tbody>{list.map((b) => { const i = computeInvoice(b); return (
             <tr key={b.id} className="border-t">
               <td className="px-3 py-2 font-bold">{b.booking_number}<div className="text-xs font-normal text-slate-500">{b.model_name} · {b.rental_plan}{b.extra_days ? ` +${b.extra_days}d` : ""}</div></td>
@@ -106,13 +107,13 @@ export function BookingsManager({ status }: { status?: string } = {}) {
               <td className="px-3 py-2 font-bold">{formatLKR(i.total)}</td>
               <td className={`px-3 py-2 font-bold ${i.balance > 0 ? "text-brand-red" : "text-emerald-600"}`}>{formatLKR(i.balance)}</td>
               <td className="px-3 py-2"><span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-bold">{b.status}</span></td>
-              <td className="whitespace-nowrap px-3 py-2">
-                {(admin || !started(b)) && <button onClick={() => open(b)} className="mr-2 text-xs font-bold text-brand-red">Edit</button>}
-                {admin && <button onClick={() => del(b)} className="mr-2 text-xs font-bold text-slate-400">Delete</button>}
-                <Link href={`/admin/invoice/${b.id}`} className="mr-2 text-xs font-bold text-slate-700">Invoice</Link>
-                <a target="_blank" rel="noopener noreferrer" className="text-xs font-bold text-emerald-600"
+              <td className="sticky right-0 whitespace-nowrap border-l bg-white px-2 py-2"><div className="grid w-[150px] grid-cols-2 gap-1 text-center">
+                {(admin || !started(b)) && <button onClick={() => open(b)} className="rounded-lg bg-red-50 px-2 py-1.5 text-xs font-bold text-brand-red">Edit</button>}
+                {admin && <button onClick={() => del(b)} className="rounded-lg border border-red-200 px-2 py-1.5 text-xs font-bold text-brand-red">Delete</button>}
+                <Link href={`/admin/invoice/${b.id}`} className="rounded-lg bg-slate-100 px-2 py-1.5 text-xs font-bold text-slate-700">Invoice</Link>
+                <a target="_blank" rel="noopener noreferrer" className="rounded-lg bg-emerald-50 px-2 py-1.5 text-xs font-bold text-emerald-700"
                   href={`https://wa.me/${(b.customer_phone || "").replace(/\D/g, "").replace(/^0/, "94")}?text=${encodeURIComponent(whatsappSummary(b))}`}>WhatsApp</a>
-              </td>
+              </div></td>
             </tr>); })}
             {!list.length && <tr><td colSpan={13} className="px-3 py-8 text-center text-slate-400">{ready ? "No bookings here" : "Loading…"}</td></tr>}
           </tbody>

@@ -5,7 +5,7 @@ const money = (key: string, label: string): Col => ({ key, label, type: "number"
 export const TABLES: Record<string, TableCfg> = {
   bike_models: { section: "fleet", table: "bike_models", title: "Bike models, prices & stock (scooters shown first; lower order = earlier)", order: "CASE WHEN category='scooter' THEN 0 ELSE 1 END, sort_order, daily_rate_lkr", cols: [
     { key: "name", label: "Model" }, money("daily_rate_lkr", "Daily"), money("weekly_rate_lkr", "Weekly"), money("monthly_rate_lkr", "Monthly"),
-    money("deposit_lkr", "Deposit"), { key: "discount_pct", label: "Discount %", type: "number" }, { key: "available_quantity", label: "Available", type: "number" },
+    money("deposit_lkr", "Deposit"), { key: "discount_pct", label: "Discount %", type: "number" }, { key: "available_quantity", label: "Total bikes (incl. rented out)", type: "number" },
     { key: "category", label: "Type", type: "select", options: ["scooter", "motorcycle"] }, { key: "engine_cc", label: "cc", type: "number" }, { key: "transmission", label: "Transmission" },
     { key: "image_url", label: "Photo", type: "image" }, { key: "description", label: "Description" }, { key: "sort_order", label: "Display order", type: "number" }, { key: "is_featured", label: "Featured", type: "bool" }, { key: "is_active", label: "Active (website & POS)", type: "bool" }] },
   locations: { section: "fleet", table: "locations", title: "Pickup & drop-off locations", order: "sort, name", cols: [

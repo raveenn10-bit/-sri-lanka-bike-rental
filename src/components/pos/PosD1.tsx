@@ -33,15 +33,17 @@ export function PosD1() {
   const [x, setX] = useState({ helmets_out: "1", extra_helmet_rate: "100", late_rate: "3000", rental_override: "", deposit: "", discount_pct: "", discount_lkr: "" });
   const [override, setOverride] = useState(false); const [terms, setTerms] = useState(false); const [tick, setTick] = useState(0);
   useEffect(() => { const id = new URLSearchParams(location.search).get("return"); if (id) { setOpenId(id); setMode("return"); history.replaceState(null, "", "/pos"); } }, []);
-  useEffect(() => { fetch("/api/pos").then(async (r) => { const d = await r.json(); if (r.ok) { setBikes(d.bikes); setLocs(d.locations || []); } else setMsg(d.error); }); }, []);
+  useEffect(() => { fetch("/api/pos").then(async (r) => { const d = await r.json(); if (r.ok) { setBikes(d.bikes); setLocs(d.locations || []); setBike((b) => (b ? d.bikes.find((k: PublicBikeModel) => k.id === b.id) || null : b)); } else setMsg(d.error); }); }, [tick, mode]);
+  // Bikes added or changed in another tab or phone appear as soon as this page is looked at again
+  useEffect(() => { const v = () => { if (document.visibilityState === "visible") setTick((t) => t + 1); }; document.addEventListener("visibilitychange", v); return () => document.removeEventListener("visibilitychange", v); }, []);
   const end = useMemo(() => local(new Date(new Date(iso(start)).getTime() + PLAN_H[plan] * units * 3.6e6)), [start, plan, units]);
   // Bikes really free for the chosen dates (confirmed bookings and rentals both hold a bike)
   type Holder = { id: string; model_id: string; booking_number: string; customer_name: string; customer_phone: string; unit_plate: string | null; status: string; pickup_at: string; return_at: string };
-  const [avail, setAvail] = useState<{ free: Record<string, number>; holders: Holder[] } | null>(null);
+  const [avail, setAvail] = useState<{ free: Record<string, number>; total: Record<string, number>; holders: Holder[] } | null>(null);
   useEffect(() => {
     if (mode !== "new" || done || !start) return; let live = true;
     const t = setTimeout(() => fetch(`/api/pos/bookings?from=${encodeURIComponent(start)}&to=${encodeURIComponent(end)}`).then((r) => (r.ok ? r.json() : null)).then((d) => {
-      if (live) setAvail(d ? { free: Object.fromEntries(d.models.map((m: { id: string; free: number }) => [m.id, m.free])), holders: d.holders || [] } : null); }), 250);
+      if (live) setAvail(d ? { free: Object.fromEntries(d.models.map((m: { id: string; free: number }) => [m.id, m.free])), total: Object.fromEntries(d.models.map((m: { id: string; available_quantity: number }) => [m.id, m.available_quantity])), holders: d.holders || [] } : null); }), 250);
     return () => { live = false; clearTimeout(t); };
   }, [start, end, mode, done, tick]);
   const freeOf = (id: string) => (avail ? avail.free[id] ?? 0 : null);
@@ -98,7 +100,8 @@ export function PosD1() {
               className={`rounded-2xl border-2 bg-white p-3 text-left transition active:scale-[.98] ${(freeOf(m.id) ?? m.available_quantity) <= 0 ? "opacity-60" : ""} ${bike?.id === m.id ? "border-brand-red shadow-lg" : "border-transparent"}`}>
               <div className="relative h-24 w-full"><Image src={cutoutSrc(m.image_url)} alt={m.name} fill sizes="200px" className="object-contain" /></div>
               <p className="mt-2 text-sm font-extrabold leading-tight">{m.name}</p><p className="text-xs font-bold text-brand-red">{formatLKR(m.daily_rate_lkr)}/day</p>
-              <p className={`text-[11px] font-bold ${(freeOf(m.id) ?? 1) > 0 ? "text-emerald-600" : "text-brand-red"}`}>{freeOf(m.id) === null ? "Checking…" : freeOf(m.id)! > 0 ? `${freeOf(m.id)} free for these dates` : "Not free for these dates"}</p></button>))}</div>
+              <p className={`text-[11px] font-bold ${(freeOf(m.id) ?? 1) > 0 ? "text-emerald-600" : "text-brand-red"}`}>{freeOf(m.id) === null ? "Checking…" : freeOf(m.id)! > 0 ? `${freeOf(m.id)} free for these dates` : "Not free for these dates"}</p>
+            {avail && avail.total[m.id] > 0 && (() => { const h = avail.holders.filter((k) => k.model_id === m.id), o = h.filter((k) => k.status === "active").length; return <p className="text-[11px] text-slate-500">{avail.total[m.id]} total{o ? ` · ${o} out` : ""}{h.length - o ? ` · ${h.length - o} booked` : ""}</p>; })()}</button>))}</div>
           {full && <div role="alert" className="mt-3 space-y-2 rounded-2xl border-2 border-brand-red bg-red-50 p-3 text-sm">
             <p className="font-extrabold text-brand-red">⚠️ No {bike!.name} is free from {when(iso(start))} to {when(iso(end))}</p>
             {holders.length > 0 ? <p className="text-xs font-bold text-slate-600">These rentals and bookings hold them:</p> : <p className="text-xs font-bold text-slate-600">No bikes of this model are set up. The Admin can change the quantity in Fleet → Bikes & prices.</p>}

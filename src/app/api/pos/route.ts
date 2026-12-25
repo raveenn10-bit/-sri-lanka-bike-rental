@@ -136,7 +136,7 @@ export async function PATCH(req: Request) {
   const st = [DB.prepare(`UPDATE bookings SET ${keys.map((k) => `${k}=?`).join(",")}, updated_at=CURRENT_TIMESTAMP WHERE id=?`).bind(...keys.map((k) => upd[k]), row.id),
     DB.prepare("INSERT INTO audit_logs (actor,action,entity,entity_id,detail) VALUES (?,?,'bookings',?,?)").bind(acc?.user ?? "pos", `pos_${b.action}`, row.id, JSON.stringify(upd))];
   if (pay) st.push(DB.prepare("INSERT INTO payments (id,booking_id,amount_lkr,method,kind,reference,status) VALUES (?,?,?,?,?,?,'confirmed')").bind(uid(), row.id, pay, b.method || "cash", b.action === "return" ? "balance" : "partial", `RCPT-${row.booking_number}-${Date.now().toString(36)}`));
-  if (b.action === "return" && row.unit_plate) st.push(DB.prepare("UPDATE bike_units SET status='inspection', odometer=COALESCE(?,odometer) WHERE plate_no=?").bind(upd.odometer_in ?? null, row.unit_plate));
+  if (b.action === "return" && row.unit_plate) st.push(DB.prepare("UPDATE bike_units SET status='inspection', odometer=COALESCE(?,odometer) WHERE plate_no=?").bind(upd.odometer_in ?? null, normPlate(row.unit_plate)));
   if (b.action === "start" && (upd.unit_plate || row.unit_plate)) st.push(DB.prepare("UPDATE bike_units SET status='rented' WHERE plate_no=?").bind(upd.unit_plate || row.unit_plate));
   await DB.batch(st);
   if (b.action === "extend") await resetDueReminders(DB, row.id);

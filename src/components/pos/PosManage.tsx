@@ -17,7 +17,7 @@ const dt = (s: string) => new Date(s).toLocaleString("en-LK", { timeZone: "Asia/
 export function PosManage({ mode, openId }: { mode: "return" | "extend"; openId?: string }) {
   const [rows, setRows] = useState<BookingRow[]>([]); const [q, setQ] = useState(""); const [sel, setSel] = useState<BookingRow | null>(null);
   const [f, setF] = useState({ ...EMPTY });
-  const [msg, setMsg] = useState(""); const [creating, setCreating] = useState(false); const [editing, setEditing] = useState(false); const [confirm, setConfirm] = useState("");
+  const [msg, setMsg] = useState(""); const [creating, setCreating] = useState(false); const [editing, setEditing] = useState(false); const [confirmText, setConfirm] = useState("");
   const [filter, setFilter] = useState<"bookings" | "active" | "all">("all"); const [done, setDone] = useState<{ id: string; total: number; balance: number; status: string; paid: number; received: number; lines: { label: string; amount: number }[]; usedKm: number | null; allowanceKm: number; customer_id: string | null } | null>(null); const [busy, setBusy] = useState(false);
   const load = () => fetch("/api/pos?active=1").then((r) => r.json()).then((d) => setRows(d.rentals || []));
   useEffect(() => { fetch("/api/pos?active=1").then((r) => r.json()).then((d) => { const rs: BookingRow[] = d.rentals || []; setRows(rs); const r = openId && rs.find((x) => x.id === openId); if (r) { setSel(r); setQ(r.booking_number); } }); }, [openId]);
@@ -28,6 +28,15 @@ export function PosManage({ mode, openId }: { mode: "return" | "extend"; openId?
   const preview = sel ? computeInvoice({ ...sel, ...(mode === "return" ? { odometer_out: sel.odometer_out ?? (f.odometer_out ? n(f.odometer_out) : null), extra_km_manual: f.extra_km ? n(f.extra_km) : sel.extra_km_manual, odometer_in: f.odometer_in ? n(f.odometer_in) : sel.odometer_in, fuel_charge_lkr: n(f.fuel), damage_charge_lkr: n(f.damage), late_fee_lkr: f.late === "" ? autoLate : n(f.late), discount_lkr: n(f.discount),
       service_kind: f.service_kind || null, service_charge_lkr: n(f.service_charge), helmets_in: f.helmets_in === "" ? (sel.helmets_out ?? 1) : n(f.helmets_in), helmet_rate_lkr: n(f.helmet_rate) }
     : { extra_days: (sel.extra_days || 0) + n(f.days), return_at: new Date(new Date(sel.return_at).getTime() + n(f.days) * 864e5).toISOString() }), paid_lkr: (sel.paid_lkr || 0) + n(f.amount) }) : null;
+  const [role, setRole] = useState("");
+  useEffect(() => { fetch("/api/admin/me").then((r) => (r.ok ? r.json() : null)).then((d) => setRole(d?.role || "")).catch(() => null); }, []);
+  async function removeBooking() {
+    if (!confirm(`Delete booking ${sel!.booking_number} — ${sel!.customer_name}?${sel!.paid_lkr ? ` Its payment records (${formatLKR(sel!.paid_lkr)}) are deleted too.` : ""} This cannot be undone.`)) return;
+    setBusy(true); const r = await fetch(`/api/admin/bookings?id=${sel!.id}`, { method: "DELETE" }); const d = await r.json(); setBusy(false);
+    if (!r.ok) return setMsg(d.error);
+    setSel(null); setQ(""); setNote(`${sel!.booking_number} deleted ✓ — the bike is free again`); load();
+  }
+  const [note, setNote] = useState("");
   async function blacklist() {
     const reason = prompt(`Blacklist ${sel!.customer_name}? Enter the reason (fraud, illegal activity, serious misconduct…)`); if (!reason) return;
     const r = await fetch("/api/admin/members", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: (sel as { customer_id?: string }).customer_id, phone: sel!.customer_phone, action: "ban", reason }) });
@@ -69,6 +78,7 @@ export function PosManage({ mode, openId }: { mode: "return" | "extend"; openId?
         <h2 className="mb-2 text-sm font-extrabold uppercase text-slate-500">1. Find the {mode === "extend" ? "booking or rental" : "rental"}</h2>
         <div className="mb-3 flex items-center gap-2 rounded-xl border bg-white px-3"><Search className="h-5 w-5 text-slate-400" />
           <input className="w-full py-3 text-base outline-none" placeholder="Name, phone, NIC, plate or booking no." value={q} onChange={(e) => setQ(e.target.value)} /></div>
+        {note && <p role="status" className="mb-2 rounded-xl bg-emerald-50 p-3 text-sm font-bold text-emerald-800">{note}</p>}
         <div className="space-y-2">{list.map((r) => { const late = new Date(r.return_at) < new Date() && r.status === "active"; return (
           <button key={r.id} onClick={() => { setSel(r); setConfirm(""); setMsg(""); }} className={`w-full rounded-2xl border-2 bg-white p-3 text-left ${sel?.id === r.id ? "border-brand-red" : "border-transparent"}`}>
             <div className="flex items-center justify-between"><b>{r.customer_name}</b><span className={`rounded-full px-2 text-xs font-bold ${late ? "bg-red-100 text-brand-red" : r.status === "approved" ? "bg-blue-100 text-blue-700" : "bg-emerald-100 text-emerald-700"}`}>{late ? "OVERDUE" : r.status === "approved" ? "BOOKED" : r.status === "pending" ? "REQUEST" : r.status}</span></div>
@@ -90,7 +100,8 @@ export function PosManage({ mode, openId }: { mode: "return" | "extend"; openId?
               <button onClick={() => setEditing(true)} className="rounded-xl border py-2.5">✏️ Edit booking</button>
               <button onClick={async () => { const r = await fetch("/api/pos/bookings", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: sel.id, action: "confirm" }) }); const d = await r.json(); r.ok ? setConfirm(d.confirmation) : setMsg(d.error); }} className="rounded-xl border py-2.5">📨 Confirmation</button>
             </div>
-            {confirm && <div className="mt-3"><ConfirmShare text={confirm} phone={sel.customer_phone || ""} bookingId={sel.id} /></div>}
+            {role === "admin" ? <button disabled={busy} onClick={removeBooking} className="mt-2 w-full rounded-xl border-2 border-red-200 py-2.5 text-sm font-bold text-brand-red">🗑 Delete booking</button> : role && <p className="mt-2 text-xs text-slate-500">Wrong or test booking? Only the Admin can delete it.</p>}
+            {confirmText && <div className="mt-3"><ConfirmShare text={confirmText} phone={sel.customer_phone || ""} bookingId={sel.id} /></div>}
             <div className="mt-3 flex gap-2"><input inputMode="numeric" placeholder="Advance / payment Rs" className={inp + " mt-0"} value={f.amount} onChange={(e) => setF({ ...f, amount: e.target.value.replace(/\D/g, "") })} />
               <button disabled={busy || !n(f.amount)} onClick={() => submit("pay")} className="shrink-0 rounded-xl bg-emerald-600 px-4 text-sm font-extrabold text-white disabled:opacity-40">Take payment</button></div>
           </div>

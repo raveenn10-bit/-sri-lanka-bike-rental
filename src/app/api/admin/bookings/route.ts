@@ -3,7 +3,7 @@ import { autoSms, resetDueReminders } from "@/lib/sms";
 import { computeInvoice, type BookingRow } from "@/lib/billing/invoice";
 import { NextResponse } from "next/server";
 import { can, getAccess } from "@/lib/auth/requireAdmin";
-import { checkAvailability } from "@/lib/rental";
+import { checkAvailability, normPlate } from "@/lib/rental";
 import { cfEnv, uid } from "@/lib/cf";
 
 const SELECT = `SELECT b.*, m.name AS model_name, m.daily_rate_lkr, m.weekly_rate_lkr, m.monthly_rate_lkr, COALESCE(b.deposit_lkr, m.deposit_lkr) AS deposit_lkr
@@ -119,7 +119,8 @@ export async function DELETE(req: Request) {
   const id = new URL(req.url).searchParams.get("id") || "";
   const b = (await DB.prepare("SELECT * FROM bookings WHERE id=?").bind(id).all()).results[0];
   if (!b) return NextResponse.json({ error: "Not found" }, { status: 404 });
-  await DB.batch([DB.prepare("DELETE FROM payments WHERE booking_id=?").bind(id), DB.prepare("DELETE FROM bookings WHERE id=?").bind(id),
+  await DB.batch([DB.prepare("DELETE FROM payments WHERE booking_id=?").bind(id), DB.prepare("DELETE FROM rentals WHERE booking_id=?").bind(id), DB.prepare("DELETE FROM invoices WHERE booking_id=?").bind(id), DB.prepare("DELETE FROM bookings WHERE id=?").bind(id),
+    ...(b.status === "active" && b.unit_plate ? [DB.prepare("UPDATE bike_units SET status='available' WHERE plate_no=? AND status='rented'").bind(normPlate(String(b.unit_plate)))] : []),
     DB.prepare("INSERT INTO audit_logs (actor,action,entity,entity_id,detail) VALUES (?,'delete_booking','bookings',?,?)").bind(acc.user, id, JSON.stringify(b).slice(0, 4000))]);
   return NextResponse.json({ ok: true });
 }
