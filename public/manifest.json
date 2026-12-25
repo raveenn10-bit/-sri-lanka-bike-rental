@@ -1,7 +1,7 @@
 {
-  "name": "Sri Lanka Bike Rentals — ERP & POS",
+  "name": "Sri Lanka Bike Rentals — Admin & POS",
   "short_name": "SL Bike Rentals",
-  "description": "Official Bike Rental Website, ERP Dashboard & Touch POS for Sri Lanka Bike Rentals",
+  "description": "Official Bike Rental Website, Admin Dashboard & Touch POS for Sri Lanka Bike Rentals",
   "start_url": "/pos",
   "scope": "/",
   "display": "standalone",

@@ -50,20 +50,20 @@ with sync_playwright() as pw:
         g=c.new_page(); g.on("pageerror",lambda e:errs.append(str(e))); g.on("dialog",lambda d:d.accept()); return g
     def nav(g,*names):
         for n in names: g.get_by_text(n,exact=True).locator("visible=true").first.click(); g.wait_for_timeout(900)
-    g=ctx(390,844); g.goto(B+"/erp"); g.wait_for_timeout(3000); nav(g,"Rentals","Booked"); g.wait_for_timeout(1500)
+    g=ctx(390,844); g.goto(B+"/admin"); g.wait_for_timeout(3000); nav(g,"Rentals","Booked"); g.wait_for_timeout(1500)
     card=g.locator("div.rounded-2xl",has_text="BK-T-T1").locator("visible=true").last
     try: g.get_by_text("Cust t1").locator("visible=true").first.wait_for(timeout=4000)
     except Exception: g.screenshot(path="/tmp/rent.png")
     g.screenshot(path="/tmp/rent.png"); card.get_by_text("Delete",exact=True).click(); g.wait_for_timeout(2000)
     t("phone: Delete on the rental card works",P("t1") is None); t("phone: result is shown",g.get_by_text("BK-T-T1 deleted ✓").count()>0)
     t("its payments are gone",not sql("SELECT 1 FROM payments WHERE booking_id='t1'")); w=g.evaluate("document.documentElement.scrollWidth"); t("phone: no sideways scroll",w<=390,w)
-    g=ctx(1280,800); g.goto(B+"/erp"); g.wait_for_timeout(3000); nav(g,"Rentals","Booked"); g.wait_for_timeout(1500); g.screenshot(path="/tmp/rentd.png")
+    g=ctx(1280,800); g.goto(B+"/admin"); g.wait_for_timeout(3000); nav(g,"Rentals","Booked"); g.wait_for_timeout(1500); g.screenshot(path="/tmp/rentd.png")
     btn=g.locator("tr",has_text="BK-T-T2").get_by_text("Delete",exact=True); bx=btn.bounding_box(); t("laptop: Delete visible without scrolling",bx and bx["x"]+bx["width"]<=1280,bx); btn.click(); g.wait_for_timeout(2000); t("laptop: Delete works",P("t2") is None)
     g=ctx(390,844); g.goto(B+"/pos"); g.wait_for_timeout(3000); g.screenshot(path="/tmp/pos.png",full_page=True); t("POS shows total / out per model",g.get_by_text("3 total").count()>0)
     nav(g,"⏱️ Bookings / extend") if g.get_by_text("⏱️ Bookings / extend",exact=True).count() else g.locator("button",has_text="⏱️").first.click(); g.wait_for_timeout(1500)
     g.get_by_text("Cust t3").locator("visible=true").first.click(); g.wait_for_timeout(1500); g.screenshot(path="/tmp/posb.png",full_page=True)
     g.get_by_text("🗑 Delete booking").click(); g.wait_for_timeout(2000); t("POS: Admin can delete a booking",P("t3") is None and not sql("SELECT 1 FROM payments WHERE booking_id='t3'")); t("POS: result is shown",g.get_by_text("BK-T-T3 deleted ✓").count()>0)
-    g=ctx(390,844); g.goto(B+"/erp"); g.wait_for_timeout(3000); nav(g,"Fleet"); g.wait_for_timeout(2000); g.screenshot(path="/tmp/fleet.png",full_page=True)
+    g=ctx(390,844); g.goto(B+"/admin"); g.wait_for_timeout(3000); nav(g,"Fleet"); g.wait_for_timeout(2000); g.screenshot(path="/tmp/fleet.png",full_page=True)
     w=g.evaluate("document.documentElement.scrollWidth"); t("fleet phone: no sideways scroll",w<=390,w)
     g.get_by_text("🗑 Delete").first.click(); g.wait_for_timeout(2000); t("Fleet now: delete works",P("t4") is None); t("active rental untouched",P("out1")==1000)
     g.locator("button",has_text="+ Add a").first.click(); g.get_by_placeholder("BFC 1234").fill("BFF 1111"); g.get_by_text("Add bike",exact=True).click(); g.wait_for_timeout(1500); t("Fleet now: duplicate error visible in the form",g.get_by_text("already in the fleet").is_visible())

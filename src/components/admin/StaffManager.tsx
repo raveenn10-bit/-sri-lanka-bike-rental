@@ -14,7 +14,7 @@ export function StaffManager() {
   const inp = "w-full rounded-lg border border-slate-200 px-3 py-2 text-sm";
   return (
     <div className="space-y-3">
-      <div className="flex flex-wrap items-center gap-2 rounded-2xl border bg-white p-4"><p className="mr-auto text-sm text-slate-600">Staff log in at <b>/erp/login</b> with their username. Tick the sections each person may use.</p>
+      <div className="flex flex-wrap items-center gap-2 rounded-2xl border bg-white p-4"><p className="mr-auto text-sm text-slate-600">Staff log in at <b>/admin</b> with their username. Tick the sections each person may use.</p>
         <button onClick={() => setF({ full_name: "", username: "", is_active: true, permissions: ["rentals", "pos", "customers"] })} className="rounded-lg bg-brand-red px-4 py-2 text-sm font-bold text-white">+ Add staff</button></div>
       {msg && <p className="text-sm font-semibold text-brand-deep">{msg}</p>}
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{rows.map((s) => (

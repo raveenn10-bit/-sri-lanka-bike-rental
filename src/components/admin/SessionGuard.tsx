@@ -37,7 +37,7 @@ if (typeof window !== "undefined" && !real) {
   };
 }
 
-export function SessionGuard({ portal }: { portal: "admin" | "erp" }) {
+export function SessionGuard() {
   const [open, setOpen] = useState(false); const [u, setU] = useState(""); const [p, setP] = useState(""); const [err, setErr] = useState(""); const [busy, setBusy] = useState(false);
   useEffect(() => {
     show = setOpen;
@@ -53,7 +53,7 @@ export function SessionGuard({ portal }: { portal: "admin" | "erp" }) {
   async function login(e: React.FormEvent) {
     e.preventDefault(); setBusy(true); setErr("");
     try {
-      const r = await real!("/api/portal-auth", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ portal, username: u, password: p }) });
+      const r = await real!("/api/portal-auth", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ portal: "admin", username: u, password: p }) });
       if (!r.ok) setErr((await r.json()).error || "Login failed");
       else if (first && u !== first.user) return location.reload(); // someone else signed in: start clean
       else { setP(""); setOpen(false); done?.(); }

@@ -1,2 +1,2 @@
 import { AdminApp } from "@/components/admin/AdminApp";
-export default function AdminPage() { return <AdminApp portal="admin" />; }
+export default function AdminPage() { return <AdminApp />; }

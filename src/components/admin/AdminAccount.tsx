@@ -8,7 +8,7 @@ export function AdminAccount() {
     e.preventDefault(); setMsg(""); setOk(false);
     if (f.new_password && f.new_password !== f.confirm) return setMsg("New passwords do not match");
     setBusy(true); const r = await fetch("/api/admin/account", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(f) }); const d = await r.json(); setBusy(false);
-    if (!r.ok) return setMsg(d.error); setOk(true); setMsg("Saved ✓ — use the new details next time you sign in (Admin & ERP portals)"); setF({ ...f, current_password: "", new_password: "", confirm: "" });
+    if (!r.ok) return setMsg(d.error); setOk(true); setMsg("Saved ✓ — use the new details next time you sign in"); setF({ ...f, current_password: "", new_password: "", confirm: "" });
   }
   const inp = "mt-1 w-full rounded-lg border border-slate-200 px-3 py-2.5 text-sm";
   return (

@@ -85,9 +85,9 @@ export function PosD1() {
 
   return (
     <div className="min-h-screen bg-slate-100 pb-28 lg:pb-6">
-      <SessionGuard portal="erp" />
+      <SessionGuard />
       <header className="sticky top-0 z-20 flex items-center gap-3 bg-brand-charcoal px-4 py-3 text-white">
-        <Link href="/erp" className="rounded-lg bg-white/10 p-2"><ArrowLeft className="h-5 w-5" /></Link><h1 className="text-lg font-extrabold">Rental POS</h1>
+        <Link href="/admin" className="rounded-lg bg-white/10 p-2"><ArrowLeft className="h-5 w-5" /></Link><h1 className="text-lg font-extrabold">Rental POS</h1>
         </header>
       <div className="sticky top-[60px] z-10 grid grid-cols-3 gap-1 border-b bg-white p-2 sm:grid-cols-6">{([["new", "➕ New rental"], ["due", "📅 Returns due"], ["return", "↩️ Return bike"], ["extend", "⏱️ Bookings / Extend / Pay"], ["customers", "👤 Customers"], ["parts", "🔧 Workshop"]] as const).map(([k, l]) =>
         <button key={k} onClick={() => { setOpenId(""); setMode(k); }} className={`rounded-xl py-2.5 text-sm font-extrabold ${mode === k ? "bg-brand-red text-white" : "bg-slate-100 text-slate-600"}`}>{l}</button>)}</div>
@@ -108,7 +108,7 @@ export function PosD1() {
             {holders.map((h) => <div key={h.id} className="flex items-center justify-between gap-2 rounded-xl bg-white p-2"><div className="min-w-0"><p className="truncate font-bold">{h.customer_name} {h.unit_plate && <span className="rounded bg-yellow-300 px-1 text-xs font-extrabold">{h.unit_plate}</span>}</p>
               <p className="text-xs text-slate-500">{h.status === "active" ? `Out now — back ${when(h.return_at)}` : `Booked ${when(h.pickup_at)} → ${when(h.return_at)}`} · {h.booking_number}</p></div>
               {h.status === "approved" && <button onClick={() => { setOpenId(h.id); setMode("extend"); }} className="shrink-0 rounded-lg bg-slate-900 px-3 py-2 text-xs font-bold text-white">{own?.id === h.id ? "Hand over this" : "Open"}</button>}</div>)}
-            <p className="text-xs text-slate-600">{own ? "This customer already has a booking — hand over that booking instead of starting a new rental." : "Choose another bike or shorter dates. A test or wrong booking can be deleted by the Admin in ERP → Rentals."}</p></div>}
+            <p className="text-xs text-slate-600">{own ? "This customer already has a booking — hand over that booking instead of starting a new rental." : "Choose another bike or shorter dates. A test or wrong booking can be deleted by the Admin in Admin → Rentals."}</p></div>}
           <h2 className="mb-2 mt-5 text-sm font-extrabold uppercase text-slate-500">2. Customer</h2>
           <div className="space-y-2 rounded-2xl bg-white p-3">
             <div className="flex gap-2"><input className={inp} placeholder="Search NIC or phone" value={lookup} onChange={(e) => setLookup(e.target.value)} />

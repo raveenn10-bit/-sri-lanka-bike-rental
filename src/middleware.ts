@@ -15,12 +15,13 @@ export async function middleware(req: NextRequest) {
   if (!/^\/(admin|erp|pos)(\/|$)/.test(path)) return NextResponse.next();
   // Staff pages are never kept in a browser cache, so every load shows the current version.
   const page = () => { const r = NextResponse.next(); r.headers.set("Cache-Control", "private, no-store"); return r; };
-  if (path === "/admin/login" || path === "/erp/login") return page();
+  // One staff address: /admin. Old /erp links, bookmarks and open pages move there.
+  if (/^\/erp(\/|$)/.test(path)) return NextResponse.redirect(new URL((path === "/erp/login" ? "/admin/login" : "/admin") + req.nextUrl.search, req.url));
+  if (path === "/admin/login") return page();
   const admin = await verifyToken("admin", req.cookies.get(COOKIE("admin"))?.value);
-  if (path.startsWith("/admin") && !path.startsWith("/admin/invoice/")) return admin ? page() : NextResponse.redirect(new URL("/admin/login", req.url));
-  // /erp and /pos: ERP staff session or admin session
-  const erp = admin || (await verifyToken("erp", req.cookies.get(COOKIE("erp"))?.value));
-  return erp ? page() : NextResponse.redirect(new URL("/erp/login", req.url));
+  // Admin or staff session. What each person sees and can do is decided by their permissions in every API.
+  const staff = admin || (await verifyToken("erp", req.cookies.get(COOKIE("erp"))?.value));
+  return staff ? page() : NextResponse.redirect(new URL("/admin/login", req.url));
 }
 // Runs on pages (not static files / images) so host redirects apply site-wide; auth logic above is unchanged.
 export const config = { matcher: ["/((?!_next/static|_next/image|images/|icons/|favicon.ico|sw.js|manifest.json).*)"] };

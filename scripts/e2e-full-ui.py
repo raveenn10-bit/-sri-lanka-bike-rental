@@ -49,7 +49,7 @@ with sync_playwright() as p:
         t(f"{who}: tabs opened",seen>5,(seen,side))
     login("admin","Admin","Admin2026"); g.wait_for_timeout(800); tabs("admin")
     r=g.evaluate("""async()=>{const r=await fetch('/api/admin/staff',{method:'POST',body:JSON.stringify({full_name:'M',username:'mgr1',password:'Test12345',role:'manager',permissions:['rentals','pos','customers','fleet','website','reports']})});return r.status}"""); t("create manager",r==200,r)
-    c.clear_cookies(); login("erp","mgr1","Test12345"); g.wait_for_timeout(600); tabs("manager")
+    c.clear_cookies(); login("admin","mgr1","Test12345"); g.wait_for_timeout(600); tabs("manager")
     # ---- POS as manager: register customer with documents, OTPs
     g.goto(B+"/pos"); g.get_by_role("button",name="Customers").click(); g.get_by_role("button",name="+ Add customer").click()
     fill=lambda l,v:g.get_by_label(l,exact=True).fill(v); box=lambda s:g.locator("div.rounded-xl.border.p-2",has_text=s)

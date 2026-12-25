@@ -115,7 +115,7 @@ export async function PATCH(req: Request) {
     const sms = cur.customer_phone ? await sendSms(DB, cur.customer_phone, text, "booking_confirmed").catch(() => "failed") : "not sent";
     return NextResponse.json({ ok: true, confirmation: text, sms });
   }
-  if (!OPEN.includes(cur.status)) return NextResponse.json({ error: "This rental has already started — only the Admin can change it in ERP → Rentals" }, { status: 403 });
+  if (!OPEN.includes(cur.status)) return NextResponse.json({ error: "This rental has already started — only the Admin can change it in Admin → Rentals" }, { status: 403 });
   const upd: Record<string, unknown> = {};
   if (b.customer_name !== undefined) { const n = String(b.customer_name).trim(); if (n.length < 2) return NextResponse.json({ error: "Enter the customer's name" }, { status: 400 }); upd.customer_name = n; }
   if (b.phone !== undefined && b.phone !== cur.customer_phone) { if (!validPhone(b.phone)) return NextResponse.json({ error: "Enter a valid phone number" }, { status: 400 }); upd.customer_phone = String(b.phone).trim(); }

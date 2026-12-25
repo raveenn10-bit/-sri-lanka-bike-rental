@@ -39,13 +39,13 @@ const NAV: Nav[] = [
 const TABS: Partial<Record<Key, string[]>> = { website: ["Site details", "Customer reviews", "SEO health"], customers: ["Customers", "Account requests"], overview: ["Dashboard", "Daily report"], rentals: ["Returns due", "All", "Booked", "Pending", "Active", "Returned"], finance: ["Daily & weekly", "Payments", "Expenses"], fleet: ["Bikes & prices", "Number plates", "Workshop", "Locations"], access: ["Staff", "My account", "Backup & demo", "Audit log"], sms: ["Send", "Templates", "Settings", "Log"] };
 const BOTTOM: Key[] = ["rentals", "customers", "finance", "fleet"];
 
-export function AdminApp({ portal }: { portal: "admin" | "erp" }) {
+export function AdminApp() {
   const [me, setMe] = useState<Access | null>(null);
   const [view, setView] = useState<Key>("overview"); const [tab, setTab] = useState(0); const [more, setMore] = useState(false);
-  useEffect(() => { fetch("/api/admin/me").then((r) => { if (r.status === 401) location.href = `/${portal}/login`; return r.ok ? r.json() : null; }).then((a) => { setMe(a); if (a && a.role !== "admin") setView("rentals"); }); }, [portal]);
+  useEffect(() => { fetch("/api/admin/me").then((r) => { if (r.status === 401) location.href = "/admin/login"; return r.ok ? r.json() : null; }).then((a) => { setMe(a); if (a && a.role !== "admin") setView("rentals"); }); }, []);
   const allowed = NAV.filter((n) => me && (me.role === "admin" || (!n.admin && (!n.perm || me.perms.includes(n.perm)))));
   const go = (k: Key) => { setView(k); setTab(0); setMore(false); window.scrollTo({ top: 0 }); };
-  const logout = async () => { await fetch("/api/portal-auth", { method: "POST", body: JSON.stringify({ portal, action: "logout" }) }); location.href = `/${portal}/login`; };
+  const logout = async () => { await fetch("/api/portal-auth", { method: "POST", body: JSON.stringify({ portal: "admin", action: "logout" }) }); location.href = "/admin/login"; };
   const t = TABS[view]?.[tab];
   const cur = NAV.find((n) => n.key === view)!;
   const bottom = allowed.filter((n) => BOTTOM.includes(n.key)).slice(0, 4);
@@ -53,11 +53,11 @@ export function AdminApp({ portal }: { portal: "admin" | "erp" }) {
 
   return (
     <div className="min-h-screen bg-slate-100 pb-24 lg:pb-0 lg:pl-64">
-      <SessionGuard portal={portal} />
+      <SessionGuard />
       {/* Desktop sidebar */}
       <aside className="fixed inset-y-0 left-0 hidden w-64 flex-col gap-1 overflow-y-auto bg-slate-950 p-3 lg:flex">
         <div className="mb-4 flex items-center gap-2 px-2">{/* eslint-disable-next-line @next/next/no-img-element */}<img src="/images/logo-round.png" alt="SLBR" className="h-11 w-11 rounded-full" />
-          <div className="leading-tight"><p className="text-sm font-extrabold text-white">{portal === "admin" ? "Admin" : "ERP"} Console</p><p className="text-[10px] text-slate-400">{me?.user ?? "…"} · {me?.role}</p></div></div>
+          <div className="leading-tight"><p className="text-sm font-extrabold text-white">Admin Console</p><p className="text-[10px] text-slate-400">{me?.user ?? "…"} · {me?.role}</p></div></div>
         {allowed.map((n) => <button key={n.key} onClick={() => go(n.key)} className={`flex items-center gap-3 rounded-xl px-2.5 py-2 text-sm font-semibold transition ${view === n.key ? "bg-white/10 text-white" : "text-slate-400 hover:bg-white/5 hover:text-white"}`}>
           <span className={`flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br ${n.color} text-white`}><n.icon className="h-4 w-4" /></span>{n.label}</button>)}
         {pos && <Link href="/pos" className="mt-3 flex items-center justify-center gap-2 rounded-xl bg-brand-red px-3 py-3 text-sm font-extrabold text-white shadow-lg hover:bg-red-700"><ShoppingCart className="h-4 w-4" />Open POS</Link>}

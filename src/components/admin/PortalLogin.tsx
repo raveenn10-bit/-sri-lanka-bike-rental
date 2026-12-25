@@ -8,7 +8,7 @@ import styles from "@/components/auth/auth.module.css";
 const SPLASH = 0.85; // seconds the logo holds the screen; only on the first visit of a browser session
 const useIsoLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
 
-export function PortalLogin({ portal }: { portal: "admin" | "erp" }) {
+export function PortalLogin() {
   const [username, setU] = useState("");
   const [password, setP] = useState("");
   const [error, setError] = useState("");
@@ -17,7 +17,6 @@ export function PortalLogin({ portal }: { portal: "admin" | "erp" }) {
   const [missing, setMissing] = useState<{ u?: boolean; p?: boolean }>({});
   const [ready, setReady] = useState(false); const [leaving, setLeaving] = useState(false); const [delay, setDelay] = useState(0);
   const startAt = useRef(0); const logo = useRef<HTMLImageElement>(null); const uRef = useRef<HTMLInputElement>(null); const pRef = useRef<HTMLInputElement>(null);
-  const isAdmin = portal === "admin";
 
   // Logo reveal in the centre, then it glides to its corner as the waves unfold. Any key or tap skips the wait.
   useIsoLayoutEffect(() => {
@@ -50,7 +49,7 @@ export function PortalLogin({ portal }: { portal: "admin" | "erp" }) {
     if (m.u || m.p) { (m.u ? uRef : pRef).current?.focus(); return; }
     setLoading(true);
     try {
-      const r = await fetch("/api/portal-auth", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ portal, username, password }) });
+      const r = await fetch("/api/portal-auth", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ portal: "admin", username, password }) });
       if (r.ok) { setShow(false); setLeaving(true); return; }
       setError((await r.json().catch(() => ({}))).error || "Login failed");
     } catch { setError("No connection — check the internet and try again"); }
@@ -65,7 +64,7 @@ export function PortalLogin({ portal }: { portal: "admin" | "erp" }) {
         <img ref={logo} src="/images/logo.webp" alt="Sri Lanka Bike Rentals" width={1400} height={834} className={styles.logo} />
         <div className={styles.words}>
           <h1 className={`${styles.title} ${styles.wipe}`}>Welcome back</h1>
-          <p className={`${styles.sub} ${styles.wipe}`}>{isAdmin ? "Admin Portal" : "ERP & POS Portal"} — authorised staff only</p>
+          <p className={`${styles.sub} ${styles.wipe}`}>Admin &amp; POS — authorised staff only</p>
         </div>
       </header>
       <main className={styles.panel}>
@@ -90,23 +89,14 @@ export function PortalLogin({ portal }: { portal: "admin" | "erp" }) {
           </div>
           <div className={styles.links}>
             <Link href="/"><ArrowLeft size={16} aria-hidden="true" />Back to website</Link>
-            {isAdmin ? <Link href="/erp/login">Need the ERP / POS? <b>ERP Portal</b></Link> : <Link href="/admin/login">Administrator? <b>Admin Portal</b></Link>}
           </div>
         </form>
       </main>
-      {leaving && <><ExitWave onCovered={() => { window.location.href = `/${portal}`; }} />
+      {leaving && <><ExitWave onCovered={() => { window.location.href = "/admin"; }} />
         <div className={styles.bye} role="status" aria-label="Signed in, opening the dashboard">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/images/logo.webp" alt="" />
           <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg></div></>}
     </div>
-  );
-}
-
-export function PortalLogout({ portal, className }: { portal: "admin" | "erp"; className?: string }) {
-  return (
-    <button className={className} onClick={async () => { await fetch("/api/portal-auth", { method: "POST", body: JSON.stringify({ portal, action: "logout" }) }); window.location.href = `/${portal}/login`; }}>
-      Sign out
-    </button>
   );
 }
