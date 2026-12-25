@@ -9,10 +9,10 @@ import { cfEnv, uid } from "@/lib/cf";
 const SELECT = `SELECT b.*, m.name AS model_name, m.daily_rate_lkr, m.weekly_rate_lkr, m.monthly_rate_lkr, COALESCE(b.deposit_lkr, m.deposit_lkr) AS deposit_lkr
   FROM bookings b JOIN bike_models m ON m.id=b.model_id`;
 const EDITABLE = ["customer_name","customer_phone","customer_email","customer_nic","model_id","rental_plan","pickup_at","return_at","status","extra_days","odometer_out","odometer_in",
-  "late_fee_lkr","fuel_charge_lkr","damage_charge_lkr","discount_lkr","paid_lkr","payment_method","notes","deposit_lkr","unit_plate","extra_km_manual","rental_override_lkr","discount_pct","late_rate_lkr","helmets_out","helmets_in","helmet_rate_lkr",
+  "late_fee_lkr","fuel_charge_lkr","damage_charge_lkr","discount_lkr","paid_lkr","payment_method","notes","deposit_lkr","unit_plate","extra_km_manual","rental_override_lkr","discount_pct","late_rate_lkr","helmets_out","helmets_in","helmet_rate_lkr","extra_helmet_rate_lkr",
   "service_kind","service_charge_lkr","actual_return_at","location_charge_lkr","pickup_location","dropoff_location","rating"] as const;
 const INT = new Set(["extra_km_manual","extra_days","odometer_out","odometer_in","late_fee_lkr","fuel_charge_lkr","damage_charge_lkr","discount_lkr","paid_lkr","deposit_lkr",
-  "rental_override_lkr","discount_pct","late_rate_lkr","helmets_out","helmets_in","helmet_rate_lkr","service_charge_lkr","location_charge_lkr","rating"]);
+  "rental_override_lkr","discount_pct","late_rate_lkr","helmets_out","helmets_in","helmet_rate_lkr","extra_helmet_rate_lkr","service_charge_lkr","location_charge_lkr","rating"]);
 const NULLABLE = new Set(["extra_km_manual","rental_override_lkr","helmets_in","rating"]);
 
 // Money received on this save. Kept apart from the other fields so it always creates a payment record (Finance / Daily report).

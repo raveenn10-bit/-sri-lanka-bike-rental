@@ -3,7 +3,8 @@ import { useCallback, useEffect, useState } from "react";
 import { X } from "lucide-react";
 import { OtpGate } from "@/components/admin/OtpGate";
 import { MembersManager } from "@/components/admin/MembersManager";
-import type { BookingRow } from "@/lib/billing/invoice";
+import { computeInvoice, type BookingRow } from "@/lib/billing/invoice";
+import { formatLKR } from "@/lib/utils";
 
 type Cust = { id: string; full_name: string; phone: string; nic?: string; customer_type?: string; is_banned?: number; ban_reason?: string };
 type Docs = { foreign: boolean; count: number; passportLicence: boolean };
@@ -13,7 +14,7 @@ type Done = { id: string; total: number; balance: number; paid: number; received
 export function Handover({ booking, onStarted }: { booking: BookingRow & { customer_id?: string | null }; onStarted: (d: Done) => void }) {
   const [cust, setCust] = useState<Cust | null>(null); const [docs, setDocs] = useState<Docs | null>(null); const [looked, setLooked] = useState(false);
   const [lookup, setLookup] = useState(""); const [register, setRegister] = useState(false);
-  const [f, setF] = useState({ unit_plate: booking.unit_plate || "", odometer_out: "", helmets_out: "1", deposit: "", late_rate: "3000", rental_override: "", discount_pct: "", discount_lkr: "", amount: "", method: "cash" });
+  const [f, setF] = useState({ unit_plate: booking.unit_plate || "", odometer_out: "", helmets_out: "1", extra_helmet_rate: "100", deposit: "", late_rate: "3000", rental_override: "", discount_pct: "", discount_lkr: "", amount: "", method: "cash" });
   const [override, setOverride] = useState(false); const [otp, setOtp] = useState<string | null>(null);
   const [busy, setBusy] = useState(false); const [msg, setMsg] = useState("");
   const find = useCallback(async (q: string) => {
@@ -22,6 +23,8 @@ export function Handover({ booking, onStarted }: { booking: BookingRow & { custo
     setCust(d.customer); setDocs(d.docs); setLooked(true); setOverride(false); setOtp(null);
   }, []);
   useEffect(() => { find(booking.customer_phone || ""); }, [booking.id, booking.customer_phone, find]);
+  const total = computeInvoice({ ...booking, helmets_out: f.helmets_out === "" ? 1 : Number(f.helmets_out), extra_helmet_rate_lkr: f.extra_helmet_rate === "" ? 100 : Number(f.extra_helmet_rate), rental_override_lkr: Number(f.rental_override) || booking.rental_override_lkr,
+    discount_pct: f.discount_pct === "" ? booking.discount_pct : Number(f.discount_pct), discount_lkr: f.discount_lkr === "" ? booking.discount_lkr : Number(f.discount_lkr) });
   const foreign = cust?.customer_type === "foreign";
   const needOverride = !!docs && docs.count < 3 && foreign && docs.passportLicence;
   const docsOk = !!docs && (docs.count >= 3 || (needOverride && override));
@@ -63,10 +66,11 @@ export function Handover({ booking, onStarted }: { booking: BookingRow & { custo
         <div className="grid grid-cols-2 gap-2">
           <label className={lbl}>Plate no.<input className={inp + " uppercase"} value={f.unit_plate} onChange={(e) => setF({ ...f, unit_plate: e.target.value })} /></label>
           <label className={lbl}>Odometer (km)<input inputMode="numeric" className={inp} value={f.odometer_out} onChange={(e) => setF({ ...f, odometer_out: e.target.value.replace(/\D/g, "") })} /></label>
-          {([["helmets_out", "Helmets issued"], ["deposit", `Deposit (${foreign ? "30,000" : "10,000"})`], ["late_rate", "Late fee / 24h"], ["rental_override", "Rental amount (blank = auto)"], ["discount_pct", "Discount %"], ["discount_lkr", "Discount Rs"], ["amount", "Payment now (Rs)"]] as const).map(([k, l]) =>
+          {([["helmets_out", "Helmets issued (1 free)"], ["extra_helmet_rate", "Extra helmet Rs / day each"], ["deposit", `Deposit (${foreign ? "30,000" : "10,000"})`], ["late_rate", "Late fee / 24h"], ["rental_override", "Rental amount (blank = auto)"], ["discount_pct", "Discount %"], ["discount_lkr", "Discount Rs"], ["amount", "Payment now (Rs)"]] as const).map(([k, l]) =>
             <label key={k} className={lbl}>{l}<input inputMode="numeric" className={inp} placeholder={k === "deposit" ? (foreign ? "30000" : "10000") : ""} value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value.replace(/\D/g, "") })} /></label>)}
           <label className={lbl}>Method<select className={inp} value={f.method} onChange={(e) => setF({ ...f, method: e.target.value })}><option value="cash">Cash</option><option value="bank transfer">Bank transfer</option><option value="card">Card</option></select></label>
         </div>
+        {<p className="mt-2 rounded-lg bg-slate-50 p-2 text-xs text-slate-600">{total.lines.map((l) => <span key={l.label} className="flex justify-between"><span>{l.label}</span><b>{formatLKR(l.amount)}</b></span>)}<span className="mt-1 flex justify-between border-t pt-1 text-sm font-extrabold text-slate-900"><span>Total</span><span>{formatLKR(total.total)}</span></span></p>}
       </div>
 
       {/* Step 3: verify & start */}

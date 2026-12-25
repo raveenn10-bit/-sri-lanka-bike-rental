@@ -1,7 +1,7 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { computeInvoice, whatsappSummary, type BookingRow } from "@/lib/billing/invoice";
+import { computeInvoice, EXTRA_HELMET_RATE, whatsappSummary, type BookingRow } from "@/lib/billing/invoice";
 import { formatLKR } from "@/lib/utils";
 
 type Model = { id: string; name: string };
@@ -154,7 +154,9 @@ export function BookingsManager({ status }: { status?: string } = {}) {
               {F("fuel_charge_lkr", "Fuel charge (Rs)", "number")}{F("damage_charge_lkr", "Damage (Rs)", "number")}{F("discount_lkr", "Discount (Rs)", "number")}
               {F("deposit_lkr", "Deposit (Rs)", "number")}
               {F("rental_override_lkr", "Rental amount override (Rs)", "number")}{F("discount_pct", "Discount %", "number")}{F("late_rate_lkr", "Late fee per 24h (Rs)", "number")}
-              {F("location_charge_lkr", "Pickup/drop-off charge (Rs)", "number")}{F("helmets_out", "Helmets out", "number")}{F("helmets_in", "Helmets in", "number")}{F("helmet_rate_lkr", "Missing helmet Rs each", "number")}
+              {F("location_charge_lkr", "Pickup/drop-off charge (Rs)", "number")}<label className="text-xs font-bold text-slate-600">Helmets out (1 free)<input type="number" className={inp} value={edit.helmets_out ?? ""} onChange={(e) => setEdit({ ...edit, helmets_out: e.target.value as unknown as number,
+                ...(+e.target.value > 1 && !(Number(edit.helmets_out) > 1) && !Number(edit.extra_helmet_rate_lkr) ? { extra_helmet_rate_lkr: EXTRA_HELMET_RATE } : {}) })} /></label>
+              {F("extra_helmet_rate_lkr", "Extra helmet Rs / day each", "number")}{F("helmets_in", "Helmets in", "number")}{F("helmet_rate_lkr", "Missing helmet Rs each", "number")}
               <label className="text-xs font-bold text-slate-600">Wash & wax / Oil spray<select className={inp} value={edit.service_kind ? "wash_oil" : ""} onChange={(e) => setEdit({ ...edit, service_kind: e.target.value || null })}><option value="">None</option><option value="wash_oil">Wash & wax / Oil spray</option></select></label>
               {F("service_charge_lkr", "Service charge (Rs)", "number")}
               <label className="text-xs font-bold text-slate-600">Actual return<input type="datetime-local" className={inp} value={toLocal(edit.actual_return_at || "")} onChange={(e) => setEdit({ ...edit, actual_return_at: fromLocal(e.target.value) })} /></label>

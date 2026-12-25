@@ -30,7 +30,7 @@ export function PosD1() {
   const [locs, setLocs] = useState<Loc[]>([]); const [pick, setPick] = useState("office"); const [drop, setDrop] = useState("office");
   const [cust, setCust] = useState<{ customer_type?: string; is_banned?: number; ban_reason?: string; photo_key?: string } | null>(null);
   const [docs, setDocs] = useState<{ foreign: boolean; count: number; passportLicence: boolean } | null>(null); const [ratings, setRatings] = useState<{ rating: number; booking_number: string }[]>([]);
-  const [x, setX] = useState({ helmets_out: "1", late_rate: "3000", rental_override: "", deposit: "", discount_pct: "", discount_lkr: "" });
+  const [x, setX] = useState({ helmets_out: "1", extra_helmet_rate: "100", late_rate: "3000", rental_override: "", deposit: "", discount_pct: "", discount_lkr: "" });
   const [override, setOverride] = useState(false); const [terms, setTerms] = useState(false);
   useEffect(() => { const id = new URLSearchParams(location.search).get("return"); if (id) { setOpenId(id); setMode("return"); history.replaceState(null, "", "/pos"); } }, []);
   useEffect(() => { fetch("/api/pos").then(async (r) => { const d = await r.json(); if (r.ok) { setBikes(d.bikes); setLocs(d.locations || []); } else setMsg(d.error); }); }, []);
@@ -41,7 +41,7 @@ export function PosD1() {
   const future = new Date(iso(start)).getTime() > Date.now() + 30 * 60e3;
   const quote = bike ? computeInvoice({ rental_plan: plan, pickup_at: iso(start), return_at: iso(end), daily_rate_lkr: bike.daily_rate_lkr, weekly_rate_lkr: bike.weekly_rate_lkr, monthly_rate_lkr: bike.monthly_rate_lkr,
     deposit_lkr: deposit, extra_days: 0, odometer_in: null, odometer_out: null, late_fee_lkr: 0, fuel_charge_lkr: 0, damage_charge_lkr: 0, discount_lkr: Number(x.discount_lkr) || 0, discount_pct: Number(x.discount_pct) || 0,
-    rental_override_lkr: Number(x.rental_override) || null, location_charge_lkr: (lp?.pickup_charge_lkr || 0) + (ld?.dropoff_charge_lkr || 0), paid_lkr: Number(advance) || 0 } as unknown as BookingRow) : null;
+    helmets_out: x.helmets_out === "" ? 1 : Number(x.helmets_out), extra_helmet_rate_lkr: x.extra_helmet_rate === "" ? 100 : Number(x.extra_helmet_rate), rental_override_lkr: Number(x.rental_override) || null, location_charge_lkr: (lp?.pickup_charge_lkr || 0) + (ld?.dropoff_charge_lkr || 0), paid_lkr: Number(advance) || 0 } as unknown as BookingRow) : null;
 
   async function find() {
     const r = await fetch(`/api/pos?lookup=${encodeURIComponent(lookup)}`); const d = await r.json();
@@ -55,7 +55,7 @@ export function PosD1() {
     if (!r.ok) { if (/OTP/i.test(d.error)) { pending.current = true; setOtpTrig((t) => t + 1); return setMsg("OTP sent — enter the customer's code"); } return setMsg(d.error); }
     setDone(d);
   }
-  const reset = () => { setDone(null); setBike(null); setC({ full_name: "", phone: "", nic: "" }); setAdvance(""); setOdo(""); setPlate(""); setLookup(""); setCustId(null); setCust(null); setDocs(null); setRatings([]); setOverride(false); setTerms(false); setPick("office"); setDrop("office"); setX({ helmets_out: "1", late_rate: "3000", rental_override: "", deposit: "", discount_pct: "", discount_lkr: "" }); setKey(crypto.randomUUID()); setMsg(""); };
+  const reset = () => { setDone(null); setBike(null); setC({ full_name: "", phone: "", nic: "" }); setAdvance(""); setOdo(""); setPlate(""); setLookup(""); setCustId(null); setCust(null); setDocs(null); setRatings([]); setOverride(false); setTerms(false); setPick("office"); setDrop("office"); setX({ helmets_out: "1", extra_helmet_rate: "100", late_rate: "3000", rental_override: "", deposit: "", discount_pct: "", discount_lkr: "" }); setKey(crypto.randomUUID()); setMsg(""); };
   const inp = "w-full rounded-xl border border-slate-200 bg-white px-3 py-3 text-base";
 
   if (done) return (
@@ -121,7 +121,7 @@ export function PosD1() {
             <div className="grid grid-cols-2 gap-2">
               <label className="text-xs font-bold text-slate-500">Pickup location<select className={inp} value={pick} onChange={(e) => setPick(e.target.value)}>{locs.map((l) => <option key={l.id} value={l.id}>{l.name}{l.pickup_charge_lkr ? ` (+${l.pickup_charge_lkr})` : ""}</option>)}</select></label>
               <label className="text-xs font-bold text-slate-500">Drop-off location<select className={inp} value={drop} onChange={(e) => setDrop(e.target.value)}>{locs.map((l) => <option key={l.id} value={l.id}>{l.name}{l.dropoff_charge_lkr ? ` (+${l.dropoff_charge_lkr})` : ""}</option>)}</select></label>
-              {([["helmets_out", "Helmets issued"], ["late_rate", "Late fee per 24h (Rs)"], ["rental_override", `Rental amount (Rs)${quote ? ` — calc ${quote.calcBase}` : ""}`], ["deposit", `Security deposit (Rs) — ${foreign ? "30,000" : "10,000"}`], ["discount_pct", "Discount %"], ["discount_lkr", "Discount (Rs)"]] as const).map(([k, l]) =>
+              {([["helmets_out", "Helmets issued (1 free)"], ["extra_helmet_rate", "Extra helmet Rs / day each"], ["late_rate", "Late fee per 24h (Rs)"], ["rental_override", `Rental amount (Rs)${quote ? ` — calc ${quote.calcBase}` : ""}`], ["deposit", `Security deposit (Rs) — ${foreign ? "30,000" : "10,000"}`], ["discount_pct", "Discount %"], ["discount_lkr", "Discount (Rs)"]] as const).map(([k, l]) =>
                 <label key={k} className="text-xs font-bold text-slate-500">{l}<input inputMode="numeric" className={inp} value={x[k]} placeholder={k === "rental_override" ? "auto" : k === "deposit" ? String(deposit) : ""} onChange={(e) => setX({ ...x, [k]: e.target.value.replace(/\D/g, "") })} /></label>)}
             </div>
             <p className="mt-2 text-[11px] text-slate-500">Amounts and deposit lock once the rental starts.</p>
