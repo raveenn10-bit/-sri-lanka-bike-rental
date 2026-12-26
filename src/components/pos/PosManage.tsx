@@ -5,6 +5,7 @@ import { CheckCircle2, Search } from "lucide-react";
 import { ChangePhone } from "@/components/admin/ChangePhone";
 import { BookingForm, type EditBooking } from "./BookingForm";
 import { ConfirmShare } from "./ConfirmShare";
+import { DepositEdit } from "./DepositEdit";
 import { Handover } from "./Handover";
 import { computeInvoice, type BookingRow } from "@/lib/billing/invoice";
 import { formatLKR } from "@/lib/utils";
@@ -110,6 +111,7 @@ export function PosManage({ mode, openId }: { mode: "return" | "extend"; openId?
         </> : <>
           <div className="rounded-2xl bg-white p-3 text-sm"><p className="font-extrabold">{sel.customer_name}</p><p className="text-xs text-slate-500">📱 {sel.customer_phone}</p>
             <ChangePhone customerId={(sel as { customer_id?: string }).customer_id} oldPhone={sel.customer_phone || ""} field="phone" label="customer phone" onDone={(p) => { setSel({ ...sel, customer_phone: p }); setRows((rs) => rs.map((r) => (r.id === sel.id ? { ...r, customer_phone: p } : r))); setMsg("Phone number updated ✓ — reminders will go to the new number"); }} /></div>
+          <DepositEdit id={sel.id} value={sel.deposit_lkr || 0} admin={role === "admin"} onSaved={(v) => { setSel((s) => (s ? { ...s, deposit_lkr: v } : s)); setRows((rs) => rs.map((r) => (r.id === sel.id ? { ...r, deposit_lkr: v } : r))); }} />
           <a href={`/pos/docs?booking=${sel.id}&auto=1`} target="_blank" rel="noreferrer" className="flex items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-slate-300 bg-white py-3 text-sm font-bold text-slate-700">🖨 Print customer ID documents</a>
           <div className="rounded-2xl bg-white p-4">
             <h2 className="mb-2 text-sm font-extrabold uppercase text-slate-500">2. {mode === "return" ? "Return details" : "Extend or take payment"}</h2>

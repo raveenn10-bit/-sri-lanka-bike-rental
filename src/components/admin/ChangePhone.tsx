@@ -19,7 +19,7 @@ export function ChangePhone({ customerId, oldPhone, field, label, onDone }: { cu
     <div className="mt-2 space-y-2 rounded-xl border-2 border-blue-200 bg-blue-50 p-3">
       <p className="text-xs font-bold text-blue-900">Change {label}{oldPhone ? ` (now ${oldPhone})` : ""}</p>
       <input inputMode="tel" placeholder="New mobile number" value={np} onChange={(e) => setNp(e.target.value)} className="w-full rounded-xl border px-3 py-2.5 text-base" />
-      {!skip && <OtpGate phone={np} purpose={`change_${field}`} onChange={setOtp} />}
+      {!skip && <OtpGate phone={np} purpose={`change_${field}`} allowSkip={false} onChange={setOtp} />}
       {admin && <label className="flex items-center gap-2 text-xs font-semibold text-slate-600"><input type="checkbox" checked={skip} onChange={(e) => setSkip(e.target.checked)} />Admin: change without OTP</label>}
       {msg && <p className="text-xs font-bold text-brand-red">{msg}</p>}
       <div className="grid grid-cols-2 gap-2"><button type="button" onClick={() => setOpen(false)} className="rounded-lg border bg-white py-2 text-sm font-bold">Cancel</button>

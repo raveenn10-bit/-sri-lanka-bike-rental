@@ -4,8 +4,8 @@ import { cfEnv } from "@/lib/cf";
 import { otpRequired, sendOtp, verifyOtp } from "@/lib/otp";
 
 export async function GET() {
-  if (!(await getAccess())) return NextResponse.json({ error: "Unauthorised" }, { status: 401 });
-  const { DB } = await cfEnv(); return NextResponse.json({ required: DB ? await otpRequired(DB) : false });
+  const a = await getAccess(); if (!a) return NextResponse.json({ error: "Unauthorised" }, { status: 401 });
+  const { DB } = await cfEnv(); return NextResponse.json({ required: DB ? await otpRequired(DB) : false, can_skip: a.role === "admin" });
 }
 export async function POST(req: Request) {
   if (!(await getAccess())) return NextResponse.json({ error: "Unauthorised" }, { status: 401 });

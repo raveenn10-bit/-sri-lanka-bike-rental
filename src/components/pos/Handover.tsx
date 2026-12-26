@@ -14,7 +14,7 @@ type Done = { id: string; total: number; balance: number; paid: number; received
 export function Handover({ booking, onStarted }: { booking: BookingRow & { customer_id?: string | null }; onStarted: (d: Done) => void }) {
   const [cust, setCust] = useState<Cust | null>(null); const [docs, setDocs] = useState<Docs | null>(null); const [looked, setLooked] = useState(false);
   const [lookup, setLookup] = useState(""); const [register, setRegister] = useState(false);
-  const [f, setF] = useState({ unit_plate: booking.unit_plate || "", odometer_out: "", helmets_out: "1", extra_helmet_rate: "100", deposit: "", late_rate: "3000", rental_override: "", discount_pct: "", discount_lkr: "", amount: "", method: "cash" });
+  const [f, setF] = useState({ unit_plate: booking.unit_plate || "", odometer_out: "", helmets_out: "1", extra_helmet_rate: "100", deposit: booking.deposit_lkr && ![10000, 30000].includes(booking.deposit_lkr) ? String(booking.deposit_lkr) : "", late_rate: "3000", rental_override: "", discount_pct: "", discount_lkr: "", amount: "", method: "cash" });
   const [override, setOverride] = useState(false); const [otp, setOtp] = useState<string | null>(null); const [otpTrig, setOtpTrig] = useState(0);
   const [busy, setBusy] = useState(false); const [msg, setMsg] = useState("");
   const find = useCallback(async (q: string) => {
@@ -62,7 +62,7 @@ export function Handover({ booking, onStarted }: { booking: BookingRow & { custo
 
       {/* Step 2: bike & agreed amounts (locked once started) */}
       <div className="rounded-xl border p-3">
-        <p className={lbl}>2. Bike & agreed amounts <span className="font-normal">(locked after start)</span></p>
+        <p className={lbl}>2. Bike & agreed amounts <span className="font-normal">(after start only the Admin can change them)</span></p>
         <div className="grid grid-cols-2 gap-2">
           <label className={lbl}>Plate no.<input className={inp + " uppercase"} value={f.unit_plate} onChange={(e) => setF({ ...f, unit_plate: e.target.value })} /></label>
           <label className={lbl}>Odometer (km)<input inputMode="numeric" className={inp} value={f.odometer_out} onChange={(e) => setF({ ...f, odometer_out: e.target.value.replace(/\D/g, "") })} /></label>

@@ -28,6 +28,13 @@ export async function verifyOtp(DB: D1Database, id: string, code: string) {
   await DB.prepare("UPDATE otp_codes SET verified=1 WHERE id=?").bind(id).run();
   return true;
 }
+/** Sent instead of an OTP id when the Admin chooses to continue without a code. Only an admin session may use it. */
+export const ADMIN_SKIP = "admin-skip";
+/** Same gate as consumeOtp, but the Admin (never staff) may skip it. Callers write the skip to the audit log. */
+export async function otpGate(DB: D1Database, id: string | undefined, phone: string | null | undefined, acc: { role: string } | null | undefined) {
+  if (id !== ADMIN_SKIP) return consumeOtp(DB, id, phone);
+  return acc?.role === "admin" ? null : "Only the Admin can continue without OTP verification";
+}
 /** Server-side gate: OTP must be verified, unused, recent and for this phone. Marks it used. */
 export async function consumeOtp(DB: D1Database, id: string | undefined, phone: string | null | undefined) {
   if (!(await otpRequired(DB))) return null;

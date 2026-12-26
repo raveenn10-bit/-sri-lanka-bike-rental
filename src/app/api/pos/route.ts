@@ -6,7 +6,7 @@ import { getPublicCatalogue } from "@/lib/data/catalogue";
 import { computeInvoice, EXTRA_HELMET_RATE, type BookingRow } from "@/lib/billing/invoice";
 import { cfEnv, uid } from "@/lib/cf";
 import { autoSms, resetDueReminders } from "@/lib/sms";
-import { consumeOtp } from "@/lib/otp";
+import { ADMIN_SKIP, otpGate } from "@/lib/otp";
 
 const fmtDate = (s: string) => parseSL(s).toLocaleString("en-LK", { timeZone: "Asia/Colombo", dateStyle: "medium", timeStyle: "short" });
 
@@ -47,7 +47,7 @@ export async function POST(req: Request) {
   { const err = await checkAvailability(DB, bike.id, b.pickup_at, b.return_at, plate); if (err) return NextResponse.json({ error: err }, { status: 409 }); }
   const future = new Date(b.pickup_at).getTime() > Date.now() + 30 * 60e3;
   if (future && !b.accept_terms) return NextResponse.json({ error: "Confirm that the customer accepts: no cancellations, refunds or changes after confirmation" }, { status: 400 });
-  { const err = await consumeOtp(DB, b.otp_id, cust.phone); if (err) return NextResponse.json({ error: err }, { status: 400 }); }
+  { const err = await otpGate(DB, b.otp_id, cust.phone, acc); if (err) return NextResponse.json({ error: err }, { status: 400 }); }
   const n = (v: unknown) => Math.max(0, Math.round(Number(v) || 0));
   const advance = n(b.advance);
   const loc = await locationCharge(DB, b.pickup_location, b.dropoff_location);
@@ -69,7 +69,7 @@ export async function POST(req: Request) {
       row.odometer_out, advance, b.method || "cash", b.idempotency_key || null, plate, future ? null : new Date().toISOString(), row.rental_override_lkr ?? null, row.discount_lkr, row.discount_pct ?? 0,
       b.late_rate !== undefined && b.late_rate !== "" ? n(b.late_rate) : 3000, loc.pickup, loc.dropoff, loc.charge, row.helmets_out, row.extra_helmet_rate_lkr, fx?.rate ?? null,
       docStatus(cust).count < 3 ? acc?.user ?? "pos" : null),
-    DB.prepare("INSERT INTO audit_logs (actor,action,entity,entity_id,detail) VALUES (?,?,'bookings',?,?)").bind(acc?.user ?? "pos", future ? "pos_future_booking" : "pos_start", id, JSON.stringify({ total, deposit, override: row.rental_override_lkr, discount_pct: row.discount_pct, discount_lkr: row.discount_lkr })),
+    DB.prepare("INSERT INTO audit_logs (actor,action,entity,entity_id,detail) VALUES (?,?,'bookings',?,?)").bind(acc?.user ?? "pos", future ? "pos_future_booking" : "pos_start", id, JSON.stringify({ total, deposit, override: row.rental_override_lkr, discount_pct: row.discount_pct, discount_lkr: row.discount_lkr, ...(b.otp_id === ADMIN_SKIP ? { otp_skipped: true } : {}) })),
   ];
   if (advance) stmts.push(DB.prepare(`INSERT INTO payments (id,booking_id,amount_lkr,method,kind,reference,status) VALUES (?,?,?,?,'advance',?,'confirmed')`).bind(uid(), id, advance, b.method || "cash", `RCPT-${num}`));
   if (!future && plate) stmts.push(DB.prepare("UPDATE bike_units SET status='rented' WHERE plate_no=?").bind(plate));
@@ -102,7 +102,7 @@ export async function PATCH(req: Request) {
     const plate = has(b.unit_plate) ? normPlate(b.unit_plate) : row.unit_plate ? normPlate(row.unit_plate) : null;
     const now = new Date().toISOString();
     { const err = await checkAvailability(DB, String(row.model_id), now < row.pickup_at ? now : row.pickup_at, row.return_at, plate, row.id); if (err && plate && err.includes(plate)) return NextResponse.json({ error: err }, { status: 409 }); }
-    { const err = await consumeOtp(DB, b.otp_id, cust.phone); if (err) return NextResponse.json({ error: err }, { status: 400 }); }
+    { const err = await otpGate(DB, b.otp_id, cust.phone, acc); if (err) return NextResponse.json({ error: err }, { status: 400 }); }
     Object.assign(upd, { status: "active", started_at: now, customer_id: cust.id, customer_name: cust.full_name, customer_phone: cust.phone, customer_nic: cust.nic || null, customer_type: cust.customer_type || "local",
       deposit_lkr: has(b.deposit) ? n(b.deposit) : (cust.customer_type === "foreign" ? 30000 : 10000), late_rate_lkr: has(b.late_rate) ? n(b.late_rate) : (row.late_rate_lkr ?? 3000),
       helmets_out: has(b.helmets_out) ? n(b.helmets_out) : 1, extra_helmet_rate_lkr: has(b.extra_helmet_rate) ? n(b.extra_helmet_rate) : EXTRA_HELMET_RATE, discount_pct: has(b.discount_pct) ? Math.min(100, n(b.discount_pct)) : (row.discount_pct ?? 0), discount_lkr: has(b.discount_lkr) ? n(b.discount_lkr) : (row.discount_lkr || 0),
@@ -134,7 +134,7 @@ export async function PATCH(req: Request) {
   if (b.action === "return") upd.status = inv.balance <= 0 ? "completed" : "returned";
   const keys = Object.keys(upd);
   const st = [DB.prepare(`UPDATE bookings SET ${keys.map((k) => `${k}=?`).join(",")}, updated_at=CURRENT_TIMESTAMP WHERE id=?`).bind(...keys.map((k) => upd[k]), row.id),
-    DB.prepare("INSERT INTO audit_logs (actor,action,entity,entity_id,detail) VALUES (?,?,'bookings',?,?)").bind(acc?.user ?? "pos", `pos_${b.action}`, row.id, JSON.stringify(upd))];
+    DB.prepare("INSERT INTO audit_logs (actor,action,entity,entity_id,detail) VALUES (?,?,'bookings',?,?)").bind(acc?.user ?? "pos", `pos_${b.action}`, row.id, JSON.stringify({ ...upd, ...(b.action === "start" && b.otp_id === ADMIN_SKIP ? { otp_skipped: true } : {}) }))];
   if (pay) st.push(DB.prepare("INSERT INTO payments (id,booking_id,amount_lkr,method,kind,reference,status) VALUES (?,?,?,?,?,?,'confirmed')").bind(uid(), row.id, pay, b.method || "cash", b.action === "return" ? "balance" : "partial", `RCPT-${row.booking_number}-${Date.now().toString(36)}`));
   if (b.action === "return" && row.unit_plate) st.push(DB.prepare("UPDATE bike_units SET status='inspection', odometer=COALESCE(?,odometer) WHERE plate_no=?").bind(upd.odometer_in ?? null, normPlate(row.unit_plate)));
   if (b.action === "start" && (upd.unit_plate || row.unit_plate)) st.push(DB.prepare("UPDATE bike_units SET status='rented' WHERE plate_no=?").bind(upd.unit_plate || row.unit_plate));

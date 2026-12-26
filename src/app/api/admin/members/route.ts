@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
-import { can } from "@/lib/auth/requireAdmin";
+import { can, getAccess } from "@/lib/auth/requireAdmin";
 import { cfEnv, uid } from "@/lib/cf";
-import { consumeOtp } from "@/lib/otp";
+import { ADMIN_SKIP, consumeOtp, otpGate } from "@/lib/otp";
 const F = ["full_name", "nic", "phone", "whatsapp", "email", "address", "id_front_key", "id_back_key", "licence_key", "licence_back_key", "bill_key", "guarantor_id_front_key", "guarantor_id_back_key", "guarantor_name", "guarantor_nic", "guarantor_phone", "customer_type", "photo_key"] as const;
 
 export async function GET() {
@@ -19,15 +19,20 @@ export async function POST(req: Request) {
   if (!b.full_name || !b.phone) return NextResponse.json({ error: "Name and phone are required" }, { status: 400 });
   if (b.nic) b.nic = String(b.nic).trim().toUpperCase();
   b.customer_type = b.customer_type === "foreign" ? "foreign" : "local";
+  const acc = await getAccess(); const newId = uid();
   if (!b.id) {
     if (b.customer_type === "local" && (!b.guarantor_name || !b.guarantor_phone)) return NextResponse.json({ error: "Local customers need a guarantor name and phone" }, { status: 400 });
-    const err = await consumeOtp(DB, b.otp_id, b.phone); if (err) return NextResponse.json({ error: err }, { status: 400 });
-    if (b.customer_type === "local") { const e2 = await consumeOtp(DB, b.guarantor_otp_id, b.guarantor_phone); if (e2) return NextResponse.json({ error: "Guarantor " + e2 }, { status: 400 }); }
+    const err = await otpGate(DB, b.otp_id, b.phone, acc); if (err) return NextResponse.json({ error: err }, { status: 400 });
+    if (b.customer_type === "local") { const e2 = await otpGate(DB, b.guarantor_otp_id, b.guarantor_phone, acc); if (e2) return NextResponse.json({ error: "Guarantor " + e2 }, { status: 400 }); }
   }
   const vals = F.map((k) => (b[k] ? String(b[k]).trim().slice(0, 300) : null));
   try {
     if (b.id) await DB.prepare(`UPDATE customers SET ${F.map((k) => `${k}=?`).join(",")} WHERE id=?`).bind(...vals, b.id).run();
-    else await DB.prepare(`INSERT INTO customers (id,${F.join(",")},phone_verified,guarantor_verified) VALUES (?,${F.map(() => "?").join(",")},1,?)`).bind(uid(), ...vals, b.customer_type === "local" ? 1 : 0).run();
+    else {
+      const skip = b.otp_id === ADMIN_SKIP, gSkip = b.customer_type === "local" && b.guarantor_otp_id === ADMIN_SKIP;
+      await DB.batch([DB.prepare(`INSERT INTO customers (id,${F.join(",")},phone_verified,guarantor_verified) VALUES (?,${F.map(() => "?").join(",")},?,?)`).bind(newId, ...vals, skip ? 0 : 1, b.customer_type === "local" && !gSkip ? 1 : 0),
+        ...(skip || gSkip ? [DB.prepare("INSERT INTO audit_logs (actor,action,entity,entity_id,detail) VALUES (?,'otp_skipped','customers',?,?)").bind(acc?.user ?? "admin", newId, JSON.stringify({ customer: skip, guarantor: gSkip }))] : [])]);
+    }
   } catch { return NextResponse.json({ error: "A member with this NIC already exists" }, { status: 409 }); }
   return NextResponse.json({ ok: true });
 }
@@ -48,7 +53,6 @@ export async function DELETE(req: Request) {
 
 // Ban / unban. Any user with customer or POS access can ban (with a reason); only the admin can remove a ban.
 export async function PATCH(req: Request) {
-  const { getAccess } = await import("@/lib/auth/requireAdmin");
   const acc = await getAccess();
   if (!acc || (acc.role !== "admin" && !acc.perms.includes("customers") && !acc.perms.includes("pos"))) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   const { DB } = await cfEnv(); if (!DB) return NextResponse.json({ error: "Database not bound" }, { status: 503 });

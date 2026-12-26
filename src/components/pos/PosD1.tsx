@@ -148,7 +148,7 @@ export function PosD1() {
               {([["helmets_out", "Helmets issued (1 free)"], ["extra_helmet_rate", "Extra helmet Rs / day each"], ["late_rate", "Late fee per 24h (Rs)"], ["rental_override", `Rental amount (Rs)${quote ? ` — calc ${quote.calcBase}` : ""}`], ["deposit", `Security deposit (Rs) — ${foreign ? "30,000" : "10,000"}`], ["discount_pct", "Discount %"], ["discount_lkr", "Discount (Rs)"]] as const).map(([k, l]) =>
                 <label key={k} className="text-xs font-bold text-slate-500">{l}<input inputMode="numeric" className={inp} value={x[k]} placeholder={k === "rental_override" ? "auto" : k === "deposit" ? String(deposit) : ""} onChange={(e) => setX({ ...x, [k]: e.target.value.replace(/\D/g, "") })} /></label>)}
             </div>
-            <p className="mt-2 text-[11px] text-slate-500">Amounts and deposit lock once the rental starts.</p>
+            <p className="mt-2 text-[11px] text-slate-500">You can change the deposit here. Once the rental starts, only the Admin can change it.</p>
           </div>
           {future && <label className="flex items-start gap-2 rounded-2xl border-2 border-amber-300 bg-amber-50 p-3 text-sm font-bold text-amber-900"><input type="checkbox" className="mt-1 h-5 w-5" checked={terms} onChange={(e) => setTerms(e.target.checked)} />Future booking — customer accepts: “Once your booking is confirmed, cancellations, refunds and changes to the booking are not permitted.”</label>}
           {quote && <div className="rounded-2xl bg-brand-charcoal p-4 text-sm text-white">

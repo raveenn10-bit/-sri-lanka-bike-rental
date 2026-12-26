@@ -80,6 +80,7 @@ export function BookingsManager({ status }: { status?: string } = {}) {
               <div><p className="font-bold uppercase text-slate-400">{b.actual_return_at ? "Returned" : "Due back"}</p><p className="font-semibold">{toLocal(b.actual_return_at || b.return_at).replace("T", " ")}</p></div>
               <div><p className="font-bold uppercase text-slate-400">Final bill</p><p className="text-sm font-extrabold">{formatLKR(i.total)}</p></div>
               <div><p className="font-bold uppercase text-slate-400">Balance</p><p className={`text-sm font-extrabold ${i.balance > 0 ? "text-brand-red" : "text-emerald-600"}`}>{i.balance > 0 ? formatLKR(i.balance) : "Settled"}</p></div>
+              <p className="col-span-2 text-slate-500">Deposit <b className="text-slate-800">{formatLKR(b.deposit_lkr || 0)}</b></p>
             </div>
             <div className={`mt-2 grid gap-1.5 text-xs font-bold ${admin ? "grid-cols-4" : "grid-cols-3"}`}>
               <Link href={`/admin/invoice/${b.id}`} className="rounded-lg bg-slate-900 py-2 text-center text-white">Invoice</Link>
@@ -138,6 +139,7 @@ export function BookingsManager({ status }: { status?: string } = {}) {
                 {fixPaid == null && preview && preview.balance > 0 ? <button type="button" onClick={() => setPay(String(preview.balance + +pay))} className="rounded-lg bg-emerald-600 px-3 py-2 text-xs font-bold text-white">Full balance: {formatLKR(preview.balance + +pay)}</button> : <span />}
                 {edit.id && <button type="button" onClick={() => { setPay(""); setFixPaid(fixPaid == null ? String(edit.paid_lkr || 0) : null); }} className="text-xs font-bold text-slate-500 underline">{fixPaid == null ? "Wrong amount entered before? Correct total paid" : "Cancel correction"}</button>}</div>
             </div>
+            <div className="mb-4 rounded-2xl border-2 border-blue-200 bg-blue-50 p-3">{F("deposit_lkr", "🔒 Refundable deposit (Rs) — not part of the bill", "number")}</div>
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
               {F("customer_name", "Customer name")}{F("customer_phone", "Phone")}{F("customer_nic", "NIC")}
               <label className="text-xs font-bold text-slate-600">Bike<select className={inp} value={edit.model_id || ""} onChange={(e) => setEdit({ ...edit, model_id: e.target.value })}>
@@ -153,7 +155,6 @@ export function BookingsManager({ status }: { status?: string } = {}) {
                 <button type="button" onClick={() => (edit.extra_days || 0) > 0 && extend(-1)} className="rounded bg-slate-200 px-2 py-1">−1</button></div>
               {F("unit_plate", "Number plate")}{F("odometer_out", "Odometer out (km)", "number")}{F("odometer_in", "Odometer in (km)", "number")}{F("extra_km_manual", "Extra km (manual, overrides)", "number")}{F("late_fee_lkr", "Late fee (Rs)", "number")}
               {F("fuel_charge_lkr", "Fuel charge (Rs)", "number")}{F("damage_charge_lkr", "Damage (Rs)", "number")}{F("discount_lkr", "Discount (Rs)", "number")}
-              {F("deposit_lkr", "Deposit (Rs)", "number")}
               {F("rental_override_lkr", "Rental amount override (Rs)", "number")}{F("discount_pct", "Discount %", "number")}{F("late_rate_lkr", "Late fee per 24h (Rs)", "number")}
               {F("location_charge_lkr", "Pickup/drop-off charge (Rs)", "number")}<label className="text-xs font-bold text-slate-600">Helmets out (1 free)<input type="number" className={inp} value={edit.helmets_out ?? ""} onChange={(e) => setEdit({ ...edit, helmets_out: e.target.value as unknown as number,
                 ...(+e.target.value > 1 && !(Number(edit.helmets_out) > 1) && !Number(edit.extra_helmet_rate_lkr) ? { extra_helmet_rate_lkr: EXTRA_HELMET_RATE } : {}) })} /></label>
