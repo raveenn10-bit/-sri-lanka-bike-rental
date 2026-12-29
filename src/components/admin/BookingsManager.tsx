@@ -1,7 +1,8 @@
 "use client";
+import { usePlanInfo } from "@/lib/usePlanInfo";
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { computeInvoice, EXTRA_HELMET_RATE, whatsappSummary, type BookingRow } from "@/lib/billing/invoice";
+import { computeInvoice, whatsappSummary, type BookingRow } from "@/lib/billing/invoice";
 import { formatLKR } from "@/lib/utils";
 
 type Model = { id: string; name: string };
@@ -10,6 +11,7 @@ const toLocal = (iso: string) => (iso ? new Date(new Date(iso).getTime() + 5.5 *
 const fromLocal = (v: string) => (v ? new Date(v + ":00+05:30").toISOString() : "");
 
 export function BookingsManager({ status }: { status?: string } = {}) {
+  const { helmetRate } = usePlanInfo();
   const [rows, setRows] = useState<BookingRow[]>([]); const [ready, setReady] = useState(false);
   const [models, setModels] = useState<Model[]>([]);
   const [edit, setEdit] = useState<Partial<BookingRow> | null>(null);
@@ -157,7 +159,7 @@ export function BookingsManager({ status }: { status?: string } = {}) {
               {F("fuel_charge_lkr", "Fuel charge (Rs)", "number")}{F("damage_charge_lkr", "Damage (Rs)", "number")}{F("discount_lkr", "Discount (Rs)", "number")}
               {F("rental_override_lkr", "Rental amount override (Rs)", "number")}{F("discount_pct", "Discount %", "number")}{F("late_rate_lkr", "Late fee per 24h (Rs)", "number")}
               {F("location_charge_lkr", "Pickup/drop-off charge (Rs)", "number")}<label className="text-xs font-bold text-slate-600">Helmets out (1 free)<input type="number" className={inp} value={edit.helmets_out ?? ""} onChange={(e) => setEdit({ ...edit, helmets_out: e.target.value as unknown as number,
-                ...(+e.target.value > 1 && !(Number(edit.helmets_out) > 1) && !Number(edit.extra_helmet_rate_lkr) ? { extra_helmet_rate_lkr: EXTRA_HELMET_RATE } : {}) })} /></label>
+                ...(+e.target.value > 1 && !(Number(edit.helmets_out) > 1) && !Number(edit.extra_helmet_rate_lkr) ? { extra_helmet_rate_lkr: helmetRate } : {}) })} /></label>
               {F("extra_helmet_rate_lkr", "Extra helmet Rs / day each", "number")}{F("helmets_in", "Helmets in", "number")}{F("helmet_rate_lkr", "Missing helmet Rs each", "number")}
               <label className="text-xs font-bold text-slate-600">Wash & wax / Oil spray<select className={inp} value={edit.service_kind ? "wash_oil" : ""} onChange={(e) => setEdit({ ...edit, service_kind: e.target.value || null })}><option value="">None</option><option value="wash_oil">Wash & wax / Oil spray</option></select></label>
               {F("service_charge_lkr", "Service charge (Rs)", "number")}

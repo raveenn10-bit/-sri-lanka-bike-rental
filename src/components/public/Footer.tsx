@@ -1,3 +1,5 @@
+import { PLAN_INFO, rateOf } from "@/lib/planInfo";
+import type { RentalPlan } from "@/types/database";
 import Link from "next/link";
 import { AREA_PAGES, GUIDES } from "@/lib/seo-content";
 import { MapPin, Phone, Mail, Clock, Facebook, Instagram, ArrowRight, ShieldCheck, HardHat, Gauge, BadgeCheck, Navigation } from "lucide-react";
@@ -10,9 +12,9 @@ const EXPLORE = [["/bikes", "Our Bikes & Prices"], ["/booking", "Book a Bike"], 
 const COMPANY = [["/about", "About Us"], ["/contact", "Contact & Location"], ["/terms", "Rental Terms"], ["/privacy", "Privacy Policy"], ["/customer/login", "Customer Portal"]];
 const PERKS = [[HardHat, "Free helmet"], [Gauge, "100 km / day"], [ShieldCheck, "Serviced bikes"], [BadgeCheck, "Registered company"]] as const;
 
-export function Footer({ info }: { info?: SiteInfo }) {
+export function Footer({ info, plan }: { info?: SiteInfo; plan?: RentalPlan }) {
   const B = info ?? (DEFAULT_INFO as unknown as SiteInfo);
-  const fromPrice = Math.min(...APPROVED_BIKE_CATALOGUE.map((b) => b.daily_rate_lkr));
+  const fromPrice = plan ? Math.min(...APPROVED_BIKE_CATALOGUE.map((b) => rateOf(b, plan))) : 0;
   return (
     <footer className="relative overflow-hidden bg-[#0b0b0f] text-slate-300">
       {/* CTA band */}
@@ -21,7 +23,7 @@ export function Footer({ info }: { info?: SiteInfo }) {
         <div className="relative mx-auto flex max-w-7xl flex-col items-center gap-4 px-4 py-8 text-center sm:px-6 md:flex-row md:text-left">
           <div className="md:mr-auto">
             <p className="text-xs font-bold uppercase tracking-[0.25em] text-red-100">Ready to ride?</p>
-            <h2 className="mt-1 text-2xl font-extrabold text-white sm:text-3xl">Explore Sri Lanka on two wheels — from Rs. {fromPrice.toLocaleString("en-LK")}/day</h2>
+            <h2 className="mt-1 text-2xl font-extrabold text-white sm:text-3xl">Explore Sri Lanka on two wheels {plan && `— from Rs. ${fromPrice.toLocaleString("en-LK")}${PLAN_INFO[plan].suffix}`}</h2>
           </div>
           <div className="flex flex-wrap justify-center gap-3">
             <Link href="/booking" className="group inline-flex items-center gap-2 rounded-xl bg-white px-6 py-3.5 text-sm font-extrabold text-brand-red shadow-lg transition hover:-translate-y-0.5">

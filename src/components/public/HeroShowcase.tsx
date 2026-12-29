@@ -1,4 +1,6 @@
 "use client";
+import { PLAN_INFO, rateOf } from "@/lib/planInfo";
+import type { RentalPlan } from "@/types/database";
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState } from "react";
@@ -8,7 +10,7 @@ import { useSite } from "@/components/public/SiteContext";
 import { formatLKR, cutoutSrc } from "@/lib/utils";
 import type { PublicBikeModel } from "@/types/database";
 
-export function HeroShowcase({ bikes }: { bikes: PublicBikeModel[] }) {
+export function HeroShowcase({ bikes, plans }: { bikes: PublicBikeModel[]; plans: RentalPlan[] }) {
   const BUSINESS_INFO = useSite();
   const list = bikes.filter((b) => b.is_active);
   const [i, setI] = useState(0);
@@ -79,7 +81,7 @@ export function HeroShowcase({ bikes }: { bikes: PublicBikeModel[] }) {
             className="mx-auto -mt-2 inline-flex flex-wrap items-center justify-center gap-x-5 gap-y-1 rounded-2xl border border-white/10 bg-white/5 px-5 py-3 backdrop-blur">
             <span className="text-lg font-extrabold">{bike.name}</span>
             <span className="text-sm text-slate-300">{bike.engine_cc}cc • {bike.transmission}</span>
-            <span className="text-sm font-bold text-red-300">{formatLKR(bike.daily_rate_lkr)}/day</span>{(bike as { discount_pct?: number }).discount_pct ? <span className="rounded-full bg-amber-400 px-2 py-0.5 text-xs font-extrabold text-black">-{(bike as { discount_pct?: number }).discount_pct}% OFF</span> : null}
+            {plans[0] && <span className="text-sm font-bold text-red-300">{formatLKR(rateOf(bike, plans[0]))}{PLAN_INFO[plans[0]].suffix}</span>}{(bike as { discount_pct?: number }).discount_pct ? <span className="rounded-full bg-amber-400 px-2 py-0.5 text-xs font-extrabold text-black">-{(bike as { discount_pct?: number }).discount_pct}% OFF</span> : null}
             <span className="inline-flex items-center gap-1 text-xs text-emerald-300"><ShieldCheck className="h-3.5 w-3.5" />{bike.available_quantity > 0 ? "Available" : "Fully booked"}</span>
           </motion.div>
         </AnimatePresence>

@@ -1,4 +1,5 @@
 "use client";
+import { ALL_PLANS, PLAN_INFO } from "@/lib/planInfo";
 import Link from "next/link";
 
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -44,13 +45,15 @@ export function BookingFormClient({
   initialSlug,
   initialPlan = "daily",
   initialLocations,
-  dailyOff = false,
+  plans = ALL_PLANS,
+  helmetRate,
 }: {
   bikes: PublicBikeModel[];
   initialSlug?: string;
   initialPlan?: RentalPlan;
   initialLocations?: { id: string; name: string; pickup_charge_lkr: number; dropoff_charge_lkr: number }[];
-  dailyOff?: boolean;
+  plans?: RentalPlan[];
+  helmetRate: number;
 }) {
   const defaults = useMemo(() => defaultDates(initialPlan), [initialPlan]);
   const initialBike =
@@ -299,9 +302,7 @@ export function BookingFormClient({
               {...register("rental_plan", { onChange: (e) => track("select_plan", { plan: e.target.value }) })}
               className="w-full rounded-xl border border-slate-200 bg-brand-surface px-3.5 py-2.5 text-sm font-semibold text-brand-charcoal"
             >
-              {!dailyOff && <option value="daily">Daily Plan</option>}
-              <option value="weekly">Weekly Plan</option>
-              <option value="monthly">Monthly Plan</option>
+              {plans.map((p) => <option key={p} value={p}>{PLAN_INFO[p].label} Plan</option>)}
             </select>
           </div>
         </div>
@@ -444,7 +445,7 @@ export function BookingFormClient({
           ) : (
             <button
               type="submit"
-              disabled={isSubmitting || otpBusy || !selectedBike || (!!selectedBike && freeOf(selectedBike.id) === 0)}
+              disabled={!plans.length || isSubmitting || otpBusy || !selectedBike || (!!selectedBike && freeOf(selectedBike.id) === 0)}
               className="flex-1 rounded-xl bg-brand-red px-6 py-3.5 text-sm font-bold text-white shadow-sm transition hover:bg-brand-deep disabled:cursor-not-allowed disabled:bg-slate-300"
             >
               {otpBusy ? "Sending code…" : "Verify phone & book now"}
@@ -508,6 +509,7 @@ export function BookingFormClient({
               <ShieldCheck className="h-4 w-4 shrink-0 text-brand-red" />
               One Free Helmet Included Automatically
             </div>
+            <p className="text-xs font-semibold text-slate-600">Extra helmet: {formatLKR(helmetRate)} per day</p>
             <p className="text-xs leading-relaxed text-slate-500">
               Online booking requests are reviewed by our staff to confirm unit allocation.
             </p>

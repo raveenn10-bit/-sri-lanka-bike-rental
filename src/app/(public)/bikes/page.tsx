@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { getPublicCatalogue } from "@/lib/data/catalogue";
-import { getDailyPlan } from "@/lib/dailyPlan";
+import { getPlanSettings } from "@/lib/plans";
 import { BikesCatalogClient } from "@/components/public/BikesCatalogClient";
 import type { RentalPlan } from "@/types/database";
 
@@ -20,9 +20,8 @@ export default async function BikesPage({
 }) {
   const sp = await searchParams;
   const bikes = await getPublicCatalogue();
-  const dailyOff = (await getDailyPlan()).off;
-  const initialPlan: RentalPlan =
-    sp.plan === "weekly" || sp.plan === "monthly" ? sp.plan : dailyOff ? "weekly" : "daily";
+  const { plans, helmetRate } = await getPlanSettings();
+  const initialPlan: RentalPlan = plans.find((p) => p === sp.plan) ?? plans[0] ?? "daily";
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6">
@@ -43,7 +42,8 @@ export default async function BikesPage({
         bikes={bikes}
         initialCategory={sp.category || "all"}
         initialPlan={initialPlan}
-        dailyOff={dailyOff}
+        plans={plans}
+        helmetRate={helmetRate}
       />
     </div>
   );

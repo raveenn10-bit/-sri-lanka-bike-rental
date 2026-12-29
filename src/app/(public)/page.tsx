@@ -1,4 +1,4 @@
-import { getDailyPlan } from "@/lib/dailyPlan";
+import { getPlanSettings } from "@/lib/plans";
 import Image from "next/image";
 import Link from "next/link";
 import {
@@ -41,20 +41,20 @@ export default async function HomePage() {
   const bikes = await getPublicCatalogue();
   const { DB } = await cfEnv();
   const site = await getSite();
-  const dailyOff = (await getDailyPlan()).off;
+  const { plans, helmetRate } = await getPlanSettings();
   const reviews: Review[] = DB ? await DB.prepare("SELECT id,name,country,rating,text,photo,source FROM reviews WHERE is_published=1 ORDER BY created_at DESC LIMIT 9").all<Review>().then((r) => r.results).catch(() => []) : [];
 
   return (
     <div className="bg-white">
-      <HeroShowcase bikes={bikes} />
+      <HeroShowcase bikes={bikes} plans={plans} />
 
       {/* 2. Bike Availability Search */}
       <div className="px-4 sm:px-6">
-        <AvailabilitySearchBar dailyOff={dailyOff} />
+        <AvailabilitySearchBar plans={plans} />
       </div>
 
       {/* 3. Featured Rental Bikes + Daily/Weekly/Monthly Selector */}
-      <FeaturedFleetSection bikes={bikes} dailyOff={dailyOff} />
+      <FeaturedFleetSection bikes={bikes} plans={plans} helmetRate={helmetRate} />
 
       {/* 4. One Free Helmet Included Promotion */}
       <section className="bg-brand-surface py-14">
@@ -84,7 +84,7 @@ export default async function HomePage() {
                 <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-brand-red" />
                 <div>
                   <h3 className="text-sm font-bold text-brand-charcoal">1 Free Helmet</h3>
-                  <p className="text-xs text-slate-500">Included automatically with every bike</p>
+                  <p className="text-xs text-slate-500">Included with every bike. Extra helmet Rs. {helmetRate.toLocaleString("en-LK")}/day</p>
                 </div>
               </div>
               <div className="flex items-start gap-3 rounded-xl border border-slate-200 bg-white p-4">
@@ -193,7 +193,7 @@ export default async function HomePage() {
             All rates are in Sri Lankan Rupees (LKR). Security deposits are refundable upon return inspection.
           </p>
         </div>
-        <PricingComparisonTable bikes={bikes} dailyOff={dailyOff} />
+        <PricingComparisonTable bikes={bikes} plans={plans} />
       </section>
 
       {/* 8 & 9. Why Choose Us + Local & International Customer Sections */}
@@ -267,7 +267,7 @@ export default async function HomePage() {
         </div>
       </section>
       <JsonLd data={faqJsonLd()} />
-      <JsonLd data={offerCatalogJsonLd(bikes)} />
+      <JsonLd data={offerCatalogJsonLd(bikes, plans)} />
 
       {/* 11. Frequently Asked Questions */}
       <section className="mx-auto max-w-4xl px-4 py-12 sm:px-6">

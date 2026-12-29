@@ -1,3 +1,5 @@
+import { getPlanSettings } from "@/lib/plans";
+import { rateOf } from "@/lib/planInfo";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
@@ -21,11 +23,12 @@ export default async function AreaPage({ params }: { params: Promise<{ area: str
   const { area } = await params; const a = AREA_PAGES.find((x) => x.slug === area); if (!a) notFound();
   const bikes = await getPublicCatalogue();
   const url = `${SITE_URL}/bike-rental/${a.slug}`;
-  const min = bikes.length ? Math.min(...bikes.map((b) => b.daily_rate_lkr)) : 2000;
+  const { plans } = await getPlanSettings();
+  const min = bikes.length ? Math.min(...bikes.map((b) => rateOf(b, plans[0] ?? "daily"))) : 2000;
   const ld = { "@context": "https://schema.org", "@graph": [
     { "@type": "Service", "@id": `${url}#service`, name: a.h1, serviceType: "Scooter and motorcycle rental", url, description: a.answer,
       provider: { "@id": `${SITE_URL}/#business` }, areaServed: { "@type": "Place", name: `${a.name}, Sri Lanka` },
-      offers: { "@type": "AggregateOffer", priceCurrency: "LKR", lowPrice: min, highPrice: bikes.length ? Math.max(...bikes.map((b) => b.monthly_rate_lkr)) : undefined, offerCount: bikes.length } },
+      offers: { "@type": "AggregateOffer", priceCurrency: "LKR", lowPrice: min, highPrice: bikes.length ? Math.max(...bikes.map((b) => rateOf(b, plans[plans.length - 1] ?? "monthly"))) : undefined, offerCount: bikes.length } },
     { "@type": "FAQPage", "@id": `${url}#faq`, mainEntity: a.faqs.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })) },
     { "@type": "WebPage", "@id": url, url, name: a.title, description: a.description, inLanguage: "en-LK", isPartOf: { "@id": `${SITE_URL}/#website` }, about: { "@id": `${url}#service` },
       speakable: { "@type": "SpeakableSpecification", cssSelector: ["h1", ".quick-answer"] }, dateModified: "2026-12-21" },

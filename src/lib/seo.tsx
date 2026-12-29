@@ -1,3 +1,5 @@
+import { PLAN_INFO, rateOf } from "@/lib/planInfo";
+import type { RentalPlan } from "@/types/database";
 import { BUSINESS_INFO, FAQS, RENTAL_POLICY } from "@/lib/constants/business";
 import type { PublicBikeModel } from "@/types/database";
 
@@ -38,10 +40,10 @@ export function businessJsonLd() {
   };
 }
 export const faqJsonLd = () => ({ "@context": "https://schema.org", "@type": "FAQPage", "@id": `${SITE_URL}/faq#faq`, speakable: { "@type": "SpeakableSpecification", cssSelector: ["h1", ".faq-q", ".faq-a"] }, mainEntity: FAQS.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })) });
-export function bikeJsonLd(b: PublicBikeModel) {
+export function bikeJsonLd(b: PublicBikeModel, plans: RentalPlan[]) {
   return { "@context": "https://schema.org", "@graph": [
     { "@type": "Product", name: `${b.name} Rental — Sri Lanka`, image: `${SITE_URL}${b.image_url}`, description: b.description, category: "Motorcycle rental", brand: { "@type": "Brand", name: b.name.split(" ")[0] },
-      offers: [["Daily", b.daily_rate_lkr, "DAY"], ["Weekly", b.weekly_rate_lkr, "WEE"], ["Monthly", b.monthly_rate_lkr, "MON"]].map(([n, p, u]) => ({
+      offers: plans.map((k) => [PLAN_INFO[k].label, rateOf(b, k), PLAN_INFO[k].code]).map(([n, p, u]) => ({
         "@type": "Offer", name: `${n} rental`, price: p, priceCurrency: "LKR", availability: b.available_quantity > 0 ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
         url: `${SITE_URL}/bikes/${b.slug}`, seller: { "@id": `${SITE_URL}/#business` }, priceSpecification: { "@type": "UnitPriceSpecification", price: p, priceCurrency: "LKR", unitCode: u } })) },
     { "@type": "BreadcrumbList", itemListElement: [{ "@type": "ListItem", position: 1, name: "Home", item: SITE_URL }, { "@type": "ListItem", position: 2, name: "Bikes", item: `${SITE_URL}/bikes` }, { "@type": "ListItem", position: 3, name: b.name, item: `${SITE_URL}/bikes/${b.slug}` }] },
@@ -70,11 +72,11 @@ export const howToRentJsonLd = () => ({
 });
 
 /** Live offer catalogue (from the D1 catalogue) attached to the same business entity. Used on the homepage. */
-export function offerCatalogJsonLd(bikes: PublicBikeModel[]) {
+export function offerCatalogJsonLd(bikes: PublicBikeModel[], plans: RentalPlan[]) {
+  const plan = plans[0];
   return { "@context": "https://schema.org", "@type": ["AutoRental", "LocalBusiness"], "@id": `${SITE_URL}/#business`,
     hasOfferCatalog: { "@type": "OfferCatalog", name: "Scooter & motorcycle rentals", itemListElement: bikes.map((b) => ({
-          "@type": "Offer", url: `${SITE_URL}/bikes/${b.slug}`, priceCurrency: "LKR", price: b.daily_rate_lkr,
-          priceSpecification: { "@type": "UnitPriceSpecification", price: b.daily_rate_lkr, priceCurrency: "LKR", unitText: "DAY" },
+          "@type": "Offer", url: `${SITE_URL}/bikes/${b.slug}`, priceCurrency: "LKR", ...(plan && { price: rateOf(b, plan), priceSpecification: { "@type": "UnitPriceSpecification", price: rateOf(b, plan), priceCurrency: "LKR", unitText: PLAN_INFO[plan].unit } }),
           itemOffered: { "@type": "Service", name: `${b.name} rental`, serviceType: b.category === "scooter" ? "Scooter rental" : "Motorcycle rental", url: `${SITE_URL}/bikes/${b.slug}`, provider: { "@id": `${SITE_URL}/#business` } } })) }
   };
 }

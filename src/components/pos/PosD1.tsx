@@ -1,4 +1,5 @@
 "use client";
+import { usePlanInfo } from "@/lib/usePlanInfo";
 import { useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
@@ -18,8 +19,7 @@ const iso = (v: string) => new Date(v + ":00+05:30").toISOString();
 const PLAN_H = { daily: 24, weekly: 168, monthly: 720 } as const;
 
 export function PosD1() {
-  const [dailyOff, setDailyOff] = useState(false);
-  useEffect(() => { fetch("/api/catalogue", { cache: "no-store" }).then((r) => r.json()).then((d) => setDailyOff(!!d.dailyOff)).catch(() => null); }, []);
+  const { helmetRate, plans } = usePlanInfo();
   const [bikes, setBikes] = useState<PublicBikeModel[]>([]); const [bike, setBike] = useState<PublicBikeModel | null>(null);
   const [plan, setPlan] = useState<keyof typeof PLAN_H>("daily"); const [units, setUnits] = useState(1);
   const [start, setStart] = useState(local(new Date()));
@@ -32,7 +32,7 @@ export function PosD1() {
   const [locs, setLocs] = useState<Loc[]>([]); const [pick, setPick] = useState("office"); const [drop, setDrop] = useState("office");
   const [cust, setCust] = useState<{ customer_type?: string; is_banned?: number; ban_reason?: string; photo_key?: string } | null>(null);
   const [docs, setDocs] = useState<{ foreign: boolean; count: number; passportLicence: boolean } | null>(null); const [ratings, setRatings] = useState<{ rating: number; booking_number: string }[]>([]);
-  const [x, setX] = useState({ helmets_out: "1", extra_helmet_rate: "100", late_rate: "3000", rental_override: "", deposit: "", discount_pct: "", discount_lkr: "" });
+  const [x, setX] = useState({ helmets_out: "1", extra_helmet_rate: "", late_rate: "3000", rental_override: "", deposit: "", discount_pct: "", discount_lkr: "" });
   const [override, setOverride] = useState(false); const [terms, setTerms] = useState(false); const [tick, setTick] = useState(0);
   useEffect(() => { const id = new URLSearchParams(location.search).get("return"); if (id) { setOpenId(id); setMode("return"); history.replaceState(null, "", "/pos"); } }, []);
   useEffect(() => { fetch("/api/pos").then(async (r) => { const d = await r.json(); if (r.ok) { setBikes(d.bikes); setLocs(d.locations || []); setBike((b) => (b ? d.bikes.find((k: PublicBikeModel) => k.id === b.id) || null : b)); } else setMsg(d.error); }); }, [tick, mode]);
@@ -59,7 +59,7 @@ export function PosD1() {
   const future = new Date(iso(start)).getTime() > Date.now() + 30 * 60e3;
   const quote = bike ? computeInvoice({ rental_plan: plan, pickup_at: iso(start), return_at: iso(end), daily_rate_lkr: bike.daily_rate_lkr, weekly_rate_lkr: bike.weekly_rate_lkr, monthly_rate_lkr: bike.monthly_rate_lkr,
     deposit_lkr: deposit, extra_days: 0, odometer_in: null, odometer_out: null, late_fee_lkr: 0, fuel_charge_lkr: 0, damage_charge_lkr: 0, discount_lkr: Number(x.discount_lkr) || 0, discount_pct: Number(x.discount_pct) || 0,
-    helmets_out: x.helmets_out === "" ? 1 : Number(x.helmets_out), extra_helmet_rate_lkr: x.extra_helmet_rate === "" ? 100 : Number(x.extra_helmet_rate), rental_override_lkr: Number(x.rental_override) || null, location_charge_lkr: (lp?.pickup_charge_lkr || 0) + (ld?.dropoff_charge_lkr || 0), paid_lkr: Number(advance) || 0 } as unknown as BookingRow) : null;
+    helmets_out: x.helmets_out === "" ? 1 : Number(x.helmets_out), extra_helmet_rate_lkr: x.extra_helmet_rate === "" ? helmetRate : Number(x.extra_helmet_rate), rental_override_lkr: Number(x.rental_override) || null, location_charge_lkr: (lp?.pickup_charge_lkr || 0) + (ld?.dropoff_charge_lkr || 0), paid_lkr: Number(advance) || 0 } as unknown as BookingRow) : null;
 
   async function find() {
     const r = await fetch(`/api/pos?lookup=${encodeURIComponent(lookup)}`); const d = await r.json();
@@ -73,7 +73,7 @@ export function PosD1() {
     if (!r.ok) { if (/OTP/i.test(d.error)) { pending.current = true; setOtpTrig((t) => t + 1); return setMsg("Customer verification needed — enter the 6-digit code sent to the customer"); } setTick((t) => t + 1); return setMsg(d.error); }
     setDone(d);
   }
-  const reset = () => { setStart(local(new Date())); setTick((t) => t + 1); setOtpId(null); pending.current = false; setDone(null); setBike(null); setC({ full_name: "", phone: "", nic: "" }); setAdvance(""); setOdo(""); setPlate(""); setLookup(""); setCustId(null); setCust(null); setDocs(null); setRatings([]); setOverride(false); setTerms(false); setPick("office"); setDrop("office"); setX({ helmets_out: "1", extra_helmet_rate: "100", late_rate: "3000", rental_override: "", deposit: "", discount_pct: "", discount_lkr: "" }); setKey(crypto.randomUUID()); setMsg(""); };
+  const reset = () => { setStart(local(new Date())); setTick((t) => t + 1); setOtpId(null); pending.current = false; setDone(null); setBike(null); setC({ full_name: "", phone: "", nic: "" }); setAdvance(""); setOdo(""); setPlate(""); setLookup(""); setCustId(null); setCust(null); setDocs(null); setRatings([]); setOverride(false); setTerms(false); setPick("office"); setDrop("office"); setX({ helmets_out: "1", extra_helmet_rate: "", late_rate: "3000", rental_override: "", deposit: "", discount_pct: "", discount_lkr: "" }); setKey(crypto.randomUUID()); setMsg(""); };
   const inp = "w-full rounded-xl border border-slate-200 bg-white px-3 py-3 text-base";
 
   if (done) return (
@@ -132,7 +132,7 @@ export function PosD1() {
             <h2 className="mb-2 text-sm font-extrabold uppercase text-slate-500">3. Plan & payment</h2>
             <div className="grid grid-cols-3 gap-1 rounded-xl bg-slate-100 p-1">{(["daily", "weekly", "monthly"] as const).map((p) =>
               <button key={p} onClick={() => setPlan(p)} className={`rounded-lg py-2.5 text-sm font-bold capitalize ${plan === p ? "bg-white text-brand-red shadow" : "text-slate-500"}`}>{p}</button>)}</div>
-            {dailyOff && plan === "daily" && <p className="mt-2 rounded-lg bg-amber-50 p-2 text-xs font-bold text-amber-800">Daily Plan is paused on the website.</p>}
+            {!plans.includes(plan) && <p className="mt-2 rounded-lg bg-amber-50 p-2 text-xs font-bold text-amber-800">This plan is hidden on the website.</p>}
             <div className="mt-3 flex items-center justify-between"><span className="text-sm font-bold">Quantity ({plan === "daily" ? "days" : plan === "weekly" ? "weeks" : "months"})</span>
               <div className="flex items-center gap-2"><button onClick={() => setUnits(Math.max(1, units - 1))} className="h-11 w-11 rounded-xl bg-slate-100 text-xl font-bold">−</button>
                 <span className="w-6 text-center text-lg font-extrabold">{units}</span><button onClick={() => setUnits(units + 1)} className="h-11 w-11 rounded-xl bg-slate-100 text-xl font-bold">+</button></div></div>
@@ -149,7 +149,7 @@ export function PosD1() {
               <label className="text-xs font-bold text-slate-500">Pickup location<select className={inp} value={pick} onChange={(e) => setPick(e.target.value)}>{locs.map((l) => <option key={l.id} value={l.id}>{l.name}{l.pickup_charge_lkr ? ` (+${l.pickup_charge_lkr})` : ""}</option>)}</select></label>
               <label className="text-xs font-bold text-slate-500">Drop-off location<select className={inp} value={drop} onChange={(e) => setDrop(e.target.value)}>{locs.map((l) => <option key={l.id} value={l.id}>{l.name}{l.dropoff_charge_lkr ? ` (+${l.dropoff_charge_lkr})` : ""}</option>)}</select></label>
               {([["helmets_out", "Helmets issued (1 free)"], ["extra_helmet_rate", "Extra helmet Rs / day each"], ["late_rate", "Late fee per 24h (Rs)"], ["rental_override", `Rental amount (Rs)${quote ? ` — calc ${quote.calcBase}` : ""}`], ["deposit", `Security deposit (Rs) — ${foreign ? "30,000" : "10,000"}`], ["discount_pct", "Discount %"], ["discount_lkr", "Discount (Rs)"]] as const).map(([k, l]) =>
-                <label key={k} className="text-xs font-bold text-slate-500">{l}<input inputMode="numeric" className={inp} value={x[k]} placeholder={k === "rental_override" ? "auto" : k === "deposit" ? String(deposit) : ""} onChange={(e) => setX({ ...x, [k]: e.target.value.replace(/\D/g, "") })} /></label>)}
+                <label key={k} className="text-xs font-bold text-slate-500">{l}<input inputMode="numeric" className={inp} value={x[k]} placeholder={k === "rental_override" ? "auto" : k === "deposit" ? String(deposit) : k === "extra_helmet_rate" ? String(helmetRate) : ""} onChange={(e) => setX({ ...x, [k]: e.target.value.replace(/\D/g, "") })} /></label>)}
             </div>
             <p className="mt-2 text-[11px] text-slate-500">You can change the deposit here. Once the rental starts, only the Admin can change it.</p>
           </div>

@@ -1,4 +1,5 @@
-import { getDailyPlan } from "@/lib/dailyPlan";
+import { getPlanSettings } from "@/lib/plans";
+import { PLAN_INFO, rateOf } from "@/lib/planInfo";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -28,9 +29,11 @@ export async function generateMetadata({
   const { slug } = await params;
   const bike = await getPublicBikeBySlug(slug);
   if (!bike) return { title: "Bike Not Found" };
+  const { plans } = await getPlanSettings();
+  const prices = plans.map((p) => `${formatLKR(rateOf(bike, p))}${PLAN_INFO[p].suffix}`);
   return {
-    title: `${bike.name} for Rent in Colombo & Maharagama — ${formatLKR(bike.daily_rate_lkr)}/day`,
-    description: `Rent a ${bike.name} (${bike.engine_cc}cc, ${bike.transmission}) in Sri Lanka: ${formatLKR(bike.daily_rate_lkr)}/day, ${formatLKR(bike.weekly_rate_lkr)}/week, ${formatLKR(bike.monthly_rate_lkr)}/month. Free helmet, 100 km/day. Tourists: passport + licence, no guarantor. Airport pickup available.`,
+    title: `${bike.name} for Rent in Colombo & Maharagama ${prices[0] ? ` — ${prices[0]}` : ""}`,
+    description: `Rent a ${bike.name} (${bike.engine_cc}cc, ${bike.transmission}) in Sri Lanka${prices.length ? `: ${prices.join(", ")}` : ""}. Free helmet, 100 km/day. Tourists: passport + licence, no guarantor. Airport pickup available.`,
     alternates: { canonical: `/bikes/${bike.slug}` },
     openGraph: { title: `${bike.name} Rental — Sri Lanka Bike Rentals`, images: [{ url: bike.image_url, alt: `${bike.name} for rent in Sri Lanka` }] },
   };
@@ -47,19 +50,19 @@ export default async function BikeDetailsPage({
 
   const isAvailable = bike.available_quantity > 0;
   const auto = /auto|cvt/i.test(String(bike.transmission));
+  const { plans, helmetRate } = await getPlanSettings();
   const bikeFaqs = [
-    { q: `How much does it cost to rent a ${bike.name} in Sri Lanka?`, a: `${formatLKR(bike.daily_rate_lkr)} per day (100 km included), ${formatLKR(bike.weekly_rate_lkr)} per week (700 km) or ${formatLKR(bike.monthly_rate_lkr)} per month (3,000 km). A helmet is included free. Extra mileage is LKR 25 per km.` },
+    { q: `How much does it cost to rent a ${bike.name} in Sri Lanka?`, a: `${plans.map((p) => `${formatLKR(rateOf(bike, p))} per ${PLAN_INFO[p].per} (${PLAN_INFO[p].km.toLocaleString("en-LK")} km included)`).join(", ") || "Please contact us for current rates"}. A helmet is included free; an extra helmet is ${formatLKR(helmetRate)} per day. Extra mileage is LKR 25 per km.` },
     { q: `Is the ${bike.name} good for beginners?`, a: auto ? `Yes. The ${bike.name} is an automatic (${bike.engine_cc}cc) with no gears, which makes it easy for beginners and city riding.` : `The ${bike.name} is a ${bike.engine_cc}cc geared motorcycle. It suits riders who are comfortable with gears and is better for longer rides than a scooter.` },
     { q: `Can tourists rent the ${bike.name}?`, a: `Yes. Foreign customers need a passport and a valid driving licence, no guarantor, and pay a LKR 30,000 or USD-equivalent deposit. Pickup at Katunayake airport or Dikwella is available for LKR 5,000.` },
   ];
   const whatsappText = encodeURIComponent(
-    `Hello Sri Lanka Bike Rentals! I'd like to inquire about renting the ${bike.name} (Daily: ${formatLKR(bike.daily_rate_lkr)}).`
+    `Hello Sri Lanka Bike Rentals! I'd like to inquire about renting the ${bike.name} ${plans[0] ? `(${PLAN_INFO[plans[0]].label}: ${formatLKR(rateOf(bike, plans[0]))})` : ""}.`
   );
 
-  const dailyOff = (await getDailyPlan()).off;
   return (
     <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
-      <JsonLd data={bikeJsonLd(bike)} />
+      <JsonLd data={bikeJsonLd(bike, plans)} />
       <Link
         href="/bikes"
         className="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-600 hover:text-brand-red"
@@ -102,31 +105,21 @@ export default async function BikeDetailsPage({
           </div>
 
           {/* Pricing Cards */}
-          <div className="grid grid-cols-3 gap-3">
-            <div className="rounded-xl border border-slate-200 bg-brand-surface p-4 text-center">
-              <span className="text-xs font-bold uppercase text-slate-500">Daily</span>
-              <p className="mt-1 text-lg font-extrabold text-brand-red">
-                {dailyOff ? "Paused" : <>{formatLKR(bike.daily_rate_lkr)} <Usd lkr={bike.daily_rate_lkr} /></>}
-              </p>
-            </div>
-            <div className="rounded-xl border border-slate-200 bg-brand-surface p-4 text-center">
-              <span className="text-xs font-bold uppercase text-slate-500">Weekly</span>
-              <p className="mt-1 text-lg font-extrabold text-brand-charcoal">
-                {formatLKR(bike.weekly_rate_lkr)} <Usd lkr={bike.weekly_rate_lkr} />
-              </p>
-            </div>
-            <div className="rounded-xl border border-slate-200 bg-brand-surface p-4 text-center">
-              <span className="text-xs font-bold uppercase text-slate-500">Monthly</span>
-              <p className="mt-1 text-lg font-extrabold text-brand-charcoal">
-                {formatLKR(bike.monthly_rate_lkr)} <Usd lkr={bike.monthly_rate_lkr} />
-              </p>
-            </div>
-          </div>
+          {plans.length > 0 && <div className="flex gap-3">
+            {plans.map((p, i) => (
+              <div key={p} className="flex-1 rounded-xl border border-slate-200 bg-brand-surface p-4 text-center">
+                <span className="text-xs font-bold uppercase text-slate-500">{PLAN_INFO[p].label}</span>
+                <p className={`mt-1 text-lg font-extrabold ${i ? "text-brand-charcoal" : "text-brand-red"}`}>
+                  {formatLKR(rateOf(bike, p))} <Usd lkr={rateOf(bike, p)} />
+                </p>
+              </div>
+            ))}
+          </div>}
 
           <div className="flex items-center justify-between rounded-xl border border-red-200 bg-red-50/70 p-4 text-sm">
             <div className="flex items-center gap-2.5 font-bold text-brand-deep">
               <ShieldCheck className="h-5 w-5 text-brand-red" />
-              One Free Helmet Included
+              <span>One Free Helmet Included<span className="block text-xs font-semibold text-slate-600">Extra helmet: {formatLKR(helmetRate)} per day</span></span>
             </div>
             <span className="font-semibold text-slate-700">
               Deposit: LKR 10,000 (Sri Lankan) / LKR 30,000 (foreign)

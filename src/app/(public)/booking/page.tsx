@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { getPublicCatalogue } from "@/lib/data/catalogue";
 import { cfEnv } from "@/lib/cf";
 import { getLocations } from "@/lib/rental";
-import { getDailyPlan } from "@/lib/dailyPlan";
+import { getPlanSettings } from "@/lib/plans";
 import { BookingFormClient } from "@/components/public/BookingFormClient";
 import type { RentalPlan } from "@/types/database";
 
@@ -24,9 +24,8 @@ export default async function BookingPage({
   const bikes = await getPublicCatalogue();
   const { DB } = await cfEnv().catch(() => ({ DB: undefined }));
   const locations = DB ? await getLocations(DB) : [];
-  const dailyOff = (await getDailyPlan()).off;
-  const initialPlan: RentalPlan =
-    sp.plan === "weekly" || sp.plan === "monthly" ? sp.plan : dailyOff ? "weekly" : "daily";
+  const { plans, helmetRate } = await getPlanSettings();
+  const initialPlan: RentalPlan = plans.find((p) => p === sp.plan) ?? plans[0] ?? "daily";
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
@@ -43,7 +42,7 @@ export default async function BookingPage({
         </p>
       </div>
 
-      <BookingFormClient bikes={bikes} initialSlug={sp.model} initialPlan={initialPlan} initialLocations={locations} dailyOff={dailyOff} />
+      <BookingFormClient bikes={bikes} initialSlug={sp.model} initialPlan={initialPlan} initialLocations={locations} plans={plans} helmetRate={helmetRate} />
     </div>
   );
 }

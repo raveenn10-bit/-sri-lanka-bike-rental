@@ -1,4 +1,5 @@
 "use client";
+import { PLAN_INFO, rateOf } from "@/lib/planInfo";
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
@@ -10,10 +11,10 @@ import { formatLKR } from "@/lib/utils";
 import { RENTAL_POLICY } from "@/lib/constants/business";
 import Link from "next/link";
 
-export function AvailabilitySearchBar({ dailyOff = false }: { dailyOff?: boolean }) {
+export function AvailabilitySearchBar({ plans }: { plans: RentalPlan[] }) {
   const router = useRouter();
   const [category, setCategory] = useState("all");
-  const [plan, setPlan] = useState<RentalPlan>(dailyOff ? "weekly" : "daily");
+  const [plan, setPlan] = useState<RentalPlan>(plans[0] ?? "daily");
   const [pickup, setPickup] = useState("");
   const [ret, setRet] = useState("");
 
@@ -56,9 +57,7 @@ export function AvailabilitySearchBar({ dailyOff = false }: { dailyOff?: boolean
           onChange={(e) => setPlan(e.target.value as RentalPlan)}
           className="w-full rounded-xl border border-slate-200 bg-brand-surface px-3 py-2.5 text-sm font-semibold text-brand-charcoal"
         >
-          {!dailyOff && <option value="daily">Daily Plan</option>}
-          <option value="weekly">Weekly Plan</option>
-          <option value="monthly">Monthly Plan</option>
+          {plans.map((p) => <option key={p} value={p}>{PLAN_INFO[p].label} Plan</option>)}
         </select>
       </div>
 
@@ -97,8 +96,8 @@ export function AvailabilitySearchBar({ dailyOff = false }: { dailyOff?: boolean
   );
 }
 
-export function FeaturedFleetSection({ bikes, dailyOff = false }: { bikes: PublicBikeModel[]; dailyOff?: boolean }) {
-  const [plan, setPlan] = useState<RentalPlan>(dailyOff ? "weekly" : "daily");
+export function FeaturedFleetSection({ bikes, plans, helmetRate }: { bikes: PublicBikeModel[]; plans: RentalPlan[]; helmetRate: number }) {
+  const [plan, setPlan] = useState<RentalPlan>(plans[0] ?? "daily");
   const featured = bikes.filter((b) => b.is_featured).slice(0, 6);
 
   return (
@@ -112,13 +111,13 @@ export function FeaturedFleetSection({ bikes, dailyOff = false }: { bikes: Publi
             Featured Scooters &amp; Motorcycles
           </h2>
           <p className="mt-2 max-w-2xl text-sm text-slate-600">
-            Compare Daily, Weekly, and Monthly rates in LKR. Every rental includes one free safety-checked helmet.
+            {plans.length > 0 && `${plans.map((p) => PLAN_INFO[p].label).join(", ")} rates in LKR. `}Every rental includes one free safety-checked helmet.
           </p>
         </div>
 
         {/* Daily / Weekly / Monthly Selector */}
         <div className="inline-flex rounded-xl border border-slate-200 bg-brand-surface p-1">
-          {(["daily", "weekly", "monthly"] as RentalPlan[]).filter((p) => !(dailyOff && p === "daily")).map((p) => (
+          {plans.map((p) => (
             <button
               key={p}
               type="button"
@@ -137,7 +136,7 @@ export function FeaturedFleetSection({ bikes, dailyOff = false }: { bikes: Publi
 
       <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
         {featured.map((bike) => (
-          <BikeCard key={bike.id} bike={bike} selectedPlan={plan} dailyOff={dailyOff} />
+          <BikeCard key={bike.id} bike={bike} selectedPlan={plan} plans={plans} helmetRate={helmetRate} />
         ))}
       </div>
 
@@ -153,16 +152,14 @@ export function FeaturedFleetSection({ bikes, dailyOff = false }: { bikes: Publi
   );
 }
 
-export function PricingComparisonTable({ bikes, dailyOff = false }: { bikes: PublicBikeModel[]; dailyOff?: boolean }) {
+export function PricingComparisonTable({ bikes, plans }: { bikes: PublicBikeModel[]; plans: RentalPlan[] }) {
   return (
     <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm">
       <table className="w-full min-w-[680px] text-left text-sm">
         <thead className="bg-brand-charcoal text-xs uppercase tracking-wider text-white">
           <tr>
             <th className="px-5 py-4">Bike Model</th>
-            <th className="px-5 py-4 text-right">Daily</th>
-            <th className="px-5 py-4 text-right">Weekly</th>
-            <th className="px-5 py-4 text-right">Monthly</th>
+            {plans.map((p) => <th key={p} className="px-5 py-4 text-right">{PLAN_INFO[p].label}</th>)}
             <th className="px-5 py-4 text-right">Refundable Deposit</th>
             <th className="px-5 py-4 text-center">Availability</th>
           </tr>
@@ -175,9 +172,7 @@ export function PricingComparisonTable({ bikes, dailyOff = false }: { bikes: Pub
                   {b.name}
                 </Link>
               </td>
-              <td className="px-5 py-3.5 text-right font-semibold">{dailyOff ? "Paused" : formatLKR(b.daily_rate_lkr)}</td>
-              <td className="px-5 py-3.5 text-right font-semibold">{formatLKR(b.weekly_rate_lkr)}</td>
-              <td className="px-5 py-3.5 text-right font-semibold">{formatLKR(b.monthly_rate_lkr)}</td>
+              {plans.map((p) => <td key={p} className="px-5 py-3.5 text-right font-semibold">{formatLKR(rateOf(b, p))}</td>)}
               <td className="px-5 py-3.5 text-right text-xs text-slate-600">{formatLKR(RENTAL_POLICY.depositLocalLkr)} local<br />{formatLKR(RENTAL_POLICY.depositForeignLkr)} foreign</td>
               <td className="px-5 py-3.5 text-center">
                 {b.available_quantity > 0 ? (

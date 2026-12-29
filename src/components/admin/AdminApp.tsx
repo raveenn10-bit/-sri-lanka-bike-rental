@@ -1,5 +1,5 @@
 "use client";
-import { DailyPlanToggle } from "./DailyPlanToggle";
+import { PlanSettingsCard } from "./PlanSettingsCard";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { MoreHorizontal, MessageSquare, BookOpen, LayoutDashboard, CalendarClock, Users, Wallet, Wrench, Globe, ShieldCheck, ShoppingCart, LogOut, X, ExternalLink } from "lucide-react";
@@ -81,7 +81,7 @@ export function AdminApp() {
 
       <main className="mx-auto max-w-7xl space-y-4 p-3 sm:p-6">
         {!me && <p className="text-sm text-slate-500">Loading…</p>}
-        {me && t === "Dashboard" && <>{me.role === "admin" && <DailyPlanToggle />}<ReturnsDue /><Overview /></>}
+        {me && t === "Dashboard" && <>{me.role === "admin" && <PlanSettingsCard />}<ReturnsDue /><Overview /></>}
         {me && t === "Daily report" && <DailyReport />}
         {me && t === "Backup & demo" && <BackupPanel />}
         {me && t === "My account" && <AdminAccount />}

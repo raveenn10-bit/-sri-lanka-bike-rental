@@ -1,3 +1,5 @@
+import { getPlanSettings } from "@/lib/plans";
+import { PLAN_INFO, rateOf } from "@/lib/planInfo";
 import Link from "next/link";
 import { formatLKR } from "@/lib/utils";
 import type { PublicBikeModel } from "@/types/database";
@@ -19,17 +21,17 @@ export function FaqList({ faqs }: { faqs: readonly QA[] }) {
     </div>
   );
 }
-export function PriceTable({ bikes, place }: { bikes: PublicBikeModel[]; place: string }) {
+export async function PriceTable({ bikes, place }: { bikes: PublicBikeModel[]; place: string }) {
+  const { plans } = await getPlanSettings();
   return (
     <div className="mt-4 overflow-x-auto rounded-2xl border bg-white">
       <table className="w-full text-sm">
         <caption className="sr-only">Scooter and motorbike rental prices for {place}</caption>
-        <thead className="bg-slate-50 text-left text-xs uppercase text-slate-500"><tr><th className="p-3">Bike</th><th className="p-3">Day</th><th className="p-3">Week</th><th className="p-3">Month</th></tr></thead>
+        <thead className="bg-slate-50 text-left text-xs uppercase text-slate-500"><tr><th className="p-3">Bike</th>{plans.map((p) => <th key={p} className="p-3 capitalize">{PLAN_INFO[p].per}</th>)}</tr></thead>
         <tbody>{bikes.map((b) => (
           <tr key={b.slug} className="border-t">
             <td className="p-3"><Link href={`/bikes/${b.slug}`} className="font-bold text-brand-charcoal hover:text-brand-red">{b.name}</Link><div className="text-xs text-slate-500">{b.engine_cc}cc · {b.transmission}</div></td>
-            <td className="p-3 font-bold">{formatLKR(b.daily_rate_lkr)}<Usd lkr={b.daily_rate_lkr} className="block" /></td>
-            <td className="p-3">{formatLKR(b.weekly_rate_lkr)}</td><td className="p-3">{formatLKR(b.monthly_rate_lkr)}</td>
+            {plans.map((p) => <td key={p} className="p-3 font-bold">{formatLKR(rateOf(b, p))}<Usd lkr={rateOf(b, p)} className="block" /></td>)}
           </tr>))}
         </tbody>
       </table>

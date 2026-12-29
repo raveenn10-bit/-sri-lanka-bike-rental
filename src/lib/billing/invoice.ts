@@ -11,7 +11,7 @@ export type BookingRow = {
 };
 const PLAN = { daily: { h: 24, km: 100 }, weekly: { h: 168, km: 700 }, monthly: { h: 720, km: 3000 } } as const;
 export const EXCESS_KM_RATE = 25;
-export const EXTRA_HELMET_RATE = 100; // default per extra helmet per day; the first helmet is free
+export const EXTRA_HELMET_RATE = 250; // default per extra helmet per day; the first helmet is free
 
 export function computeInvoice(b: BookingRow) {
   const plan = (PLAN as Record<string, { h: number; km: number }>)[b.rental_plan] ?? PLAN.daily;

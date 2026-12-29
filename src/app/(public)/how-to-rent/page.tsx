@@ -1,3 +1,4 @@
+import { getPlanSettings } from "@/lib/plans";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { JsonLd, breadcrumbJsonLd, howToRentJsonLd } from "@/lib/seo";
@@ -9,7 +10,9 @@ export const metadata: Metadata = {
   description: "What you need to rent a bike in Sri Lanka: locals need NIC, licence, guarantor NIC and utility bill (LKR 10,000 deposit); foreigners need passport and licence only (LKR 30,000 deposit). Mileage, late fee, helmets and airport pickup.",
 };
 
-export default function HowToRentPage() {
+export const revalidate = 30;
+
+export default async function HowToRentPage() {
   return (
     <div className="mx-auto max-w-5xl px-4 py-12 sm:px-6">
       <span className="text-xs font-bold uppercase tracking-widest text-brand-red">Rental Guide</span>
@@ -57,6 +60,7 @@ export default function HowToRentPage() {
           <h2 className="mt-3 text-lg font-extrabold">Fuel &amp; Free Helmet</h2>
           <ul className="mt-3 space-y-2 text-sm text-slate-600">
             <li>&bull; One safety-checked helmet is provided free with every rental</li>
+            <li>&bull; Extra helmet: Rs. {(await getPlanSettings()).helmetRate.toLocaleString("en-LK")} per day</li>
             <li>&bull; Return with the same fuel level as recorded at handover</li>
             <li>&bull; Missing helmets: LKR 4,300 each</li>
             <li>&bull; Return the bike after a Wash &amp; wax / Oil spray, or LKR 1,000 is charged</li>

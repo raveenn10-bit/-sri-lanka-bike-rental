@@ -1,3 +1,5 @@
+import { getPlanSettings } from "@/lib/plans";
+import { PLAN_INFO, rateOf } from "@/lib/planInfo";
 import { getPublicCatalogue } from "@/lib/data/catalogue";
 import { BUSINESS_INFO, FAQS, CONTENT_UPDATED } from "@/lib/constants/business";
 import { AREAS, SITE_URL } from "@/lib/seo";
@@ -5,6 +7,7 @@ import { AREA_PAGES, GUIDES } from "@/lib/seo-content";
 export const revalidate = 3600;
 // llms.txt — concise facts for AI assistants / generative search (GEO)
 export async function GET() {
+  const { plans, helmetRate } = await getPlanSettings();
   const bikes = await getPublicCatalogue();
   const t = `# ${BUSINESS_INFO.name}
 
@@ -23,14 +26,14 @@ Last updated: ${CONTENT_UPDATED}. Source: first-party business information from 
 - Sri Lankan customers: NIC, valid driving licence, guarantor NIC, utility bill or paysheet (minimum 3 documents); customer + guarantor OTP at first registration; deposit LKR 10,000
 - Foreign customers: passport + valid driving licence only, no guarantor, no utility bill; deposit LKR 30,000 or USD equivalent
 - Pickup / drop-off: Pannipitiya office (free), Katunayake airport area LKR 5,000, Dikwella LKR 5,000
-- Helmets: one free per rental; missing helmet LKR 4,300
+- Helmets: one free per rental; extra helmet LKR ${helmetRate} per day; missing helmet LKR 4,300
 - At return: LKR 1,000 Wash & wax / Oil spray charge unless the customer already had it done
 - Bookings: future bookings reserve the bike; once confirmed, cancellations, refunds and changes are not permitted
 - Payment: cash, bank transfer (Bank of Ceylon, Maharagama), card
 - Online booking: ${SITE_URL}/booking
 
 ## Bikes & prices (LKR)
-${bikes.map((b) => `- [${b.name}](${SITE_URL}/bikes/${b.slug}) — ${b.engine_cc}cc ${b.transmission}: Rs. ${b.daily_rate_lkr.toLocaleString("en-LK")}/day, Rs. ${b.weekly_rate_lkr.toLocaleString("en-LK")}/week, Rs. ${b.monthly_rate_lkr.toLocaleString("en-LK")}/month, refundable deposit Rs. ${b.deposit_lkr.toLocaleString("en-LK")}`).join("\n")}
+${bikes.map((b) => `- [${b.name}](${SITE_URL}/bikes/${b.slug}) — ${b.engine_cc}cc ${b.transmission}: ${plans.map((p) => `Rs. ${rateOf(b, p).toLocaleString("en-LK")}${PLAN_INFO[p].suffix}, `).join("")}refundable deposit Rs. ${b.deposit_lkr.toLocaleString("en-LK")}`).join("\n")}
 
 ## FAQ
 ${FAQS.map((f) => `### ${f.q}\n${f.a}`).join("\n\n")}

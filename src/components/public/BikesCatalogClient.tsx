@@ -8,12 +8,14 @@ export function BikesCatalogClient({
   bikes,
   initialCategory = "all",
   initialPlan = "daily",
-  dailyOff = false,
+  plans,
+  helmetRate,
 }: {
   bikes: PublicBikeModel[];
   initialCategory?: string;
   initialPlan?: RentalPlan;
-  dailyOff?: boolean;
+  plans: RentalPlan[];
+  helmetRate: number;
 }) {
   const [category, setCategory] = useState(initialCategory);
   const [plan, setPlan] = useState<RentalPlan>(initialPlan);
@@ -60,7 +62,7 @@ export function BikesCatalogClient({
         </div>
 
         <div className="inline-flex rounded-xl border border-slate-200 bg-white p-1">
-          {(["daily", "weekly", "monthly"] as RentalPlan[]).filter((p) => !(dailyOff && p === "daily")).map((p) => (
+          {plans.map((p) => (
             <button
               key={p}
               type="button"
@@ -77,7 +79,7 @@ export function BikesCatalogClient({
 
       <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
         {filtered.map((bike) => (
-          <BikeCard key={bike.id} bike={bike} selectedPlan={plan} dailyOff={dailyOff} />
+          <BikeCard key={bike.id} bike={bike} selectedPlan={plan} plans={plans} helmetRate={helmetRate} />
         ))}
       </div>
 

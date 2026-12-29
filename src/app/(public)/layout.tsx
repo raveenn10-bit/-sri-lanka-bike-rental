@@ -1,3 +1,4 @@
+import { getPlanSettings } from "@/lib/plans";
 import { Navbar } from "@/components/public/Navbar";
 import { Footer } from "@/components/public/Footer";
 import { FloatingWhatsApp } from "@/components/public/FloatingWhatsApp";
@@ -12,7 +13,7 @@ export default async function PublicLayout({ children }: { children: React.React
       <div className="flex min-h-screen flex-col">
         <Navbar />
         <main className="flex-1">{children}</main>
-        <Footer info={site} />
+        <Footer info={site} plan={(await getPlanSettings()).plans[0]} />
         <FloatingWhatsApp />
         <Analytics />
       </div>

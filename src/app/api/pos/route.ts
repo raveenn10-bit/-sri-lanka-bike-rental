@@ -1,9 +1,10 @@
+import { getPlanSettings } from "@/lib/plans";
 import { parseSL, toIsoSL } from "@/lib/time";
 import { NextResponse } from "next/server";
 import { can, getAccess } from "@/lib/auth/requireAdmin";
 import { checkAvailability, docGate, docStatus, getFx, getLocations, locationCharge, normPlate, type CustomerRow } from "@/lib/rental";
 import { getPublicCatalogue } from "@/lib/data/catalogue";
-import { computeInvoice, EXTRA_HELMET_RATE, type BookingRow } from "@/lib/billing/invoice";
+import { computeInvoice, type BookingRow } from "@/lib/billing/invoice";
 import { cfEnv, uid } from "@/lib/cf";
 import { autoSms, resetDueReminders } from "@/lib/sms";
 import { ADMIN_SKIP, otpGate } from "@/lib/otp";
@@ -58,7 +59,7 @@ export async function POST(req: Request) {
     monthly_rate_lkr: off(bike.monthly_rate_lkr), deposit_lkr: deposit, extra_days: 0, odometer_out: b.odometer_out ? Number(b.odometer_out) : null, odometer_in: null,
     late_fee_lkr: 0, fuel_charge_lkr: 0, damage_charge_lkr: 0, discount_lkr: n(b.discount_lkr), discount_pct: Math.min(100, n(b.discount_pct)), paid_lkr: advance,
     rental_override_lkr: b.rental_override ? n(b.rental_override) : null, location_charge_lkr: loc.charge, pickup_location: loc.pickup, dropoff_location: loc.dropoff,
-    helmets_out: b.helmets_out !== undefined && b.helmets_out !== "" ? n(b.helmets_out) : 1, extra_helmet_rate_lkr: b.extra_helmet_rate !== undefined && b.extra_helmet_rate !== "" ? n(b.extra_helmet_rate) : EXTRA_HELMET_RATE } as unknown as BookingRow;
+    helmets_out: b.helmets_out !== undefined && b.helmets_out !== "" ? n(b.helmets_out) : 1, extra_helmet_rate_lkr: b.extra_helmet_rate !== undefined && b.extra_helmet_rate !== "" ? n(b.extra_helmet_rate) : (await getPlanSettings()).helmetRate } as unknown as BookingRow;
   const total = computeInvoice(row).total;
   const fx = await getFx(DB).catch(() => null);
   const status = future ? "approved" : "active";
@@ -105,7 +106,7 @@ export async function PATCH(req: Request) {
     { const err = await otpGate(DB, b.otp_id, cust.phone, acc); if (err) return NextResponse.json({ error: err }, { status: 400 }); }
     Object.assign(upd, { status: "active", started_at: now, customer_id: cust.id, customer_name: cust.full_name, customer_phone: cust.phone, customer_nic: cust.nic || null, customer_type: cust.customer_type || "local",
       deposit_lkr: has(b.deposit) ? n(b.deposit) : (cust.customer_type === "foreign" ? 30000 : 10000), late_rate_lkr: has(b.late_rate) ? n(b.late_rate) : (row.late_rate_lkr ?? 3000),
-      helmets_out: has(b.helmets_out) ? n(b.helmets_out) : 1, extra_helmet_rate_lkr: has(b.extra_helmet_rate) ? n(b.extra_helmet_rate) : EXTRA_HELMET_RATE, discount_pct: has(b.discount_pct) ? Math.min(100, n(b.discount_pct)) : (row.discount_pct ?? 0), discount_lkr: has(b.discount_lkr) ? n(b.discount_lkr) : (row.discount_lkr || 0),
+      helmets_out: has(b.helmets_out) ? n(b.helmets_out) : 1, extra_helmet_rate_lkr: has(b.extra_helmet_rate) ? n(b.extra_helmet_rate) : (await getPlanSettings()).helmetRate, discount_pct: has(b.discount_pct) ? Math.min(100, n(b.discount_pct)) : (row.discount_pct ?? 0), discount_lkr: has(b.discount_lkr) ? n(b.discount_lkr) : (row.discount_lkr || 0),
       doc_override_by: docStatus(cust).count < 3 ? acc?.user ?? "pos" : null });
     if (has(b.rental_override)) upd.rental_override_lkr = n(b.rental_override) || null;
     if (has(b.odometer_out)) upd.odometer_out = n(b.odometer_out);
