@@ -1,3 +1,4 @@
+import { getDailyPlan } from "@/lib/dailyPlan";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -55,6 +56,7 @@ export default async function BikeDetailsPage({
     `Hello Sri Lanka Bike Rentals! I'd like to inquire about renting the ${bike.name} (Daily: ${formatLKR(bike.daily_rate_lkr)}).`
   );
 
+  const dailyOff = (await getDailyPlan()).off;
   return (
     <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
       <JsonLd data={bikeJsonLd(bike)} />
@@ -104,7 +106,7 @@ export default async function BikeDetailsPage({
             <div className="rounded-xl border border-slate-200 bg-brand-surface p-4 text-center">
               <span className="text-xs font-bold uppercase text-slate-500">Daily</span>
               <p className="mt-1 text-lg font-extrabold text-brand-red">
-                {formatLKR(bike.daily_rate_lkr)} <Usd lkr={bike.daily_rate_lkr} />
+                {dailyOff ? "Paused" : <>{formatLKR(bike.daily_rate_lkr)} <Usd lkr={bike.daily_rate_lkr} /></>}
               </p>
             </div>
             <div className="rounded-xl border border-slate-200 bg-brand-surface p-4 text-center">

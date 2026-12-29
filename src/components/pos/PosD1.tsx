@@ -18,6 +18,8 @@ const iso = (v: string) => new Date(v + ":00+05:30").toISOString();
 const PLAN_H = { daily: 24, weekly: 168, monthly: 720 } as const;
 
 export function PosD1() {
+  const [dailyOff, setDailyOff] = useState(false);
+  useEffect(() => { fetch("/api/catalogue", { cache: "no-store" }).then((r) => r.json()).then((d) => setDailyOff(!!d.dailyOff)).catch(() => null); }, []);
   const [bikes, setBikes] = useState<PublicBikeModel[]>([]); const [bike, setBike] = useState<PublicBikeModel | null>(null);
   const [plan, setPlan] = useState<keyof typeof PLAN_H>("daily"); const [units, setUnits] = useState(1);
   const [start, setStart] = useState(local(new Date()));
@@ -130,6 +132,7 @@ export function PosD1() {
             <h2 className="mb-2 text-sm font-extrabold uppercase text-slate-500">3. Plan & payment</h2>
             <div className="grid grid-cols-3 gap-1 rounded-xl bg-slate-100 p-1">{(["daily", "weekly", "monthly"] as const).map((p) =>
               <button key={p} onClick={() => setPlan(p)} className={`rounded-lg py-2.5 text-sm font-bold capitalize ${plan === p ? "bg-white text-brand-red shadow" : "text-slate-500"}`}>{p}</button>)}</div>
+            {dailyOff && plan === "daily" && <p className="mt-2 rounded-lg bg-amber-50 p-2 text-xs font-bold text-amber-800">Daily Plan is paused on the website.</p>}
             <div className="mt-3 flex items-center justify-between"><span className="text-sm font-bold">Quantity ({plan === "daily" ? "days" : plan === "weekly" ? "weeks" : "months"})</span>
               <div className="flex items-center gap-2"><button onClick={() => setUnits(Math.max(1, units - 1))} className="h-11 w-11 rounded-xl bg-slate-100 text-xl font-bold">−</button>
                 <span className="w-6 text-center text-lg font-extrabold">{units}</span><button onClick={() => setUnits(units + 1)} className="h-11 w-11 rounded-xl bg-slate-100 text-xl font-bold">+</button></div></div>

@@ -6,11 +6,12 @@ import { formatLKR } from "@/lib/utils";
 import { Usd } from "./Usd";
 
 interface BikeCardProps {
+  dailyOff?: boolean;
   bike: PublicBikeModel;
   selectedPlan?: RentalPlan;
 }
 
-export function BikeCard({ bike, selectedPlan = "daily" }: BikeCardProps) {
+export function BikeCard({ bike, selectedPlan = "daily", dailyOff = false }: BikeCardProps) {
   const isAvailable = bike.available_quantity > 0;
   const activePrice =
     selectedPlan === "weekly"
@@ -70,8 +71,10 @@ export function BikeCard({ bike, selectedPlan = "daily" }: BikeCardProps) {
         <div className="mt-4 grid grid-cols-3 gap-2 rounded-xl bg-brand-surface p-2.5 text-center text-xs">
           <div>
             <span className="block text-[10px] font-semibold uppercase text-slate-400">Daily</span>
-            <span className="font-bold text-brand-charcoal">{formatLKR(bike.daily_rate_lkr)}</span>
-            <Usd lkr={bike.daily_rate_lkr} className="block" />
+            {dailyOff ? <span className="font-bold text-slate-400">Paused</span> : <>
+              <span className="font-bold text-brand-charcoal">{formatLKR(bike.daily_rate_lkr)}</span>
+              <Usd lkr={bike.daily_rate_lkr} className="block" />
+            </>}
           </div>
           <div className="border-x border-slate-200">
             <span className="block text-[10px] font-semibold uppercase text-slate-400">Weekly</span>

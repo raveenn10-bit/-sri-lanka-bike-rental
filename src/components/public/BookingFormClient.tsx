@@ -44,11 +44,13 @@ export function BookingFormClient({
   initialSlug,
   initialPlan = "daily",
   initialLocations,
+  dailyOff = false,
 }: {
   bikes: PublicBikeModel[];
   initialSlug?: string;
   initialPlan?: RentalPlan;
   initialLocations?: { id: string; name: string; pickup_charge_lkr: number; dropoff_charge_lkr: number }[];
+  dailyOff?: boolean;
 }) {
   const defaults = useMemo(() => defaultDates(initialPlan), [initialPlan]);
   const initialBike =
@@ -297,7 +299,7 @@ export function BookingFormClient({
               {...register("rental_plan", { onChange: (e) => track("select_plan", { plan: e.target.value }) })}
               className="w-full rounded-xl border border-slate-200 bg-brand-surface px-3.5 py-2.5 text-sm font-semibold text-brand-charcoal"
             >
-              <option value="daily">Daily Plan</option>
+              {!dailyOff && <option value="daily">Daily Plan</option>}
               <option value="weekly">Weekly Plan</option>
               <option value="monthly">Monthly Plan</option>
             </select>

@@ -1,3 +1,4 @@
+import { getDailyPlan } from "@/lib/dailyPlan";
 import Image from "next/image";
 import Link from "next/link";
 import {
@@ -40,6 +41,7 @@ export default async function HomePage() {
   const bikes = await getPublicCatalogue();
   const { DB } = await cfEnv();
   const site = await getSite();
+  const dailyOff = (await getDailyPlan()).off;
   const reviews: Review[] = DB ? await DB.prepare("SELECT id,name,country,rating,text,photo,source FROM reviews WHERE is_published=1 ORDER BY created_at DESC LIMIT 9").all<Review>().then((r) => r.results).catch(() => []) : [];
 
   return (
@@ -48,11 +50,11 @@ export default async function HomePage() {
 
       {/* 2. Bike Availability Search */}
       <div className="px-4 sm:px-6">
-        <AvailabilitySearchBar />
+        <AvailabilitySearchBar dailyOff={dailyOff} />
       </div>
 
       {/* 3. Featured Rental Bikes + Daily/Weekly/Monthly Selector */}
-      <FeaturedFleetSection bikes={bikes} />
+      <FeaturedFleetSection bikes={bikes} dailyOff={dailyOff} />
 
       {/* 4. One Free Helmet Included Promotion */}
       <section className="bg-brand-surface py-14">
@@ -191,7 +193,7 @@ export default async function HomePage() {
             All rates are in Sri Lankan Rupees (LKR). Security deposits are refundable upon return inspection.
           </p>
         </div>
-        <PricingComparisonTable bikes={bikes} />
+        <PricingComparisonTable bikes={bikes} dailyOff={dailyOff} />
       </section>
 
       {/* 8 & 9. Why Choose Us + Local & International Customer Sections */}

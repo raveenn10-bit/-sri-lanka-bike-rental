@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { bookingRequestSchema } from "@/lib/validations/booking";
 import { calculateRentalQuote } from "@/lib/pricing";
 import { getPublicCatalogue } from "@/lib/data/catalogue";
+import { getDailyPlan } from "@/lib/dailyPlan";
 import { cfEnv, uid } from "@/lib/cf";
 import { checkAvailability, getFx, locationCharge } from "@/lib/rental";
 import { sendSms, render, toIntl } from "@/lib/sms";
@@ -12,6 +13,7 @@ export async function POST(request: Request) {
   const parsed = bookingRequestSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: parsed.error.errors[0]?.message || "Invalid booking details" }, { status: 400 });
   const input = parsed.data;
+  if (input.rental_plan === "daily" && (await getDailyPlan()).off) return NextResponse.json({ error: "The Daily plan is paused at the moment. Please choose the Weekly or Monthly plan." }, { status: 409 });
   const bike = (await getPublicCatalogue()).find((b) => b.id === input.model_id);
   // Availability is checked for the requested dates below (bookings + active rentals), not for today.
   if (!bike) return NextResponse.json({ error: "Selected bike is not available" }, { status: 409 });
