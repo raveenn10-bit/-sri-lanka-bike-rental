@@ -12,7 +12,7 @@ const toLocal = (iso: string) => (iso ? new Date(new Date(iso).getTime() + 5.5 *
 const fromLocal = (v: string) => (v ? new Date(v + ":00+05:30").toISOString() : "");
 
 export function BookingsManager({ status }: { status?: string } = {}) {
-  const { helmetRate } = usePlanInfo();
+  const { helmetRate, kms } = usePlanInfo();
   const [rows, setRows] = useState<BookingRow[]>([]); const [ready, setReady] = useState(false);
   const [models, setModels] = useState<Model[]>([]);
   const [edit, setEdit] = useState<Partial<BookingRow> | null>(null);
@@ -63,7 +63,7 @@ export function BookingsManager({ status }: { status?: string } = {}) {
     <div>
       <div className="mb-4 flex flex-wrap gap-2">
         <input placeholder="🔍 Search name, phone, NIC, plate…" value={q} onChange={(e) => setQ(e.target.value)} className={inp + " w-full bg-white py-2.5 sm:max-w-sm"} />
-        <button onClick={() => open({ rental_plan: "daily", status: "approved", extra_days: 0, pickup_at: new Date().toISOString(), return_at: new Date(Date.now() + 864e5).toISOString() })}
+        <button onClick={() => open({ rental_plan: "daily", plan_km: kms.daily, status: "approved", extra_days: 0, pickup_at: new Date().toISOString(), return_at: new Date(Date.now() + 864e5).toISOString() })}
           className="w-full rounded-xl bg-brand-red px-4 py-3 text-sm font-bold text-white shadow sm:w-auto sm:py-2">+ New booking</button>
         {msg && <span className="self-center text-sm font-semibold text-brand-deep">{msg}</span>}
       </div>
@@ -147,7 +147,7 @@ export function BookingsManager({ status }: { status?: string } = {}) {
               {F("customer_name", "Customer name")}{F("customer_phone", "Phone")}{F("customer_nic", "NIC")}
               <label className="text-xs font-bold text-slate-600">Bike<select className={inp} value={edit.model_id || ""} onChange={(e) => setEdit({ ...edit, model_id: e.target.value })}>
                 <option value="">Select…</option>{models.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}</select></label>
-              <label className="text-xs font-bold text-slate-600">Plan<select className={inp} value={edit.rental_plan} onChange={(e) => setEdit({ ...edit, rental_plan: e.target.value })}>
+              <label className="text-xs font-bold text-slate-600">Plan<select className={inp} value={edit.rental_plan} onChange={(e) => setEdit({ ...edit, rental_plan: e.target.value, plan_km: kms[e.target.value as "daily"] })}>
                 {["daily", "weekly", "monthly"].map((p) => <option key={p}>{p}</option>)}</select></label>
               <label className="text-xs font-bold text-slate-600">Status<select className={inp} value={edit.status} onChange={(e) => setEdit({ ...edit, status: e.target.value })}>
                 {STATUSES.map((s) => <option key={s}>{s}</option>)}</select></label>
@@ -169,7 +169,7 @@ export function BookingsManager({ status }: { status?: string } = {}) {
             <label className="mt-3 block text-xs font-bold text-slate-600">Notes<textarea className={inp} value={edit.notes || ""} onChange={(e) => setEdit({ ...edit, notes: e.target.value })} /></label>
             {admin && edit.id && <div className="mt-3"><LateWaiveButton id={edit.id} waived={!!edit.late_waived} onDone={(v) => { setEdit((e) => (e ? { ...e, late_waived: v } : e)); load(); }} /></div>}
             {preview && <div className="mt-3 grid grid-cols-2 gap-2 rounded-xl bg-slate-50 p-3 text-sm sm:grid-cols-4">
-              <div>Allowance<br /><b>{preview.allowanceKm} km</b></div><div>Used<br /><b>{preview.usedKm ?? "—"} km</b></div>
+              <div>Allowance<br /><b>{preview.allowance}</b></div><div>Used<br /><b>{preview.usedKm ?? "—"} km</b></div>
               <div>Total<br /><b>{formatLKR(preview.total)}</b></div><div>Balance<br /><b className="text-brand-red">{formatLKR(preview.balance)}</b></div></div>}
             {err && <p role="alert" className="mt-3 rounded-lg bg-red-50 p-3 text-sm font-bold text-brand-red">{err}</p>}
             <div className="mt-4 flex justify-end gap-2">

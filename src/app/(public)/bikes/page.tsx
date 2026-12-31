@@ -20,7 +20,7 @@ export default async function BikesPage({
 }) {
   const sp = await searchParams;
   const bikes = await getPublicCatalogue();
-  const { plans, helmetRate } = await getPlanSettings();
+  const { plans, helmetRate, kms } = await getPlanSettings();
   const initialPlan: RentalPlan = plans.find((p) => p === sp.plan) ?? plans[0] ?? "daily";
 
   return (
@@ -44,6 +44,7 @@ export default async function BikesPage({
         initialPlan={initialPlan}
         plans={plans}
         helmetRate={helmetRate}
+        kms={kms}
       />
     </div>
   );

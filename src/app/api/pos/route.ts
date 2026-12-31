@@ -1,4 +1,4 @@
-import { getPlanSettings } from "@/lib/plans";
+import { ensurePlanKmColumn, getPlanSettings, stampPlanKm } from "@/lib/plans";
 import { parseSL, toIsoSL } from "@/lib/time";
 import { NextResponse } from "next/server";
 import { can, getAccess } from "@/lib/auth/requireAdmin";
@@ -60,6 +60,8 @@ export async function POST(req: Request) {
     late_fee_lkr: 0, fuel_charge_lkr: 0, damage_charge_lkr: 0, discount_lkr: n(b.discount_lkr), discount_pct: Math.min(100, n(b.discount_pct)), paid_lkr: advance,
     rental_override_lkr: b.rental_override ? n(b.rental_override) : null, location_charge_lkr: loc.charge, pickup_location: loc.pickup, dropoff_location: loc.dropoff,
     helmets_out: b.helmets_out !== undefined && b.helmets_out !== "" ? n(b.helmets_out) : 1, extra_helmet_rate_lkr: b.extra_helmet_rate !== undefined && b.extra_helmet_rate !== "" ? n(b.extra_helmet_rate) : (await getPlanSettings()).helmetRate } as unknown as BookingRow;
+  const kms = (await getPlanSettings()).kms; row.plan_km = kms[row.rental_plan as keyof typeof kms] ?? kms.daily;
+  await ensurePlanKmColumn(DB);
   const total = computeInvoice(row).total;
   const fx = await getFx(DB).catch(() => null);
   const status = future ? "approved" : "active";
@@ -72,6 +74,7 @@ export async function POST(req: Request) {
       docStatus(cust).count < 3 ? acc?.user ?? "pos" : null),
     DB.prepare("INSERT INTO audit_logs (actor,action,entity,entity_id,detail) VALUES (?,?,'bookings',?,?)").bind(acc?.user ?? "pos", future ? "pos_future_booking" : "pos_start", id, JSON.stringify({ total, deposit, override: row.rental_override_lkr, discount_pct: row.discount_pct, discount_lkr: row.discount_lkr, ...(b.otp_id === ADMIN_SKIP ? { otp_skipped: true } : {}) })),
   ];
+  stmts.push(stampPlanKm(DB, id, row.plan_km));
   if (advance) stmts.push(DB.prepare(`INSERT INTO payments (id,booking_id,amount_lkr,method,kind,reference,status) VALUES (?,?,?,?,'advance',?,'confirmed')`).bind(uid(), id, advance, b.method || "cash", `RCPT-${num}`));
   if (!future && plate) stmts.push(DB.prepare("UPDATE bike_units SET status='rented' WHERE plate_no=?").bind(plate));
   try { await DB.batch(stmts); } catch (e) { return NextResponse.json({ error: String(e).includes("idempotency") ? "This sale was already saved" : "Could not save: " + (e as Error).message }, { status: 409 }); }
@@ -152,5 +155,5 @@ export async function PATCH(req: Request) {
   if (b.action === "extend") await autoSms(DB, "rental_extended", row.customer_phone, vars);
   if (b.action === "return") await autoSms(DB, "returned_thanks", row.customer_phone, vars);
   else if (pay) await autoSms(DB, "payment_received", row.customer_phone, vars);
-  return NextResponse.json({ ok: true, id: row.id, total: inv.total, balance: inv.balance, paid: next.paid_lkr, received: pay, lines: inv.lines, discount: inv.discount, usedKm: inv.usedKm, allowanceKm: inv.allowanceKm, status: upd.status ?? row.status, customer_id: (await DB.prepare("SELECT id FROM customers WHERE (nic=? AND nic IS NOT NULL) OR phone=? LIMIT 1").bind(row.customer_nic, row.customer_phone).all<{ id: string }>()).results[0]?.id ?? null });
+  return NextResponse.json({ ok: true, id: row.id, total: inv.total, balance: inv.balance, paid: next.paid_lkr, received: pay, lines: inv.lines, discount: inv.discount, usedKm: inv.usedKm, allowance: inv.allowance, status: upd.status ?? row.status, customer_id: (await DB.prepare("SELECT id FROM customers WHERE (nic=? AND nic IS NOT NULL) OR phone=? LIMIT 1").bind(row.customer_nic, row.customer_phone).all<{ id: string }>()).results[0]?.id ?? null });
 }

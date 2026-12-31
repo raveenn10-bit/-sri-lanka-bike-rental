@@ -1,9 +1,9 @@
-import { getPlanSettings } from "@/lib/plans";
+import { getContent } from "@/lib/content";
 import { rateOf } from "@/lib/planInfo";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
-import { AREA_PAGES, GUIDES } from "@/lib/seo-content";
+import { AREA_PAGES } from "@/lib/seo-content";
 import { getPublicCatalogue } from "@/lib/data/catalogue";
 import { JsonLd, SITE_URL } from "@/lib/seo";
 import { QuickAnswer, FaqList, PriceTable, BookCta, FindUs } from "@/components/public/SeoBlocks";
@@ -14,16 +14,15 @@ export const revalidate = 3600;
 export function generateStaticParams() { return AREA_PAGES.map((a) => ({ area: a.slug })); }
 
 export async function generateMetadata({ params }: { params: Promise<{ area: string }> }): Promise<Metadata> {
-  const { area } = await params; const a = AREA_PAGES.find((x) => x.slug === area); if (!a) return {};
+  const { area } = await params; const { areas } = await getContent(); const a = areas.find((x) => x.slug === area); if (!a) return {};
   return { title: { absolute: a.title }, description: a.description, alternates: { canonical: `/bike-rental/${a.slug}` },
     openGraph: { title: a.title, description: a.description, url: `/bike-rental/${a.slug}`, images: [{ url: "/images/og-image.jpg", width: 1200, height: 630, alt: a.h1 }] } };
 }
 
 export default async function AreaPage({ params }: { params: Promise<{ area: string }> }) {
-  const { area } = await params; const a = AREA_PAGES.find((x) => x.slug === area); if (!a) notFound();
+  const { area } = await params; const { areas, guides: GUIDES, plans } = await getContent(); const a = areas.find((x) => x.slug === area); if (!a) notFound();
   const bikes = await getPublicCatalogue();
   const url = `${SITE_URL}/bike-rental/${a.slug}`;
-  const { plans } = await getPlanSettings();
   const min = bikes.length ? Math.min(...bikes.map((b) => rateOf(b, plans[0] ?? "daily"))) : 2000;
   const ld = { "@context": "https://schema.org", "@graph": [
     { "@type": "Service", "@id": `${url}#service`, name: a.h1, serviceType: "Scooter and motorcycle rental", url, description: a.answer,

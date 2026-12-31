@@ -1,13 +1,14 @@
 import { NextResponse } from "next/server";
 import { isAdmin } from "@/lib/auth/requireAdmin";
 import { getPublicCatalogue } from "@/lib/data/catalogue";
-import { AREA_PAGES, GUIDES } from "@/lib/seo-content";
-import { FAQS, CONTENT_UPDATED } from "@/lib/constants/business";
+import { getContent } from "@/lib/content";
+import { CONTENT_UPDATED } from "@/lib/constants/business";
 
 // Read-only SEO health from the site's own content registry. No invented metrics: external data shows "Not connected".
 export async function GET() {
   if (!(await isAdmin())) return NextResponse.json({ error: "Admin only" }, { status: 403 });
   const bikes = await getPublicCatalogue();
+  const { areas: AREA_PAGES, guides: GUIDES, faqs: FAQS } = await getContent();
   type P = { url: string; type: string; title: string; description: string; schema: string[]; hasAnswer: boolean; faqs: number; alt: boolean };
   const pages: P[] = [
     ...AREA_PAGES.map((a) => ({ url: `/bike-rental/${a.slug}`, type: "Location", title: a.title, description: a.description, schema: ["Service", "FAQPage", "WebPage", "BreadcrumbList"], hasAnswer: !!a.answer, faqs: a.faqs.length, alt: true })),

@@ -24,7 +24,7 @@ export default async function BookingPage({
   const bikes = await getPublicCatalogue();
   const { DB } = await cfEnv().catch(() => ({ DB: undefined }));
   const locations = DB ? await getLocations(DB) : [];
-  const { plans, helmetRate } = await getPlanSettings();
+  const { plans, helmetRate, kms } = await getPlanSettings();
   const initialPlan: RentalPlan = plans.find((p) => p === sp.plan) ?? plans[0] ?? "daily";
 
   return (
@@ -42,7 +42,7 @@ export default async function BookingPage({
         </p>
       </div>
 
-      <BookingFormClient bikes={bikes} initialSlug={sp.model} initialPlan={initialPlan} initialLocations={locations} plans={plans} helmetRate={helmetRate} />
+      <BookingFormClient bikes={bikes} initialSlug={sp.model} initialPlan={initialPlan} initialLocations={locations} plans={plans} helmetRate={helmetRate} kms={kms} />
     </div>
   );
 }

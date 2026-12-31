@@ -26,7 +26,7 @@ export const metadata: Metadata = {
     template: `%s | ${BUSINESS_INFO.name}`,
   },
   description:
-    "Rent a scooter or motorcycle in Maharagama, Pannipitiya & Colombo, Sri Lanka. Honda Dio, TVS Ntorq, Pulsar 150, Yamaha FZ from Rs. 2,500/day — daily, weekly & monthly bike hire for tourists and locals. Free helmet. Book on WhatsApp 077 457 8474.",
+    "Rent a scooter or motorcycle in Maharagama, Pannipitiya & Colombo, Sri Lanka. Honda Dio, TVS Ntorq, Pulsar 150, Yamaha FZ from Rs. 2,500/day — bike hire for tourists and locals. Free helmet. Book on WhatsApp 077 457 8474.",
   keywords: [
     "bike rental Sri Lanka", "bike rental Colombo", "scooter rental Colombo", "bike rent Maharagama", "bike rental Pannipitiya", "scooter rent Sri Lanka",
     "motorcycle rental Sri Lanka", "Honda Dio rent", "monthly bike rental Sri Lanka", "bike hire for tourists Sri Lanka", "rent a bike Kottawa", "rent a bike Nugegoda",
@@ -39,7 +39,7 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website", locale: "en_LK", siteName: BUSINESS_INFO.name, url: "/",
     title: "Bike & Scooter Rental in Colombo / Maharagama — Sri Lanka Bike Rentals",
-    description: "Daily, weekly & monthly scooter and motorcycle rentals from Rs. 2,500/day. Free helmet. Pannipitiya, Colombo.",
+    description: "Scooter and motorcycle rentals from Rs. 2,500/day. Free helmet. Pannipitiya, Colombo.",
     images: [{ url: "/images/og-image.jpg", width: 1200, height: 630, alt: "Sri Lanka Bike Rentals — scooter & motorcycle rental in Colombo" }],
   },
   twitter: { card: "summary_large_image", title: "Bike Rental Colombo & Maharagama | Sri Lanka Bike Rentals", description: "Scooter & motorcycle rental from Rs. 2,500/day. Free helmet.", images: ["/images/og-image.jpg"] },

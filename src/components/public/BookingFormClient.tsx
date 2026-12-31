@@ -1,5 +1,5 @@
 "use client";
-import { ALL_PLANS, PLAN_INFO } from "@/lib/planInfo";
+import { ALL_PLANS, PLAN_INFO, kmLabel, type PlanKms } from "@/lib/planInfo";
 import Link from "next/link";
 
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -47,6 +47,7 @@ export function BookingFormClient({
   initialLocations,
   plans = ALL_PLANS,
   helmetRate,
+  kms,
 }: {
   bikes: PublicBikeModel[];
   initialSlug?: string;
@@ -54,6 +55,7 @@ export function BookingFormClient({
   initialLocations?: { id: string; name: string; pickup_charge_lkr: number; dropoff_charge_lkr: number }[];
   plans?: RentalPlan[];
   helmetRate: number;
+  kms: PlanKms;
 }) {
   const defaults = useMemo(() => defaultDates(initialPlan), [initialPlan]);
   const initialBike =
@@ -302,7 +304,7 @@ export function BookingFormClient({
               {...register("rental_plan", { onChange: (e) => track("select_plan", { plan: e.target.value }) })}
               className="w-full rounded-xl border border-slate-200 bg-brand-surface px-3.5 py-2.5 text-sm font-semibold text-brand-charcoal"
             >
-              {plans.map((p) => <option key={p} value={p}>{PLAN_INFO[p].label} Plan</option>)}
+              {plans.map((p) => <option key={p} value={p}>{PLAN_INFO[p].label} Plan ({kmLabel(kms[p])})</option>)}
             </select>
           </div>
         </div>

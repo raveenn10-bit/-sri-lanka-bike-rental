@@ -49,7 +49,7 @@ export default async function InvoicePage({ params, searchParams }: { params: Pr
           <div className="rounded-xl bg-slate-50 p-4"><p className="text-[8pt] font-bold uppercase text-slate-500">Rental details</p>
             <p className="mt-1 font-bold">{b.model_name} — {b.rental_plan}</p><p>Plate: <b>{b.unit_plate || "—"}</b></p><p>Pickup: {dt(b.pickup_at)}</p><p>Expected return: {dt(b.return_at)}</p>{b.actual_return_at && <p>Actual return: {dt(b.actual_return_at)}</p>}
             <p className="text-[9pt] text-slate-500">Helmets out {b.helmets_out ?? 1}{b.helmets_in != null ? ` / in ${b.helmets_in}` : ""} • Late fee Rs. {(b.late_rate_lkr ?? 3000).toLocaleString("en-LK")} per 24h</p>
-            <p>Mileage: {i.usedKm ?? "—"} km used / {i.allowanceKm} km allowed</p>
+            <p>Mileage: {i.usedKm ?? "—"} km used / {i.allowance} allowed</p>
             {b.odometer_out != null && <p className="text-[9pt] text-slate-500">Odometer {b.odometer_out} → {b.odometer_in ?? "—"}</p>}</div>
         </section>
 

@@ -33,7 +33,7 @@ export default async function CustomerSection({ params }: { params: Promise<{ se
             <div key={l} className={card}><p className="text-[11px] font-bold uppercase text-slate-500">{l}</p><p className="mt-1 truncate text-lg font-extrabold text-brand-charcoal">{v}</p></div>)}</div>
         {active && <div className={card}><h2 className="font-extrabold">Current rental</h2><div className="mt-2 grid gap-1 text-sm text-slate-600 sm:grid-cols-2">
           <p>Bike: <b>{active.model_name}</b> {active.unit_plate && <span className="rounded bg-yellow-300 px-1 text-xs font-extrabold text-black">{active.unit_plate}</span>}</p><p>Return by: <b>{dt(active.return_at)}</b></p>
-          <p>Mileage allowance: {computeInvoice(active).allowanceKm} km</p><p>Balance: <b className="text-brand-red">{formatLKR(computeInvoice(active).balance)}</b></p></div>
+          <p>Mileage allowance: {computeInvoice(active).allowance}</p><p>Balance: <b className="text-brand-red">{formatLKR(computeInvoice(active).balance)}</b></p></div>
           <Link href={`/customer/invoice/${active.id}`} className="mt-3 inline-block rounded-xl bg-brand-red px-4 py-2 text-xs font-bold text-white">View invoice</Link></div>}
         <div className={card}><h2 className="font-extrabold">Pay by bank transfer</h2><p className="mt-1 text-sm text-slate-600">{BUSINESS_INFO.bankDetails.bank} — {BUSINESS_INFO.bankDetails.branch} · {BUSINESS_INFO.bankDetails.accountName} · <b>{BUSINESS_INFO.bankDetails.accountNumber}</b></p>
           <a href={BUSINESS_INFO.whatsappUrl} className="mt-3 inline-block rounded-xl bg-[#25D366] px-4 py-2 text-xs font-bold text-white">Send receipt on WhatsApp</a></div>

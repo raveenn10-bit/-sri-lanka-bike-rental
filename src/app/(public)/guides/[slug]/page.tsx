@@ -1,3 +1,4 @@
+import { getContent } from "@/lib/content";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
@@ -12,13 +13,13 @@ export const revalidate = 86400;
 export function generateStaticParams() { return GUIDES.map((g) => ({ slug: g.slug })); }
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
-  const { slug } = await params; const g = GUIDES.find((x) => x.slug === slug); if (!g) return {};
+  const { slug } = await params; const { guides } = await getContent(); const g = guides.find((x) => x.slug === slug); if (!g) return {};
   return { title: { absolute: g.title }, description: g.description, alternates: { canonical: `/guides/${g.slug}` },
     openGraph: { type: "article", title: g.title, description: g.description, url: `/guides/${g.slug}`, modifiedTime: g.updated, images: [{ url: "/images/og-image.jpg", width: 1200, height: 630, alt: g.h1 }] } };
 }
 
 export default async function GuidePage({ params }: { params: Promise<{ slug: string }> }) {
-  const { slug } = await params; const g = GUIDES.find((x) => x.slug === slug); if (!g) notFound();
+  const { slug } = await params; const { guides } = await getContent(); const g = guides.find((x) => x.slug === slug); if (!g) notFound();
   const url = `${SITE_URL}/guides/${g.slug}`;
   const ld = { "@context": "https://schema.org", "@graph": [
     { "@type": "Article", "@id": `${url}#article`, headline: g.h1, description: g.description, url, inLanguage: "en-LK", datePublished: g.updated, dateModified: g.updated,
@@ -49,7 +50,7 @@ export default async function GuidePage({ params }: { params: Promise<{ slug: st
       <h2 className="mt-10 text-lg font-extrabold text-brand-charcoal">Rent a bike near you</h2>
       <div className="mt-3 flex flex-wrap gap-2">{AREA_PAGES.map((a) => <Link key={a.slug} href={`/bike-rental/${a.slug}`} className="rounded-full border px-3 py-1.5 text-sm font-semibold hover:border-brand-red hover:text-brand-red">Bike rental {a.name}</Link>)}</div>
       <h2 className="mt-8 text-lg font-extrabold text-brand-charcoal">More guides</h2>
-      <ul className="mt-3 list-disc space-y-1 pl-5 text-sm">{GUIDES.filter((x) => x.slug !== g.slug).sort((x, y) => Number(g.related?.includes(y.slug) ?? 0) - Number(g.related?.includes(x.slug) ?? 0)).map((x) => <li key={x.slug}><Link href={`/guides/${x.slug}`} className="text-brand-red hover:underline">{x.title}</Link></li>)}</ul>
+      <ul className="mt-3 list-disc space-y-1 pl-5 text-sm">{guides.filter((x) => x.slug !== g.slug).sort((x, y) => Number(g.related?.includes(y.slug) ?? 0) - Number(g.related?.includes(x.slug) ?? 0)).map((x) => <li key={x.slug}><Link href={`/guides/${x.slug}`} className="text-brand-red hover:underline">{x.title}</Link></li>)}</ul>
     </article>
   );
 }

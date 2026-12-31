@@ -6,6 +6,6 @@ export const dynamic = "force-dynamic";
 
 export async function GET() {
   const bikes = await getPublicCatalogue();
-  const { plans, helmetRate } = await getPlanSettings();
-  return NextResponse.json({ bikes, plans, helmetRate });
+  const { plans, helmetRate, kms } = await getPlanSettings();
+  return NextResponse.json({ bikes, plans, helmetRate, kms });
 }

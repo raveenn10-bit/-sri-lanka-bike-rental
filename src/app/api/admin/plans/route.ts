@@ -16,12 +16,17 @@ export async function POST(req: Request) {
   const a = await getAccess();
   if (a?.role !== "admin") return NextResponse.json({ error: "Admin only" }, { status: 403 });
   const { DB } = await cfEnv(); if (!DB) return NextResponse.json({ error: "Database not bound" }, { status: 503 });
-  const b = (await req.json().catch(() => ({}))) as { plan?: RentalPlan; off?: boolean; until?: string; helmetRate?: number | string };
+  const b = (await req.json().catch(() => ({}))) as { plan?: RentalPlan; off?: boolean; until?: string; helmetRate?: number | string; km?: number | string };
   let key: string, value: string;
   if (b.helmetRate !== undefined) {
     const n = Number(b.helmetRate);
     if (b.helmetRate === "" || !Number.isInteger(n) || n < 0 || n > 100000) return NextResponse.json({ error: "Enter a valid amount" }, { status: 400 });
     key = "helmet.extra_rate"; value = String(n);
+  } else if (b.km !== undefined) { // km included in a plan; 0 = unlimited
+    const n = Number(b.km);
+    if (!b.plan || !ALL_PLANS.includes(b.plan)) return NextResponse.json({ error: "Unknown plan" }, { status: 400 });
+    if (b.km === "" || !Number.isInteger(n) || n < 0 || n > 100000) return NextResponse.json({ error: "Enter a valid number of km" }, { status: 400 });
+    key = `km.${b.plan}`; value = String(n);
   } else {
     if (!b.plan || !ALL_PLANS.includes(b.plan)) return NextResponse.json({ error: "Unknown plan" }, { status: 400 });
     const off = b.off === true;

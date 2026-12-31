@@ -1,14 +1,14 @@
 "use client";
 import { useEffect, useState } from "react";
-import { ALL_PLANS, PLAN_INFO } from "@/lib/planInfo";
+import { ALL_PLANS, PLAN_INFO, type PlanKms } from "@/lib/planInfo";
 import type { RentalPlan } from "@/types/database";
 
-type Data = { state: Record<RentalPlan, { off: boolean; until: string }>; helmetRate: number };
+type Data = { state: Record<RentalPlan, { off: boolean; until: string }>; helmetRate: number; kms: PlanKms };
 
 export function PlanSettingsCard() {
   const [s, setS] = useState<Data | null>(null);
-  const [dates, setDates] = useState<Record<string, string>>({}); const [rate, setRate] = useState(""); const [msg, setMsg] = useState(""); const [busy, setBusy] = useState(false);
-  const load = (d: Data) => { setS(d); setRate(String(d.helmetRate)); setDates(Object.fromEntries(ALL_PLANS.map((p) => [p, d.state[p].until]))); };
+  const [dates, setDates] = useState<Record<string, string>>({}); const [kms, setKms] = useState<Record<string, string>>({}); const [rate, setRate] = useState(""); const [msg, setMsg] = useState(""); const [busy, setBusy] = useState(false);
+  const load = (d: Data) => { setS(d); setRate(String(d.helmetRate)); setKms(Object.fromEntries(ALL_PLANS.map((p) => [p, d.kms[p] ? String(d.kms[p]) : ""]))); setDates(Object.fromEntries(ALL_PLANS.map((p) => [p, d.state[p].until]))); };
   useEffect(() => { fetch("/api/admin/plans").then(async (r) => { if (r.ok) load(await r.json()); }).catch(() => null); }, []);
   async function save(body: object) {
     setBusy(true); setMsg("");
@@ -34,7 +34,19 @@ export function PlanSettingsCard() {
             <button onClick={() => save({ plan: p, off: !off, until: dates[p] })} disabled={busy} className={`ml-auto rounded-xl px-4 py-2 text-sm font-bold text-white disabled:opacity-50 ${off ? "bg-emerald-600" : "bg-brand-red"}`}>{off ? "Turn on" : "Turn off"}</button>
           </div>); })}
       </div>
-      <div className="mt-2 flex flex-wrap items-end gap-2 border-t pt-3">
+      <div className="mt-2 border-t pt-3">
+        <p className="text-xs font-bold text-slate-600">Kilometres included (blank = Unlimited)</p>
+        <div className="mt-1 grid gap-2 sm:grid-cols-3">
+          {ALL_PLANS.map((p) => { const cur = s.kms[p] ? String(s.kms[p]) : ""; const v = kms[p] ?? ""; return (
+            <label key={p} className="text-xs font-bold text-slate-600">{PLAN_INFO[p].label}
+              <span className="mt-1 flex items-center gap-2">
+                <input inputMode="numeric" placeholder="Unlimited" value={v} onChange={(e) => setKms({ ...kms, [p]: e.target.value.replace(/\D/g, "") })} className="w-full min-w-0 rounded-lg border px-3 py-2 text-sm font-normal" />
+                <button type="button" onClick={() => save({ plan: p, km: Number(v) || 0 })} disabled={busy || v === cur} className="shrink-0 rounded-xl bg-brand-charcoal px-3 py-2 text-sm font-bold text-white disabled:opacity-40">Save</button>
+              </span></label>); })}
+        </div>
+        <p className="mt-1 text-[11px] text-slate-500">Shown on the website and used for new bookings. Existing bookings keep the km they were made with.</p>
+      </div>
+      <div className="mt-3 flex flex-wrap items-end gap-2 border-t pt-3">
         <label className="text-xs font-bold text-slate-600">Extra helmet (Rs per day each)
           <input inputMode="numeric" value={rate} onChange={(e) => setRate(e.target.value)} className="mt-1 block w-32 rounded-lg border px-3 py-2 text-sm font-normal" /></label>
         <button onClick={() => save({ helmetRate: rate })} disabled={busy} className="rounded-xl bg-brand-charcoal px-4 py-2 text-sm font-bold text-white disabled:opacity-50">Save price</button>

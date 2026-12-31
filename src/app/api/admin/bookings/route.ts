@@ -1,3 +1,4 @@
+import { ensurePlanKmColumn, getPlanSettings } from "@/lib/plans";
 import { parseSL, toIsoSL } from "@/lib/time";
 import { autoSms, resetDueReminders } from "@/lib/sms";
 import { computeInvoice, type BookingRow } from "@/lib/billing/invoice";
@@ -70,6 +71,7 @@ export async function PATCH(req: Request) {
     if (fix && pay) return NextResponse.json({ error: "Enter a new payment or correct the total paid — not both together" }, { status: 400 });
   }
   const delta = pay || fix, paid = paidNow + delta;
+  if (data.rental_plan && data.rental_plan !== cur.rental_plan) { await ensurePlanKmColumn(g.DB!); data.plan_km = (await getPlanSettings()).kms[data.rental_plan as "daily"] ?? null; }
   const inv = computeInvoice({ ...cur, ...data, paid_lkr: paid } as BookingRow);
   // Same rule as the POS return: a returned rental is completed once nothing is owed.
   if (pay && cur.status === "returned" && (data.status ?? "returned") === "returned" && inv.balance <= 0) data.status = "completed";
@@ -103,7 +105,8 @@ export async function POST(req: Request) {
   if (!m.results[0] || !data.pickup_at || !data.return_at) return NextResponse.json({ error: "Bike, pickup and return are required" }, { status: 400 });
   if (["approved", "active"].includes(String(row0(data)))) { const err = await checkAvailability(g.DB!, String(data.model_id), String(data.pickup_at), String(data.return_at), data.unit_plate as string); if (err) return NextResponse.json({ error: err }, { status: 409 }); }
   const id = uid(), num = `BK-${new Date().toISOString().slice(0, 10).replace(/-/g, "")}-${id.slice(0, 5).toUpperCase()}`;
-  const row = { rental_plan: "daily", status: "approved", deposit_lkr: m.results[0].deposit_lkr, ...data };
+  await ensurePlanKmColumn(g.DB!); const kms = (await getPlanSettings()).kms;
+  const row = { plan_km: kms[(data.rental_plan ?? "daily") as "daily"] ?? null, rental_plan: "daily", status: "approved", deposit_lkr: m.results[0].deposit_lkr, ...data };
   const keys = Object.keys(row);
   await g.DB!.batch([g.DB!.prepare(`INSERT INTO bookings (id,booking_number,estimated_rental_lkr,${keys.join(",")}) VALUES (?,?,0,${keys.map(() => "?").join(",")})`)
     .bind(id, num, ...keys.map((k) => (row as Record<string, unknown>)[k])),

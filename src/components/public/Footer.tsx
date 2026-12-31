@@ -1,7 +1,7 @@
-import { PLAN_INFO, rateOf } from "@/lib/planInfo";
+import { DEFAULT_KMS, PLAN_INFO, kmLabel, rateOf, type PlanKms } from "@/lib/planInfo";
 import type { RentalPlan } from "@/types/database";
 import Link from "next/link";
-import { AREA_PAGES, GUIDES } from "@/lib/seo-content";
+import { AREA_PAGES } from "@/lib/seo-content";
 import { MapPin, Phone, Mail, Clock, Facebook, Instagram, ArrowRight, ShieldCheck, HardHat, Gauge, BadgeCheck, Navigation } from "lucide-react";
 import { BUSINESS_INFO as DEFAULT_INFO } from "@/lib/constants/business";
 import { APPROVED_BIKE_CATALOGUE } from "@/lib/constants/catalogue";
@@ -10,9 +10,10 @@ import { WhatsAppIcon } from "@/components/public/FloatingWhatsApp";
 
 const EXPLORE = [["/bikes", "Our Bikes & Prices"], ["/booking", "Book a Bike"], ["/my-booking", "My Booking"], ["/how-to-rent", "How to Rent"], ["/payment-info", "Payment Info"], ["/faq", "FAQ"], ["/guides", "Rental Guides"], ["/bike-rental", "Rental Areas"]];
 const COMPANY = [["/about", "About Us"], ["/contact", "Contact & Location"], ["/terms", "Rental Terms"], ["/privacy", "Privacy Policy"], ["/customer/login", "Customer Portal"]];
-const PERKS = [[HardHat, "Free helmet"], [Gauge, "100 km / day"], [ShieldCheck, "Serviced bikes"], [BadgeCheck, "Registered company"]] as const;
+const PERKS = [[HardHat, "Free helmet"], [Gauge, "km"], [ShieldCheck, "Serviced bikes"], [BadgeCheck, "Registered company"]] as const;
 
-export function Footer({ info, plan }: { info?: SiteInfo; plan?: RentalPlan }) {
+export function Footer({ info, plan, plansText, kms = DEFAULT_KMS, guides }: { info?: SiteInfo; plan?: RentalPlan; plansText: string; kms?: PlanKms; guides: { slug: string; title: string }[] }) {
+  const kmPerk = plan ? (kms[plan] ? `${kmLabel(kms[plan])} / ${PLAN_INFO[plan].per}` : "Unlimited km") : "Island-wide riding";
   const B = info ?? (DEFAULT_INFO as unknown as SiteInfo);
   const fromPrice = plan ? Math.min(...APPROVED_BIKE_CATALOGUE.map((b) => rateOf(b, plan))) : 0;
   return (
@@ -44,7 +45,7 @@ export function Footer({ info, plan }: { info?: SiteInfo; plan?: RentalPlan }) {
         <div className="mx-auto grid max-w-7xl grid-cols-2 gap-3 px-4 py-5 sm:px-6 md:grid-cols-4">
           {PERKS.map(([I, l]) => <div key={l} className="flex items-center gap-3 rounded-xl border border-white/5 bg-white/[0.03] px-3 py-2.5">
             <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-brand-red/15 text-brand-red"><I className="h-5 w-5" /></span>
-            <span className="text-sm font-bold text-white">{l}</span></div>)}
+            <span className="text-sm font-bold text-white">{l === "km" ? kmPerk : l}</span></div>)}
         </div>
       </div>
 
@@ -58,7 +59,7 @@ export function Footer({ info, plan }: { info?: SiteInfo; plan?: RentalPlan }) {
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={B.logoUrl || "/images/logo.webp"} alt={B.name} width={1400} height={834} className="h-24 w-auto" />
             <p className="text-xs font-extrabold uppercase tracking-[0.2em] text-amber-400">{B.tagline}</p>
-            <p className="max-w-sm text-sm leading-relaxed text-slate-400">Scooter &amp; motorcycle rentals in Maharagama, Pannipitiya and Colombo — daily, weekly and monthly. Operated by <b className="text-slate-200">{B.registeredCompany}</b>.</p>
+            <p className="max-w-sm text-sm leading-relaxed text-slate-400">Scooter &amp; motorcycle rentals in Maharagama, Pannipitiya and Colombo — {plansText}. Operated by <b className="text-slate-200">{B.registeredCompany}</b>.</p>
             <div className="flex items-center gap-2.5">
               {[[B.facebookUrl, Facebook, "Facebook", "hover:bg-[#1877F2]"], [B.instagramUrl, Instagram, "Instagram", "hover:bg-gradient-to-tr hover:from-amber-500 hover:via-pink-600 hover:to-purple-600"]].map(([href, I, l, c]) => {
                 const Icon = I as typeof Facebook;
@@ -96,7 +97,7 @@ export function Footer({ info, plan }: { info?: SiteInfo; plan?: RentalPlan }) {
           <p className="mb-3 text-xs font-extrabold uppercase tracking-[0.2em] text-slate-500">Bike rental areas</p>
           <div className="mb-6 flex flex-wrap gap-2">{AREA_PAGES.map((a) => <Link key={a.slug} href={`/bike-rental/${a.slug}`} className="rounded-full border border-white/10 px-3.5 py-1.5 text-xs font-semibold text-slate-300 transition hover:border-brand-red hover:text-white">Bike rental {a.name}</Link>)}</div>
           <p className="mb-3 text-xs font-extrabold uppercase tracking-[0.2em] text-slate-500">Guides</p>
-          <div className="mb-6 flex flex-wrap gap-2">{GUIDES.map((g) => <Link key={g.slug} href={`/guides/${g.slug}`} className="rounded-full border border-white/10 px-3.5 py-1.5 text-xs font-semibold text-slate-300 transition hover:border-brand-red hover:text-white">{g.title}</Link>)}</div>
+          <div className="mb-6 flex flex-wrap gap-2">{guides.map((g) => <Link key={g.slug} href={`/guides/${g.slug}`} className="rounded-full border border-white/10 px-3.5 py-1.5 text-xs font-semibold text-slate-300 transition hover:border-brand-red hover:text-white">{g.title}</Link>)}</div>
           <p className="mb-3 text-xs font-extrabold uppercase tracking-[0.2em] text-slate-500">Popular rentals</p>
           <div className="flex flex-wrap gap-2">{APPROVED_BIKE_CATALOGUE.map((b) =>
             <Link key={b.slug} href={`/bikes/${b.slug}`} className="rounded-full border border-white/10 px-3.5 py-1.5 text-xs font-semibold text-slate-300 transition hover:border-brand-red hover:bg-brand-red/10 hover:text-white">{b.name} rental</Link>)}</div>

@@ -1,5 +1,5 @@
 import { getPlanSettings } from "@/lib/plans";
-import { PLAN_INFO, rateOf } from "@/lib/planInfo";
+import { PLAN_INFO, kmLabel, rateOf } from "@/lib/planInfo";
 import Link from "next/link";
 import { formatLKR } from "@/lib/utils";
 import type { PublicBikeModel } from "@/types/database";
@@ -22,12 +22,12 @@ export function FaqList({ faqs }: { faqs: readonly QA[] }) {
   );
 }
 export async function PriceTable({ bikes, place }: { bikes: PublicBikeModel[]; place: string }) {
-  const { plans } = await getPlanSettings();
+  const { plans, kms } = await getPlanSettings();
   return (
     <div className="mt-4 overflow-x-auto rounded-2xl border bg-white">
       <table className="w-full text-sm">
         <caption className="sr-only">Scooter and motorbike rental prices for {place}</caption>
-        <thead className="bg-slate-50 text-left text-xs uppercase text-slate-500"><tr><th className="p-3">Bike</th>{plans.map((p) => <th key={p} className="p-3 capitalize">{PLAN_INFO[p].per}</th>)}</tr></thead>
+        <thead className="bg-slate-50 text-left text-xs uppercase text-slate-500"><tr><th className="p-3">Bike</th>{plans.map((p) => <th key={p} className="p-3 capitalize">{PLAN_INFO[p].per}<span className="block text-[10px] font-semibold normal-case text-emerald-700">{kmLabel(kms[p])}</span></th>)}</tr></thead>
         <tbody>{bikes.map((b) => (
           <tr key={b.slug} className="border-t">
             <td className="p-3"><Link href={`/bikes/${b.slug}`} className="font-bold text-brand-charcoal hover:text-brand-red">{b.name}</Link><div className="text-xs text-slate-500">{b.engine_cc}cc · {b.transmission}</div></td>

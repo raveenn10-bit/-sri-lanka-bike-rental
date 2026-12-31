@@ -19,7 +19,7 @@ const iso = (v: string) => new Date(v + ":00+05:30").toISOString();
 const PLAN_H = { daily: 24, weekly: 168, monthly: 720 } as const;
 
 export function PosD1() {
-  const { helmetRate, plans } = usePlanInfo();
+  const { helmetRate, plans, kms } = usePlanInfo();
   const [bikes, setBikes] = useState<PublicBikeModel[]>([]); const [bike, setBike] = useState<PublicBikeModel | null>(null);
   const [plan, setPlan] = useState<keyof typeof PLAN_H>("daily"); const [units, setUnits] = useState(1);
   const [start, setStart] = useState(local(new Date()));
@@ -57,7 +57,7 @@ export function PosD1() {
   const deposit = x.deposit !== "" ? Number(x.deposit) : foreign ? 30000 : 10000;
   const lp = locs.find((l) => l.id === pick), ld = locs.find((l) => l.id === drop);
   const future = new Date(iso(start)).getTime() > Date.now() + 30 * 60e3;
-  const quote = bike ? computeInvoice({ rental_plan: plan, pickup_at: iso(start), return_at: iso(end), daily_rate_lkr: bike.daily_rate_lkr, weekly_rate_lkr: bike.weekly_rate_lkr, monthly_rate_lkr: bike.monthly_rate_lkr,
+  const quote = bike ? computeInvoice({ rental_plan: plan, plan_km: kms[plan as "daily"], pickup_at: iso(start), return_at: iso(end), daily_rate_lkr: bike.daily_rate_lkr, weekly_rate_lkr: bike.weekly_rate_lkr, monthly_rate_lkr: bike.monthly_rate_lkr,
     deposit_lkr: deposit, extra_days: 0, odometer_in: null, odometer_out: null, late_fee_lkr: 0, fuel_charge_lkr: 0, damage_charge_lkr: 0, discount_lkr: Number(x.discount_lkr) || 0, discount_pct: Number(x.discount_pct) || 0,
     helmets_out: x.helmets_out === "" ? 1 : Number(x.helmets_out), extra_helmet_rate_lkr: x.extra_helmet_rate === "" ? helmetRate : Number(x.extra_helmet_rate), rental_override_lkr: Number(x.rental_override) || null, location_charge_lkr: (lp?.pickup_charge_lkr || 0) + (ld?.dropoff_charge_lkr || 0), paid_lkr: Number(advance) || 0 } as unknown as BookingRow) : null;
 
@@ -158,7 +158,7 @@ export function PosD1() {
             {quote.lines.map((l) => <div key={l.label} className="flex justify-between"><span>{l.label}</span><span>{formatLKR(l.amount)}</span></div>)}
             {quote.discount > 0 && <div className="flex justify-between text-emerald-300"><span>Discount</span><span>-{formatLKR(quote.discount)}</span></div>}
             <div className="flex justify-between font-bold"><span>Total</span><span>{formatLKR(quote.total)}</span></div>
-            <div className="flex justify-between text-slate-300"><span>Mileage allowance</span><span>{quote.allowanceKm} km</span></div>
+            <div className="flex justify-between text-slate-300"><span>Mileage allowance</span><span>{quote.allowance}</span></div>
             <div className="flex justify-between text-slate-300"><span>Refundable deposit</span><span>{formatLKR(quote.deposit)}</span></div>
             <div className="mt-2 flex justify-between border-t border-white/20 pt-2 text-lg font-extrabold"><span>Balance</span><span>{formatLKR(quote.balance)}</span></div></div>}
         </aside>

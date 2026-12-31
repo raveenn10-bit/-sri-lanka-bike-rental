@@ -77,7 +77,7 @@ export const FAQS = [
   },
   {
     q: "How much does it cost to rent a bike in Sri Lanka?",
-    a: "Scooter and motorcycle rentals start from LKR 2,500 per day, the same price for locals and tourists. Weekly and monthly plans cost less per day. Prices are shown in LKR and USD on srilankabikerentals.lk/bikes; bills are charged in LKR.",
+    a: "Scooter and motorcycle rentals start from LKR 2,500 per day, the same price for locals and tourists. [long|Longer plans cost less per day.] Prices are shown in LKR and USD on srilankabikerentals.lk/bikes; bills are charged in LKR.",
   },
   {
     q: "Is a helmet included with every rental?",
@@ -89,7 +89,7 @@ export const FAQS = [
   },
   {
     q: "How are rental durations, mileage and late returns calculated?",
-    a: "Daily is 24 consecutive hours (100 km), Weekly is 7 × 24 hours (700 km) and Monthly is 30 × 24 hours (3,000 km). Extra mileage is LKR 25 per km. Late returns have a 1-hour grace period, then the late fee agreed when the rental starts applies per extra 24 hours. We send SMS reminders 6 hours and 3 hours before the return time.",
+    a: "[daily|Daily is 24 consecutive hours ({km:daily}).] [weekly|Weekly is 7 × 24 hours ({km:weekly}).] [monthly|Monthly is 30 × 24 hours ({km:monthly}).] [limit|Mileage over the plan limit is LKR 25 per km.] Late returns have a 1-hour grace period, then the late fee agreed when the rental starts applies per extra 24 hours. We send SMS reminders 6 hours and 3 hours before the return time.",
   },
   {
     q: "Can I cancel or change a confirmed booking?",
@@ -116,8 +116,8 @@ export const FAQS = [
     a: "Every day, including weekends, from 8:00 AM to 6:00 PM Sri Lanka time. Call or WhatsApp 077 457 8474.",
   },
   {
-    q: "Can I rent a bike for a week or a month?",
-    a: "Yes. The Weekly plan covers 7 days with 700 km included and the Monthly plan covers 30 days with 3,000 km included. Both cost less per day than the Daily plan.",
+    q: "[long|Can I rent a bike for longer than a few days?]",
+    a: "Yes. [weekly|The Weekly plan covers 7 days with {km:weekly} included.] [monthly|The Monthly plan covers 30 days with {km:monthly} included.] Longer plans cost less per day.",
   },
   {
     q: "Is a scooter or a motorcycle better for touring Sri Lanka?",

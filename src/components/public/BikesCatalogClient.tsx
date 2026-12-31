@@ -3,6 +3,7 @@
 import { useState } from "react";
 import type { PublicBikeModel, RentalPlan } from "@/types/database";
 import { BikeCard } from "./BikeCard";
+import type { PlanKms } from "@/lib/planInfo";
 
 export function BikesCatalogClient({
   bikes,
@@ -10,12 +11,14 @@ export function BikesCatalogClient({
   initialPlan = "daily",
   plans,
   helmetRate,
+  kms,
 }: {
   bikes: PublicBikeModel[];
   initialCategory?: string;
   initialPlan?: RentalPlan;
   plans: RentalPlan[];
   helmetRate: number;
+  kms: PlanKms;
 }) {
   const [category, setCategory] = useState(initialCategory);
   const [plan, setPlan] = useState<RentalPlan>(initialPlan);
@@ -79,7 +82,7 @@ export function BikesCatalogClient({
 
       <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
         {filtered.map((bike) => (
-          <BikeCard key={bike.id} bike={bike} selectedPlan={plan} plans={plans} helmetRate={helmetRate} />
+          <BikeCard key={bike.id} bike={bike} selectedPlan={plan} plans={plans} helmetRate={helmetRate} kms={kms} />
         ))}
       </div>
 

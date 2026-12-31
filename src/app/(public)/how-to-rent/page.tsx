@@ -1,4 +1,5 @@
 import { getPlanSettings } from "@/lib/plans";
+import { kmLabel } from "@/lib/planInfo";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { JsonLd, breadcrumbJsonLd, howToRentJsonLd } from "@/lib/seo";
@@ -13,6 +14,9 @@ export const metadata: Metadata = {
 export const revalidate = 30;
 
 export default async function HowToRentPage() {
+  const { plans, kms, helmetRate } = await getPlanSettings();
+  const hours = { daily: "24 consecutive hours", weekly: "7 × 24 hours", monthly: "30 × 24 hours" };
+  const limited = plans.some((p) => kms[p] > 0);
   return (
     <div className="mx-auto max-w-5xl px-4 py-12 sm:px-6">
       <span className="text-xs font-bold uppercase tracking-widest text-brand-red">Rental Guide</span>
@@ -46,11 +50,9 @@ export default async function HowToRentPage() {
           <Gauge className="h-6 w-6 text-brand-red" />
           <h2 className="mt-3 text-lg font-extrabold">Duration &amp; Mileage Allowance</h2>
           <ul className="mt-3 space-y-2 text-sm text-slate-600">
-            <li>&bull; Daily (24 consecutive hours): 100 km included</li>
-            <li>&bull; Weekly (7 &times; 24 hours): 700 km included</li>
-            <li>&bull; Monthly (30 &times; 24 hours): 3,000 km included</li>
-            <li>&bull; Additional mileage: Rs. 25 per km</li>
-            <li>&bull; Late returns: 1-hour grace period, then the late fee agreed at pickup per 24h (+100 km)</li>
+            {plans.map((p) => <li key={p}>&bull; {p[0].toUpperCase() + p.slice(1)} ({hours[p]}): {kmLabel(kms[p])} included</li>)}
+            {limited && <li>&bull; Mileage over the plan limit: Rs. 25 per km</li>}
+            <li>&bull; Late returns: 1-hour grace period, then the late fee agreed at pickup per 24h{limited ? " (+100 km on limited plans)" : ""}</li>
             <li>&bull; SMS reminders 6 hours and 3 hours before your return time</li>
           </ul>
         </div>
@@ -60,7 +62,7 @@ export default async function HowToRentPage() {
           <h2 className="mt-3 text-lg font-extrabold">Fuel &amp; Free Helmet</h2>
           <ul className="mt-3 space-y-2 text-sm text-slate-600">
             <li>&bull; One safety-checked helmet is provided free with every rental</li>
-            <li>&bull; Extra helmet: Rs. {(await getPlanSettings()).helmetRate.toLocaleString("en-LK")} per day</li>
+            <li>&bull; Extra helmet: Rs. {helmetRate.toLocaleString("en-LK")} per day</li>
             <li>&bull; Return with the same fuel level as recorded at handover</li>
             <li>&bull; Missing helmets: LKR 4,300 each</li>
             <li>&bull; Return the bike after a Wash &amp; wax / Oil spray, or LKR 1,000 is charged</li>

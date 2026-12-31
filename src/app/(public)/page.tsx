@@ -1,4 +1,4 @@
-import { getPlanSettings } from "@/lib/plans";
+import { getContent } from "@/lib/content";
 import Image from "next/image";
 import Link from "next/link";
 import {
@@ -31,17 +31,17 @@ import {
 export const revalidate = 60;
 
 import type { Metadata } from "next";
-export const metadata: Metadata = {
+export async function generateMetadata(): Promise<Metadata> { const { text } = await getContent(); return {
   title: { absolute: "Sri Lanka Bike Rentals | Scooter & Motorbike Hire in Colombo" },
-  description: "Scooter and motorbike hire from our Pannipitiya office near Colombo, Sri Lanka. Daily, weekly and monthly plans for locals and tourists, free helmet, pickup at Katunayake airport or Dikwella. Call 077 457 8474.",
+  description: text("Scooter and motorbike hire from our Pannipitiya office near Colombo, Sri Lanka. {Plans} plans for locals and tourists, free helmet, pickup at Katunayake airport or Dikwella. Call 077 457 8474."),
   alternates: { canonical: "/" },
-};
+}; }
 
 export default async function HomePage() {
   const bikes = await getPublicCatalogue();
   const { DB } = await cfEnv();
   const site = await getSite();
-  const { plans, helmetRate } = await getPlanSettings();
+  const { plans, helmetRate, kms, faqs, text } = await getContent();
   const reviews: Review[] = DB ? await DB.prepare("SELECT id,name,country,rating,text,photo,source FROM reviews WHERE is_published=1 ORDER BY created_at DESC LIMIT 9").all<Review>().then((r) => r.results).catch(() => []) : [];
 
   return (
@@ -54,7 +54,7 @@ export default async function HomePage() {
       </div>
 
       {/* 3. Featured Rental Bikes + Daily/Weekly/Monthly Selector */}
-      <FeaturedFleetSection bikes={bikes} plans={plans} helmetRate={helmetRate} />
+      <FeaturedFleetSection bikes={bikes} plans={plans} helmetRate={helmetRate} kms={kms} />
 
       {/* 4. One Free Helmet Included Promotion */}
       <section className="bg-brand-surface py-14">
@@ -62,7 +62,7 @@ export default async function HomePage() {
           <div className="relative aspect-[16/10] overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
             <Image
               src="/images/hero/promo-rental-plans.webp"
-              alt="Daily, weekly, and monthly scooter rental plans with one free helmet"
+              alt="Scooter rental with one free helmet"
               fill
               className="object-cover"
             />
@@ -76,7 +76,7 @@ export default async function HomePage() {
             </h2>
             <p className="text-sm leading-relaxed text-slate-600">
               Every scooter and motorcycle rental includes one clean, safety-checked helmet at zero
-              extra charge. Choose Daily, Weekly, or Monthly plans in LKR with clear refundable
+              extra charge. {text("{Plans} plans")} in LKR with clear refundable
               security deposits.
             </p>
             <div className="grid gap-3 sm:grid-cols-2">
@@ -116,7 +116,7 @@ export default async function HomePage() {
             {
               step: "01",
               title: "Choose Your Bike & Plan",
-              desc: "Select from our scooters or 150cc motorcycles on Daily, Weekly, or Monthly rates and submit a booking request or message us on WhatsApp.",
+              desc: text("Select from our scooters or 150cc motorcycles on {plans} rates and submit a booking request or message us on WhatsApp."),
             },
             {
               step: "02",
@@ -193,7 +193,7 @@ export default async function HomePage() {
             All rates are in Sri Lankan Rupees (LKR). Security deposits are refundable upon return inspection.
           </p>
         </div>
-        <PricingComparisonTable bikes={bikes} plans={plans} />
+        <PricingComparisonTable bikes={bikes} plans={plans} kms={kms} />
       </section>
 
       {/* 8 & 9. Why Choose Us + Local & International Customer Sections */}
@@ -212,7 +212,7 @@ export default async function HomePage() {
               <ul className="mt-5 space-y-3 text-sm text-slate-600">
                 <li className="flex items-start gap-2.5">
                   <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-brand-red" />
-                  Affordable daily, weekly, and monthly commuter packages starting from LKR 2,500/day.
+                  {text("Affordable {plans} commuter packages")} starting from LKR 2,500/day.
                 </li>
                 <li className="flex items-start gap-2.5">
                   <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-brand-red" />
@@ -256,17 +256,17 @@ export default async function HomePage() {
       {/* 10. Customer gallery + genuine reviews (admin-managed) */}
       <CustomerStories reviews={reviews} googleUrl={site.googleMapsUrl} whatsappUrl={site.whatsappUrl} />
 
-      <SinhalaInfo />
+      <SinhalaInfo plans={plans} kms={kms} />
       {/* SEO / GEO: local intent content */}
       <section className="bg-white py-14">
         <div className="mx-auto max-w-5xl px-4 sm:px-6">
           <h2 className="text-2xl font-extrabold text-brand-charcoal sm:text-3xl">Bike &amp; Scooter Rental in Colombo, Maharagama and Pannipitiya</h2>
-          <p className="mt-3 text-sm leading-relaxed text-slate-600">Sri Lanka Bike Rentals offers <b>daily, weekly and monthly scooter and motorcycle rentals</b> from our office in Arawwala, Pannipitiya — minutes from Maharagama, Kottawa and Nugegoda, and easy to reach from Colombo city. Choose a fuel-efficient <b>Honda Dio, TVS Wego or TVS Ntorq scooter</b> for city rides, or a <b>Bajaj Pulsar 150 or Yamaha FZ</b> for long trips to Kandy, Ella, Galle and the hill country. Prices start from <b>Rs. 2,500 per day</b>, every rental includes a <b>free helmet</b> and 100 km per day, and monthly plans are popular with tourists, students and working professionals.</p>
+          <p className="mt-3 text-sm leading-relaxed text-slate-600">Sri Lanka Bike Rentals offers <b>{text("{plans}")} scooter and motorcycle rentals</b> from our office in Arawwala, Pannipitiya — minutes from Maharagama, Kottawa and Nugegoda, and easy to reach from Colombo city. Choose a fuel-efficient <b>Honda Dio, TVS Wego or TVS Ntorq scooter</b> for city rides, or a <b>Bajaj Pulsar 150 or Yamaha FZ</b> for long trips to Kandy, Ella, Galle and the hill country. Prices start from <b>Rs. 2,500 per day</b>, every rental includes a <b>free helmet</b>. {text("[daily|Daily rentals include {km:daily}.] [weekly|Weekly rentals include {km:weekly}.] [monthly|Monthly rentals include {km:monthly} and are popular with students and working professionals.]")}</p>
           <p className="mt-3 text-sm leading-relaxed text-slate-600">To rent, Sri Lankan customers bring their NIC, driving licence, a guarantor&apos;s NIC and a utility bill or paysheet (deposit LKR 10,000). Foreign tourists need only a passport and a valid driving licence (deposit LKR 30,000 or USD equivalent). Pickup and drop-off are also available at Katunayake airport and Dikwella. See <Link href="/how-to-rent" className="font-semibold text-brand-red">how to rent</Link> or <Link href="/booking" className="font-semibold text-brand-red">book online</Link>.</p>
           <div className="mt-4 flex flex-wrap gap-2">{AREA_PAGES.map((a) => <Link key={a.slug} href={`/bike-rental/${a.slug}`} className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600 hover:bg-brand-red hover:text-white">Bike rental {a.name}</Link>)}</div>
         </div>
       </section>
-      <JsonLd data={faqJsonLd()} />
+      <JsonLd data={faqJsonLd(faqs)} />
       <JsonLd data={offerCatalogJsonLd(bikes, plans)} />
 
       {/* 11. Frequently Asked Questions */}
@@ -277,7 +277,7 @@ export default async function HomePage() {
             Frequently Asked Questions
           </h2>
         </div>
-        <FaqAccordion />
+        <FaqAccordion faqs={faqs} />
       </section>
 
       {/* 12. Contact & Google Maps */}

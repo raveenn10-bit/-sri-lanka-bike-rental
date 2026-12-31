@@ -20,7 +20,7 @@ export function PosManage({ mode, openId }: { mode: "return" | "extend"; openId?
   const [rows, setRows] = useState<BookingRow[]>([]); const [q, setQ] = useState(""); const [sel, setSel] = useState<BookingRow | null>(null);
   const [f, setF] = useState({ ...EMPTY });
   const [msg, setMsg] = useState(""); const [creating, setCreating] = useState(false); const [editing, setEditing] = useState(false); const [confirmText, setConfirm] = useState("");
-  const [filter, setFilter] = useState<"bookings" | "active" | "all">("all"); const [done, setDone] = useState<{ id: string; total: number; balance: number; status: string; paid: number; received: number; lines: { label: string; amount: number }[]; usedKm: number | null; allowanceKm: number; customer_id: string | null } | null>(null); const [busy, setBusy] = useState(false);
+  const [filter, setFilter] = useState<"bookings" | "active" | "all">("all"); const [done, setDone] = useState<{ id: string; total: number; balance: number; status: string; paid: number; received: number; lines: { label: string; amount: number }[]; usedKm: number | null; allowance: string; customer_id: string | null } | null>(null); const [busy, setBusy] = useState(false);
   const load = () => fetch("/api/pos?active=1").then((r) => r.json()).then((d) => setRows(d.rentals || []));
   useEffect(() => { fetch("/api/pos?active=1").then((r) => r.json()).then((d) => { const rs: BookingRow[] = d.rentals || []; setRows(rs); const r = openId && rs.find((x) => x.id === openId); if (r) { setSel(r); setQ(r.booking_number); } }); }, [openId]);
   const list = rows.filter((r) => (mode === "return" ? r.status === "active" : filter === "bookings" ? ["approved", "pending"].includes(String(r.status)) : filter === "active" ? r.status !== "approved" && r.status !== "pending" : true)).filter((r) => !q || [r.customer_name, r.customer_phone, r.customer_nic, r.unit_plate, r.booking_number].join(" ").toLowerCase().includes(q.toLowerCase()));
@@ -60,7 +60,7 @@ export function PosManage({ mode, openId }: { mode: "return" | "extend"; openId?
     <CheckCircle2 className="mx-auto h-14 w-14 text-emerald-500" /><h2 className="mt-2 text-xl font-extrabold">Saved ({done.status})</h2>
     <div className="my-4 space-y-1 rounded-xl bg-slate-50 p-3 text-left text-sm">
       {done.lines.map((l) => <div key={l.label} className="flex justify-between"><span>{l.label}</span><span>{formatLKR(l.amount)}</span></div>)}
-      {done.usedKm != null && <div className="flex justify-between text-xs text-slate-500"><span>Mileage used / allowed</span><span>{done.usedKm} / {done.allowanceKm} km</span></div>}
+      {done.usedKm != null && <div className="flex justify-between text-xs text-slate-500"><span>Mileage used / allowed</span><span>{done.usedKm} / {done.allowance}</span></div>}
       <div className="flex justify-between border-t pt-1 font-extrabold"><span>Final total</span><span>{formatLKR(done.total)}</span></div>
       {done.received > 0 && <div className="flex justify-between text-emerald-700"><span>Received now</span><span>{formatLKR(done.received)}</span></div>}
       <div className="flex justify-between"><span>Total paid</span><span>{formatLKR(done.paid)}</span></div>
@@ -108,7 +108,7 @@ export function PosManage({ mode, openId }: { mode: "return" | "extend"; openId?
               <button disabled={busy || !n(f.amount)} onClick={() => submit("pay")} className="shrink-0 rounded-xl bg-emerald-600 px-4 text-sm font-extrabold text-white disabled:opacity-40">Take payment</button></div>
           </div>
           {msg && <p className="text-sm font-bold text-brand-red">{msg}</p>}
-          <Handover key={sel.id} booking={sel} onStarted={(d) => { setDone({ ...d, usedKm: null, allowanceKm: 0, customer_id: null } as NonNullable<typeof done>); load(); }} />
+          <Handover key={sel.id} booking={sel} onStarted={(d) => { setDone({ ...d, usedKm: null, allowance: "", customer_id: null } as NonNullable<typeof done>); load(); }} />
         </> : <>
           <div className="rounded-2xl bg-white p-3 text-sm"><p className="font-extrabold">{sel.customer_name}</p><p className="text-xs text-slate-500">📱 {sel.customer_phone}</p>
             <ChangePhone customerId={(sel as { customer_id?: string }).customer_id} oldPhone={sel.customer_phone || ""} field="phone" label="customer phone" onDone={(p) => { setSel({ ...sel, customer_phone: p }); setRows((rs) => rs.map((r) => (r.id === sel.id ? { ...r, customer_phone: p } : r))); setMsg("Phone number updated ✓ — reminders will go to the new number"); }} /></div>
@@ -144,7 +144,7 @@ export function PosManage({ mode, openId }: { mode: "return" | "extend"; openId?
           </div>
           {preview && <div className="rounded-2xl bg-brand-charcoal p-4 text-sm text-white">
             {preview.lines.map((l) => <div key={l.label} className="flex justify-between"><span>{l.label}</span><span>{formatLKR(l.amount)}</span></div>)}
-            {mode === "return" && preview.usedKm != null && <div className="flex justify-between text-slate-300"><span>Used / allowed</span><span>{preview.usedKm} / {preview.allowanceKm} km</span></div>}
+            {mode === "return" && preview.usedKm != null && <div className="flex justify-between text-slate-300"><span>Used / allowed</span><span>{preview.usedKm} / {preview.allowance}</span></div>}
             {mode === "extend" && <div className="flex justify-between text-slate-300"><span>New return</span><span>{dt(new Date(new Date(sel.return_at).getTime() + n(f.days) * 864e5).toISOString())}</span></div>}
             <div className="mt-2 flex justify-between border-t border-white/20 pt-2"><span>Total</span><b>{formatLKR(preview.total)}</b></div>
             <div className="flex justify-between text-lg font-extrabold"><span>Balance</span><span>{formatLKR(preview.balance)}</span></div></div>}

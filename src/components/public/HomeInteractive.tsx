@@ -1,12 +1,11 @@
 "use client";
-import { PLAN_INFO, rateOf } from "@/lib/planInfo";
+import { PLAN_INFO, kmLabel, rateOf, type PlanKms } from "@/lib/planInfo";
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Search, ChevronDown } from "lucide-react";
 import type { PublicBikeModel, RentalPlan } from "@/types/database";
 import { BikeCard } from "./BikeCard";
-import { FAQS } from "@/lib/constants/business";
 import { formatLKR } from "@/lib/utils";
 import { RENTAL_POLICY } from "@/lib/constants/business";
 import Link from "next/link";
@@ -96,7 +95,7 @@ export function AvailabilitySearchBar({ plans }: { plans: RentalPlan[] }) {
   );
 }
 
-export function FeaturedFleetSection({ bikes, plans, helmetRate }: { bikes: PublicBikeModel[]; plans: RentalPlan[]; helmetRate: number }) {
+export function FeaturedFleetSection({ bikes, plans, helmetRate, kms }: { bikes: PublicBikeModel[]; plans: RentalPlan[]; helmetRate: number; kms: PlanKms }) {
   const [plan, setPlan] = useState<RentalPlan>(plans[0] ?? "daily");
   const featured = bikes.filter((b) => b.is_featured).slice(0, 6);
 
@@ -136,7 +135,7 @@ export function FeaturedFleetSection({ bikes, plans, helmetRate }: { bikes: Publ
 
       <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
         {featured.map((bike) => (
-          <BikeCard key={bike.id} bike={bike} selectedPlan={plan} plans={plans} helmetRate={helmetRate} />
+          <BikeCard key={bike.id} bike={bike} selectedPlan={plan} plans={plans} helmetRate={helmetRate} kms={kms} />
         ))}
       </div>
 
@@ -152,14 +151,14 @@ export function FeaturedFleetSection({ bikes, plans, helmetRate }: { bikes: Publ
   );
 }
 
-export function PricingComparisonTable({ bikes, plans }: { bikes: PublicBikeModel[]; plans: RentalPlan[] }) {
+export function PricingComparisonTable({ bikes, plans, kms }: { bikes: PublicBikeModel[]; plans: RentalPlan[]; kms: PlanKms }) {
   return (
     <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm">
       <table className="w-full min-w-[680px] text-left text-sm">
         <thead className="bg-brand-charcoal text-xs uppercase tracking-wider text-white">
           <tr>
             <th className="px-5 py-4">Bike Model</th>
-            {plans.map((p) => <th key={p} className="px-5 py-4 text-right">{PLAN_INFO[p].label}</th>)}
+            {plans.map((p) => <th key={p} className="px-5 py-4 text-right">{PLAN_INFO[p].label}<span className="block text-[10px] font-semibold normal-case text-slate-300">{kmLabel(kms[p])}</span></th>)}
             <th className="px-5 py-4 text-right">Refundable Deposit</th>
             <th className="px-5 py-4 text-center">Availability</th>
           </tr>
@@ -193,11 +192,11 @@ export function PricingComparisonTable({ bikes, plans }: { bikes: PublicBikeMode
   );
 }
 
-export function FaqAccordion() {
+export function FaqAccordion({ faqs }: { faqs: { q: string; a: string }[] }) {
   const [openIdx, setOpenIdx] = useState<number | null>(0);
   return (
     <div className="space-y-3">
-      {FAQS.map((item, idx) => {
+      {faqs.map((item, idx) => {
         const isOpen = openIdx === idx;
         return (
           <div key={item.q} className="rounded-xl border border-slate-200 bg-white">

@@ -1,6 +1,6 @@
 import { PLAN_INFO, rateOf } from "@/lib/planInfo";
 import type { RentalPlan } from "@/types/database";
-import { BUSINESS_INFO, FAQS, RENTAL_POLICY } from "@/lib/constants/business";
+import { BUSINESS_INFO, RENTAL_POLICY } from "@/lib/constants/business";
 import type { PublicBikeModel } from "@/types/database";
 
 export const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://srilankabikerentals.lk";
@@ -17,7 +17,7 @@ export function businessJsonLd() {
         legalName: "EVOLUTION HOLDINGS (PRIVATE) LIMITED",
         alternateName: ["SLB Rentals", "Sri Lanka Bike Rental", "Bike Rentals Maharagama"],
         slogan: "RIDE THE ISLAND. LIVE THE FREEDOM.",
-        description: "Scooter and motorcycle rental in Pannipitiya / Maharagama, Colombo, Sri Lanka. Daily, weekly and monthly bike hire for tourists and locals at the same price, with a free helmet, prices in LKR and USD, and pickup or drop-off at Katunayake airport and Dikwella.",
+        description: "Scooter and motorcycle rental in Pannipitiya / Maharagama, Colombo, Sri Lanka. Bike hire for tourists and locals at the same price, with a free helmet, prices in LKR and USD, and pickup or drop-off at Katunayake airport and Dikwella.",
         url: SITE_URL, logo: `${SITE_URL}/images/logo-dark.png`, image: `${SITE_URL}/images/og-image.jpg`,
         telephone: "+94774578474", email: BUSINESS_INFO.email,
         address: { "@type": "PostalAddress", streetAddress: "572/4, Subhasadhaka Mawatha, Arawwala", addressLocality: "Pannipitiya", addressRegion: "Western Province", postalCode: "10230", addressCountry: "LK" },
@@ -39,7 +39,7 @@ export function businessJsonLd() {
     ],
   };
 }
-export const faqJsonLd = () => ({ "@context": "https://schema.org", "@type": "FAQPage", "@id": `${SITE_URL}/faq#faq`, speakable: { "@type": "SpeakableSpecification", cssSelector: ["h1", ".faq-q", ".faq-a"] }, mainEntity: FAQS.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })) });
+export const faqJsonLd = (faqs: { q: string; a: string }[]) => ({ "@context": "https://schema.org", "@type": "FAQPage", "@id": `${SITE_URL}/faq#faq`, speakable: { "@type": "SpeakableSpecification", cssSelector: ["h1", ".faq-q", ".faq-a"] }, mainEntity: faqs.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })) });
 export function bikeJsonLd(b: PublicBikeModel, plans: RentalPlan[]) {
   return { "@context": "https://schema.org", "@graph": [
     { "@type": "Product", name: `${b.name} Rental — Sri Lanka`, image: `${SITE_URL}${b.image_url}`, description: b.description, category: "Motorcycle rental", brand: { "@type": "Brand", name: b.name.split(" ")[0] },
@@ -64,7 +64,7 @@ export const howToRentJsonLd = () => ({
   estimatedCost: { "@type": "MonetaryAmount", currency: "LKR", value: 2500 },
   supply: [{ "@type": "HowToSupply", name: "NIC (Sri Lankans) or passport (foreigners)" }, { "@type": "HowToSupply", name: "Valid driving licence" }, { "@type": "HowToSupply", name: "Utility bill or paysheet (Sri Lankans only)" }, { "@type": "HowToSupply", name: "Guarantor NIC (Sri Lankans only)" }],
   step: [
-    { "@type": "HowToStep", position: 1, name: "Choose a bike and plan", text: "Pick a scooter or motorcycle and a Daily, Weekly or Monthly plan.", url: `${SITE_URL}/bikes` },
+    { "@type": "HowToStep", position: 1, name: "Choose a bike and plan", text: "Pick a scooter or motorcycle and a rental plan.", url: `${SITE_URL}/bikes` },
     { "@type": "HowToStep", position: 2, name: "Send a booking request", text: "Select pickup and return dates and a pickup location (office, Katunayake or Dikwella) online, or call 077 457 8474. Confirmed bookings cannot be cancelled or changed.", url: `${SITE_URL}/booking` },
     { "@type": "HowToStep", position: 3, name: "Bring your documents", text: "Sri Lankans: NIC, driving licence, guarantor NIC and a utility bill or paysheet (minimum three), deposit LKR 10,000. Foreigners: passport and driving licence only, deposit LKR 30,000 or USD equivalent.", url: `${SITE_URL}/how-to-rent` },
     { "@type": "HowToStep", position: 4, name: "Pick up and ride", text: "Collect the bike with a free helmet and return it with the same fuel level by the return time.", url: `${SITE_URL}/how-to-rent` },

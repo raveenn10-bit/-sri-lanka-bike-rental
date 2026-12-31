@@ -1,5 +1,6 @@
 import { getPlanSettings } from "@/lib/plans";
-import { PLAN_INFO, rateOf } from "@/lib/planInfo";
+import { getContent } from "@/lib/content";
+import { PLAN_INFO, kmLabel, rateOf } from "@/lib/planInfo";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -12,7 +13,7 @@ import { Usd, FxNote } from "@/components/public/Usd";
 import { RentalRequirements } from "@/components/public/RentalRequirements";
 import { BUSINESS_INFO } from "@/lib/constants/business";
 import { FaqList } from "@/components/public/SeoBlocks";
-import { AREA_PAGES, GUIDES } from "@/lib/seo-content";
+import { AREA_PAGES } from "@/lib/seo-content";
 
 export const revalidate = 30;
 
@@ -29,11 +30,11 @@ export async function generateMetadata({
   const { slug } = await params;
   const bike = await getPublicBikeBySlug(slug);
   if (!bike) return { title: "Bike Not Found" };
-  const { plans } = await getPlanSettings();
+  const { plans, kms } = await getPlanSettings();
   const prices = plans.map((p) => `${formatLKR(rateOf(bike, p))}${PLAN_INFO[p].suffix}`);
   return {
     title: `${bike.name} for Rent in Colombo & Maharagama ${prices[0] ? ` — ${prices[0]}` : ""}`,
-    description: `Rent a ${bike.name} (${bike.engine_cc}cc, ${bike.transmission}) in Sri Lanka${prices.length ? `: ${prices.join(", ")}` : ""}. Free helmet, 100 km/day. Tourists: passport + licence, no guarantor. Airport pickup available.`,
+    description: `Rent a ${bike.name} (${bike.engine_cc}cc, ${bike.transmission}) in Sri Lanka${prices.length ? `: ${prices.join(", ")}` : ""}. Free helmet${plans[0] ? `, ${kmLabel(kms[plans[0]]).toLowerCase()} per ${PLAN_INFO[plans[0]].per}` : ""}. Tourists: passport + licence, no guarantor. Airport pickup available.`,
     alternates: { canonical: `/bikes/${bike.slug}` },
     openGraph: { title: `${bike.name} Rental — Sri Lanka Bike Rentals`, images: [{ url: bike.image_url, alt: `${bike.name} for rent in Sri Lanka` }] },
   };
@@ -50,9 +51,9 @@ export default async function BikeDetailsPage({
 
   const isAvailable = bike.available_quantity > 0;
   const auto = /auto|cvt/i.test(String(bike.transmission));
-  const { plans, helmetRate } = await getPlanSettings();
+  const { plans, helmetRate, kms, guides: GUIDES } = await getContent();
   const bikeFaqs = [
-    { q: `How much does it cost to rent a ${bike.name} in Sri Lanka?`, a: `${plans.map((p) => `${formatLKR(rateOf(bike, p))} per ${PLAN_INFO[p].per} (${PLAN_INFO[p].km.toLocaleString("en-LK")} km included)`).join(", ") || "Please contact us for current rates"}. A helmet is included free; an extra helmet is ${formatLKR(helmetRate)} per day. Extra mileage is LKR 25 per km.` },
+    { q: `How much does it cost to rent a ${bike.name} in Sri Lanka?`, a: `${plans.map((p) => `${formatLKR(rateOf(bike, p))} per ${PLAN_INFO[p].per} (${kmLabel(kms[p]).toLowerCase()} included)`).join(", ") || "Please contact us for current rates"}. A helmet is included free; an extra helmet is ${formatLKR(helmetRate)} per day.${plans.some((p) => kms[p] > 0) ? " Mileage over the plan limit is LKR 25 per km." : ""}` },
     { q: `Is the ${bike.name} good for beginners?`, a: auto ? `Yes. The ${bike.name} is an automatic (${bike.engine_cc}cc) with no gears, which makes it easy for beginners and city riding.` : `The ${bike.name} is a ${bike.engine_cc}cc geared motorcycle. It suits riders who are comfortable with gears and is better for longer rides than a scooter.` },
     { q: `Can tourists rent the ${bike.name}?`, a: `Yes. Foreign customers need a passport and a valid driving licence, no guarantor, and pay a LKR 30,000 or USD-equivalent deposit. Pickup at Katunayake airport or Dikwella is available for LKR 5,000.` },
   ];
@@ -112,6 +113,7 @@ export default async function BikeDetailsPage({
                 <p className={`mt-1 text-lg font-extrabold ${i ? "text-brand-charcoal" : "text-brand-red"}`}>
                   {formatLKR(rateOf(bike, p))} <Usd lkr={rateOf(bike, p)} />
                 </p>
+                <p className="mt-0.5 text-xs font-bold text-emerald-700">{kmLabel(kms[p])}</p>
               </div>
             ))}
           </div>}

@@ -1,3 +1,4 @@
+import { ensurePlanKmColumn, getPlanSettings, stampPlanKm } from "@/lib/plans";
 import { NextResponse } from "next/server";
 import { can, getAccess } from "@/lib/auth/requireAdmin";
 import { cfEnv, uid } from "@/lib/cf";
@@ -61,6 +62,7 @@ export async function POST(req: Request) {
   const day = new Date().toISOString().slice(0, 10).replace(/-/g, "");
   const rows: { id: string; booking_number: string; total: number }[] = [];
   const st = [];
+  const planKm = (await getPlanSettings()).kms[plan as "daily"]; await ensurePlanKmColumn(DB);
   for (let i = 0; i < qty; i++) {
     const id = uid(), num = `BK-${day}-${id.slice(0, 5).toUpperCase()}`;
     const row = { rental_plan: plan, pickup_at: start, return_at: end, daily_rate_lkr: off(bike.daily_rate_lkr), weekly_rate_lkr: off(bike.weekly_rate_lkr), monthly_rate_lkr: off(bike.monthly_rate_lkr),
@@ -74,6 +76,7 @@ export async function POST(req: Request) {
       .bind(id, num, cust?.id ?? null, bike.id, name, phone, cust?.nic ?? null, cust?.customer_type ?? (b.customer_type === "foreign" ? "foreign" : "local"), plan, start, end, total, paid, b.method || "cash",
         b.idempotency_key ? `${b.idempotency_key}-${i}` : null, loc.pickup, loc.dropoff, i === 0 ? loc.charge : 0, fx?.rate ?? null,
         [qty > 1 ? `Group booking ${i + 1}/${qty}` : "", String(b.notes || "").slice(0, 300)].filter(Boolean).join(" · ") || null));
+    st.push(stampPlanKm(DB, id, planKm));
     if (paid) st.push(DB.prepare("INSERT INTO payments (id,booking_id,amount_lkr,method,kind,reference,status) VALUES (?,?,?,?,'advance',?,'confirmed')").bind(uid(), id, paid, b.method || "cash", `RCPT-${num}`));
   }
   st.push(DB.prepare("INSERT INTO audit_logs (actor,action,entity,entity_id,detail) VALUES (?,'pos_booking_create','bookings',?,?)").bind(acc?.user ?? "pos", rows[0].id, JSON.stringify({ qty, model: bike.name, start, end, advance })));
@@ -119,7 +122,10 @@ export async function PATCH(req: Request) {
   const upd: Record<string, unknown> = {};
   if (b.customer_name !== undefined) { const n = String(b.customer_name).trim(); if (n.length < 2) return NextResponse.json({ error: "Enter the customer's name" }, { status: 400 }); upd.customer_name = n; }
   if (b.phone !== undefined && b.phone !== cur.customer_phone) { if (!validPhone(b.phone)) return NextResponse.json({ error: "Enter a valid phone number" }, { status: 400 }); upd.customer_phone = String(b.phone).trim(); }
-  if (b.plan && ["daily", "weekly", "monthly"].includes(b.plan)) upd.rental_plan = b.plan;
+  if (b.plan && ["daily", "weekly", "monthly"].includes(b.plan)) {
+    upd.rental_plan = b.plan;
+    if (b.plan !== cur.rental_plan) { await ensurePlanKmColumn(DB); upd.plan_km = (await getPlanSettings()).kms[b.plan as "daily"]; }
+  }
   if (b.notes !== undefined) upd.notes = String(b.notes).slice(0, 300) || null;
   let model = cur.model_id as unknown as string, start = cur.pickup_at, end = cur.return_at;
   // Rates live on the bike model (with its % offer), not on the booking row.

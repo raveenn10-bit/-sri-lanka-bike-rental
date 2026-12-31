@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 import { bookingRequestSchema } from "@/lib/validations/booking";
 import { calculateRentalQuote } from "@/lib/pricing";
 import { getPublicCatalogue } from "@/lib/data/catalogue";
-import { getPlanSettings } from "@/lib/plans";
+import { ensurePlanKmColumn, getPlanSettings, stampPlanKm } from "@/lib/plans";
 import { cfEnv, uid } from "@/lib/cf";
 import { checkAvailability, getFx, locationCharge } from "@/lib/rental";
 import { sendSms, render, toIntl } from "@/lib/sms";
@@ -13,7 +13,8 @@ export async function POST(request: Request) {
   const parsed = bookingRequestSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: parsed.error.errors[0]?.message || "Invalid booking details" }, { status: 400 });
   const input = parsed.data;
-  if (!(await getPlanSettings()).plans.includes(input.rental_plan)) return NextResponse.json({ error: "This rental plan is not available. Please choose another plan." }, { status: 409 });
+  const planSet = await getPlanSettings();
+  if (!planSet.plans.includes(input.rental_plan)) return NextResponse.json({ error: "This rental plan is not available. Please choose another plan." }, { status: 409 });
   const bike = (await getPublicCatalogue()).find((b) => b.id === input.model_id);
   // Availability is checked for the requested dates below (bookings + active rentals), not for today.
   if (!bike) return NextResponse.json({ error: "Selected bike is not available" }, { status: 409 });
@@ -45,12 +46,13 @@ export async function POST(request: Request) {
     }
     const fx = await getFx(DB).catch(() => null);
     const bookingId = uid();
+    await ensurePlanKmColumn(DB);
     try {
-      await DB.prepare(`INSERT INTO bookings (id,booking_number,model_id,customer_name,customer_phone,customer_email,rental_plan,pickup_at,return_at,estimated_rental_lkr,deposit_lkr,notes,idempotency_key,pickup_location,dropoff_location,location_charge_lkr,usd_rate,customer_type,status)
+      await DB.batch([DB.prepare(`INSERT INTO bookings (id,booking_number,model_id,customer_name,customer_phone,customer_email,rental_plan,pickup_at,return_at,estimated_rental_lkr,deposit_lkr,notes,idempotency_key,pickup_location,dropoff_location,location_charge_lkr,usd_rate,customer_type,status)
         VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).bind(bookingId, booking_number, bike.id, input.customer_name, input.customer_phone, input.customer_email || null, input.rental_plan,
         toIsoSL(input.pickup_at), toIsoSL(input.return_at), quote.estimatedRentalLkr + loc.charge, foreign ? 30000 : quote.securityDepositLkr,
         [input.additional_requirements, loc.pickup?.startsWith("Other") ? `Pickup: ${loc.pickup}` : "", loc.dropoff?.startsWith("Other") ? `Drop-off: ${loc.dropoff}` : ""].filter(Boolean).join(" | "),
-        request.headers.get("idempotency-key"), loc.pickup, loc.dropoff, loc.charge, fx?.rate ?? null, foreign ? "foreign" : "local", status).run();
+        request.headers.get("idempotency-key"), loc.pickup, loc.dropoff, loc.charge, fx?.rate ?? null, foreign ? "foreign" : "local", status), stampPlanKm(DB, bookingId, planSet.kms[input.rental_plan])]);
     } catch { return NextResponse.json({ error: "Duplicate booking request" }, { status: 409 }); }
     if (status === "approved") {
       // If someone else took the last bike at the same moment, keep this one as a request instead of overbooking.

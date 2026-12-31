@@ -1,4 +1,4 @@
-import { PLAN_INFO, rateOf } from "@/lib/planInfo";
+import { PLAN_INFO, kmLabel, rateOf, type PlanKms } from "@/lib/planInfo";
 import Image from "next/image";
 import Link from "next/link";
 import { Shield, Fuel, Gauge } from "lucide-react";
@@ -9,11 +9,12 @@ import { Usd } from "./Usd";
 interface BikeCardProps {
   plans: RentalPlan[];
   helmetRate: number;
+  kms: PlanKms;
   bike: PublicBikeModel;
   selectedPlan?: RentalPlan;
 }
 
-export function BikeCard({ bike, selectedPlan = "daily", plans, helmetRate }: BikeCardProps) {
+export function BikeCard({ bike, selectedPlan = "daily", plans, helmetRate, kms }: BikeCardProps) {
   const isAvailable = bike.available_quantity > 0;
   const activePrice =
     selectedPlan === "weekly"
@@ -76,6 +77,7 @@ export function BikeCard({ bike, selectedPlan = "daily", plans, helmetRate }: Bi
               <span className="block text-[10px] font-semibold uppercase text-slate-400">{PLAN_INFO[p].label}</span>
               <span className="font-bold text-brand-charcoal">{formatLKR(rateOf(bike, p))}</span>
               <Usd lkr={rateOf(bike, p)} className="block" />
+              <span className="block text-[10px] font-semibold text-emerald-700">{kmLabel(kms[p])}</span>
             </div>
           ))}
         </div>}
