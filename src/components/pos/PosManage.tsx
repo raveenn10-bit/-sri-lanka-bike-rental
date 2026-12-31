@@ -6,6 +6,7 @@ import { ChangePhone } from "@/components/admin/ChangePhone";
 import { BookingForm, type EditBooking } from "./BookingForm";
 import { ConfirmShare } from "./ConfirmShare";
 import { DepositEdit } from "./DepositEdit";
+import { LateWaiveButton } from "@/components/admin/LateWaiveButton";
 import { Handover } from "./Handover";
 import { computeInvoice, type BookingRow } from "@/lib/billing/invoice";
 import { formatLKR } from "@/lib/utils";
@@ -25,7 +26,7 @@ export function PosManage({ mode, openId }: { mode: "return" | "extend"; openId?
   const list = rows.filter((r) => (mode === "return" ? r.status === "active" : filter === "bookings" ? ["approved", "pending"].includes(String(r.status)) : filter === "active" ? r.status !== "approved" && r.status !== "pending" : true)).filter((r) => !q || [r.customer_name, r.customer_phone, r.customer_nic, r.unit_plate, r.booking_number].join(" ").toLowerCase().includes(q.toLowerCase()));
   const n = (v: string) => Number(v) || 0;
   const actual = f.actual_return_at ? isoL(f.actual_return_at) : new Date().toISOString();
-  const autoLate = sel ? latePeriods(sel.return_at, actual) * (sel.late_rate_lkr ?? 3000) : 0;
+  const autoLate = sel && !sel.late_waived ? latePeriods(sel.return_at, actual) * (sel.late_rate_lkr ?? 3000) : 0;
   const preview = sel ? computeInvoice({ ...sel, ...(mode === "return" ? { odometer_out: sel.odometer_out ?? (f.odometer_out ? n(f.odometer_out) : null), extra_km_manual: f.extra_km ? n(f.extra_km) : sel.extra_km_manual, odometer_in: f.odometer_in ? n(f.odometer_in) : sel.odometer_in, fuel_charge_lkr: n(f.fuel), damage_charge_lkr: n(f.damage), late_fee_lkr: f.late === "" ? autoLate : n(f.late), discount_lkr: n(f.discount),
       service_kind: f.service_kind || null, service_charge_lkr: n(f.service_charge), helmets_in: f.helmets_in === "" ? (sel.helmets_out ?? 1) : n(f.helmets_in), helmet_rate_lkr: n(f.helmet_rate) }
     : { extra_days: (sel.extra_days || 0) + n(f.days), return_at: new Date(new Date(sel.return_at).getTime() + n(f.days) * 864e5).toISOString() }), paid_lkr: (sel.paid_lkr || 0) + n(f.amount) }) : null;
@@ -121,6 +122,7 @@ export function PosManage({ mode, openId }: { mode: "return" | "extend"; openId?
               <label className="col-span-2 text-xs font-bold text-slate-500">Extra km to charge (optional — overrides odometer calculation)<input inputMode="numeric" className={inp} value={f.extra_km} onChange={(e) => setF({ ...f, extra_km: e.target.value.replace(/\D/g, "") })} /></label>
               <label className="col-span-2 text-xs font-bold text-slate-500">Actual return date & time (blank = now)<input type="datetime-local" className={inp} value={f.actual_return_at} onChange={(e) => setF({ ...f, actual_return_at: e.target.value })} /></label>
               <p className="col-span-2 -mt-1 text-[11px] text-slate-500">Agreed return {dt(sel.return_at)} · late fee Rs {(sel.late_rate_lkr ?? 3000).toLocaleString()} / 24h → auto {formatLKR(autoLate)}</p>
+              {role === "admin" && <div className="col-span-2"><LateWaiveButton id={sel.id} waived={!!sel.late_waived} onDone={(v) => { setSel({ ...sel, late_waived: v }); setF((x) => ({ ...x, late: "" })); setRows((rs) => rs.map((r) => (r.id === sel.id ? { ...r, late_waived: v } : r))); }} /></div>}
               {([["fuel", "Fuel charge"], ["damage", "Damage"], ["late", "Late fee (auto if blank)"], ["discount", "Discount"]] as const).map(([k, l]) =>
                 <label key={k} className="text-xs font-bold text-slate-500">{l} (Rs)<input inputMode="numeric" className={inp} placeholder={k === "late" ? String(autoLate) : ""} value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value.replace(/\D/g, "") })} /></label>)}
               <div className="col-span-2 rounded-lg border-2 p-3">

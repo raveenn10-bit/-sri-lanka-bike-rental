@@ -23,7 +23,7 @@ export async function GET(req: Request) {
   ]);
   const now = Date.now();
   const map = (b: Row) => { const i = computeInvoice(b); return { id: b.id, booking: b.booking_number, plate: b.unit_plate ? normPlate(b.unit_plate) : "", bike: b.model_name, customer: b.customer_name || "", phone: b.customer_phone || "",
-    pickup_at: b.pickup_at, return_at: b.return_at, actual_return_at: b.actual_return_at || null, dropoff: b.dropoff_location || "", total: i.total, paid: b.paid_lkr || 0, balance: i.balance, late: b.status === "active" && Date.parse(b.return_at) < now }; };
+    pickup_at: b.pickup_at, return_at: b.return_at, actual_return_at: b.actual_return_at || null, dropoff: b.dropoff_location || "", total: i.total, paid: b.paid_lkr || 0, balance: i.balance, waived: !!b.late_waived, late: b.status === "active" && Date.parse(b.return_at) < now }; };
   const C = Object.fromEntries(cnt.results.map((x) => [x.d, x.n]));
   return NextResponse.json({ date, today, due: due.results.map(map), overdue: over.results.filter((b) => !due.results.some((d) => d.id === b.id)).map(map), returned: back.results.map(map),
     days: Array.from({ length: 14 }, (_, k) => addDays(today, k)).map((d) => ({ day: d, n: C[d] || 0 })) }, { headers: { "Cache-Control": "no-store" } });

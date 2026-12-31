@@ -1,8 +1,9 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
 import { formatLKR } from "@/lib/utils";
+import { LateWaiveButton } from "./LateWaiveButton";
 
-type R = { id: string; booking: string; plate: string; bike: string; customer: string; phone: string; pickup_at: string; return_at: string; actual_return_at: string | null; dropoff: string; total: number; paid: number; balance: number; late: boolean };
+type R = { id: string; booking: string; plate: string; bike: string; customer: string; phone: string; pickup_at: string; return_at: string; actual_return_at: string | null; dropoff: string; total: number; paid: number; balance: number; late: boolean; waived: boolean };
 type D = { date: string; today: string; due: R[]; overdue: R[]; returned: R[]; days: { day: string; n: number }[] };
 const TZ = "Asia/Colombo";
 const slToday = () => new Date(Date.now() + 330 * 60e3).toISOString().slice(0, 10);
@@ -11,7 +12,7 @@ const name = (d: string, o: Intl.DateTimeFormatOptions) => new Date(d + "T00:00:
 const time = (s: string) => new Date(s).toLocaleTimeString("en-LK", { timeZone: TZ, hour: "numeric", minute: "2-digit" });
 const full = (s: string) => new Date(s).toLocaleString("en-GB", { timeZone: TZ, day: "numeric", month: "short", hour: "numeric", minute: "2-digit", hour12: true });
 
-function Card({ r, kind, onOpen }: { r: R; kind: "due" | "overdue" | "returned"; onOpen?: (id: string) => void }) {
+function Card({ r, kind, onOpen, admin, onChange }: { r: R; kind: "due" | "overdue" | "returned"; onOpen?: (id: string) => void; admin: boolean; onChange: () => void }) {
   const late = kind === "overdue" || (kind === "due" && r.late);
   const btn = "rounded-xl bg-brand-red px-3 py-2 text-xs font-extrabold text-white";
   return (
@@ -28,11 +29,14 @@ function Card({ r, kind, onOpen }: { r: R; kind: "due" | "overdue" | "returned";
         {kind !== "returned" && <span className="flex gap-2 print:hidden">{r.phone && <a href={`tel:${r.phone}`} className="rounded-xl border px-3 py-2 text-xs font-bold">📞 Call</a>}
           {onOpen ? <button onClick={() => onOpen(r.id)} className={btn}>↩️ Return</button> : <a href={`/pos?return=${r.id}`} className={btn}>↩️ Return in POS</a>}</span>}
       </div>
+      {admin && (late || r.waived || kind === "returned") && <div className="mt-2"><LateWaiveButton id={r.id} waived={r.waived} onDone={onChange} /></div>}
     </div>
   );
 }
 
 export function ReturnsDue({ onOpen }: { onOpen?: (id: string) => void }) {
+  const [admin, setAdmin] = useState(false);
+  useEffect(() => { fetch("/api/admin/me").then((r) => (r.ok ? r.json() : null)).then((a) => setAdmin(a?.role === "admin")).catch(() => null); }, []);
   const [date, setDate] = useState(slToday); const [d, setD] = useState<D | null>(null); const [err, setErr] = useState("");
   const load = useCallback(() => { let live = true; setErr(""); setD(null);
     fetch(`/api/pos/returns?date=${date}`).then(async (r) => { const j = await r.json(); if (!live) return; r.ok ? setD(j) : setErr(j.error); }).catch(() => live && setErr("Could not load returns — check the connection"));
@@ -55,10 +59,10 @@ export function ReturnsDue({ onOpen }: { onOpen?: (id: string) => void }) {
       {d && <>
         <div className="flex gap-2 overflow-x-auto pb-1 print:hidden">{d.days.map((x) => <button key={x.day} onClick={() => setDate(x.day)} className={`w-16 shrink-0 rounded-xl border py-2 text-center ${x.day === date ? "border-brand-red bg-red-50" : "bg-white"}`}>
           <span className="block text-[11px] font-semibold text-slate-500">{x.day === today ? "Today" : name(x.day, { weekday: "short" })} {Number(x.day.slice(8))}</span><b className={`text-lg ${x.n ? "text-brand-red" : "text-slate-300"}`}>{x.n}</b></button>)}</div>
-        {d.overdue.length > 0 && <div className="space-y-2"><h3 className="text-sm font-extrabold text-brand-red">⚠️ Overdue — not returned yet ({d.overdue.length})</h3><div className="grid gap-2 lg:grid-cols-2">{d.overdue.map((r) => <Card key={r.id} r={r} kind="overdue" onOpen={onOpen} />)}</div></div>}
+        {d.overdue.length > 0 && <div className="space-y-2"><h3 className="text-sm font-extrabold text-brand-red">⚠️ Overdue — not returned yet ({d.overdue.length})</h3><div className="grid gap-2 lg:grid-cols-2">{d.overdue.map((r) => <Card key={r.id} r={r} admin={admin} onChange={load} kind="overdue" onOpen={onOpen} />)}</div></div>}
         <div className="space-y-2"><h3 className="text-sm font-extrabold">{label}: due back ({d.due.length})</h3>
-          {d.due.length ? <div className="grid gap-2 lg:grid-cols-2">{d.due.map((r) => <Card key={r.id} r={r} kind="due" onOpen={onOpen} />)}</div> : <p className="rounded-2xl bg-white p-4 text-center text-sm text-slate-400">No bikes waiting to come back on this day</p>}</div>
-        {d.returned.length > 0 && <div className="space-y-2"><h3 className="text-sm font-extrabold text-emerald-700">Already returned ({d.returned.length})</h3><div className="grid gap-2 lg:grid-cols-2">{d.returned.map((r) => <Card key={r.id} r={r} kind="returned" />)}</div></div>}
+          {d.due.length ? <div className="grid gap-2 lg:grid-cols-2">{d.due.map((r) => <Card key={r.id} r={r} admin={admin} onChange={load} kind="due" onOpen={onOpen} />)}</div> : <p className="rounded-2xl bg-white p-4 text-center text-sm text-slate-400">No bikes waiting to come back on this day</p>}</div>
+        {d.returned.length > 0 && <div className="space-y-2"><h3 className="text-sm font-extrabold text-emerald-700">Already returned ({d.returned.length})</h3><div className="grid gap-2 lg:grid-cols-2">{d.returned.map((r) => <Card key={r.id} r={r} admin={admin} onChange={load} kind="returned" />)}</div></div>}
       </>}
     </section>
   );

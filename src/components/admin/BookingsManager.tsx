@@ -1,5 +1,6 @@
 "use client";
 import { usePlanInfo } from "@/lib/usePlanInfo";
+import { LateWaiveButton } from "./LateWaiveButton";
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { computeInvoice, whatsappSummary, type BookingRow } from "@/lib/billing/invoice";
@@ -166,6 +167,7 @@ export function BookingsManager({ status }: { status?: string } = {}) {
               <label className="text-xs font-bold text-slate-600">Actual return<input type="datetime-local" className={inp} value={toLocal(edit.actual_return_at || "")} onChange={(e) => setEdit({ ...edit, actual_return_at: fromLocal(e.target.value) })} /></label>
             </div>
             <label className="mt-3 block text-xs font-bold text-slate-600">Notes<textarea className={inp} value={edit.notes || ""} onChange={(e) => setEdit({ ...edit, notes: e.target.value })} /></label>
+            {admin && edit.id && <div className="mt-3"><LateWaiveButton id={edit.id} waived={!!edit.late_waived} onDone={(v) => { setEdit((e) => (e ? { ...e, late_waived: v } : e)); load(); }} /></div>}
             {preview && <div className="mt-3 grid grid-cols-2 gap-2 rounded-xl bg-slate-50 p-3 text-sm sm:grid-cols-4">
               <div>Allowance<br /><b>{preview.allowanceKm} km</b></div><div>Used<br /><b>{preview.usedKm ?? "—"} km</b></div>
               <div>Total<br /><b>{formatLKR(preview.total)}</b></div><div>Balance<br /><b className="text-brand-red">{formatLKR(preview.balance)}</b></div></div>}

@@ -81,6 +81,12 @@ export async function POST(req: Request) {
   return NextResponse.json({ ok: true, id, booking_number: num, total, balance: total - advance, customer_id: cust.id, status }, { status: 201 });
 }
 
+// Late fee by the agreed rule (1h grace, then per 24h). Only the Admin may charge less than this.
+const autoLateFee = (row: BookingRow, actual: string) => {
+  const over = new Date(actual).getTime() - parseSL(row.return_at).getTime() - 3.6e6;
+  return over < 0 ? 0 : (1 + Math.floor(over / 864e5)) * (row.late_rate_lkr ?? 3000);
+};
+
 // Hand over a reserved booking / return / extend / take payment on an existing rental
 export async function PATCH(req: Request) {
   if (!(await can("pos"))) return NextResponse.json({ error: "No POS access" }, { status: 403 });
@@ -124,7 +130,7 @@ export async function PATCH(req: Request) {
     if (oi != null && row.odometer_out != null && oi < row.odometer_out) return NextResponse.json({ error: `Return odometer must be ≥ ${row.odometer_out}` }, { status: 400 });
     const actual = has(b.actual_return_at) ? toIsoSL(b.actual_return_at) : new Date().toISOString();
     const service = ["wash_oil", "wash_wax", "oil_spray"].includes(b.service_kind) ? "wash_oil" : null;
-    Object.assign(upd, { odometer_in: oi, fuel_charge_lkr: n(b.fuel), damage_charge_lkr: n(b.damage), late_fee_lkr: n(b.late), discount_lkr: n(b.discount), actual_return_at: actual,
+    Object.assign(upd, { odometer_in: oi, fuel_charge_lkr: n(b.fuel), damage_charge_lkr: n(b.damage), late_fee_lkr: acc?.role === "admin" && !row.late_waived ? n(b.late) : Math.max(n(b.late), autoLateFee(row, actual)), discount_lkr: n(b.discount), actual_return_at: actual,
       service_kind: service, service_charge_lkr: service ? (has(b.service_charge) ? n(b.service_charge) : 1000) : 0,
       helmets_in: has(b.helmets_in) ? n(b.helmets_in) : (row.helmets_out ?? 1), helmet_rate_lkr: has(b.helmet_rate) ? n(b.helmet_rate) : (row.helmet_rate_lkr ?? 4300),
       rating, rating_note: b.rating_note ? String(b.rating_note).slice(0, 300) : null, rated_by: acc?.user ?? "pos" });

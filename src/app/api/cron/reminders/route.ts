@@ -1,3 +1,4 @@
+import { ensureLateWaiverColumn } from "@/lib/lateWaiver";
 import { NextResponse } from "next/server";
 import { cfEnv } from "@/lib/cf";
 import { autoSms } from "@/lib/sms";
@@ -37,8 +38,9 @@ export async function POST(req: Request) {
   await DB.prepare(`INSERT OR IGNORE INTO sms_templates (id,name,body,auto_send,sort) VALUES ('late_notice','Late return notice (auto, every 24h overdue)',
     'Dear {name}, your {bike} {plate} rental ({booking}) was due on {return_date} and is now {days_late} day(s) late. Late charges so far: Rs.{late_charge} (Rs.3,000 per 24h). Please return the bike or call 0774578474 - SLB Rentals',1,9)`).run().catch(() => null);
 
+  await ensureLateWaiverColumn(DB);
   const now = Date.now();
-  const { results } = await DB.prepare(`SELECT b.id, b.customer_name, b.customer_phone, b.return_at, b.booking_number, b.unit_plate, b.reminder_sent_at, b.reminder3_sent_at, b.late_notices_sent, b.late_rate_lkr, m.name AS bike
+  const { results } = await DB.prepare(`SELECT b.id, b.customer_name, b.customer_phone, b.return_at, b.booking_number, b.unit_plate, b.reminder_sent_at, b.reminder3_sent_at, b.late_notices_sent, b.late_rate_lkr, b.late_waived, m.name AS bike
     FROM bookings b JOIN bike_models m ON m.id=b.model_id
     WHERE b.status='active' AND b.customer_phone IS NOT NULL AND b.customer_phone<>''`).all<Row>();
 
@@ -68,7 +70,7 @@ export async function POST(req: Request) {
 
     // 2) late notice: past due + grace → periods = 1 + full 24h blocks after grace (same rule as billing)
     const graceEnd = due.getTime() + RENTAL_RULES.gracePeriodMinutes * 60000;
-    if (now < graceEnd) continue;
+    if (now < graceEnd || (r as { late_waived?: number }).late_waived) continue;
     const periods = 1 + Math.floor((now - graceEnd) / (RENTAL_RULES.dailyHours * H));
     const sentCount = Number(r.late_notices_sent || 0);
     if (periods <= sentCount) continue;
