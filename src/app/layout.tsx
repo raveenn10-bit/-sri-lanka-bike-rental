@@ -62,6 +62,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <script dangerouslySetInnerHTML={{ __html: `addEventListener("error",function(e){var t=e.target,u=t&&(t.src||t.href);if(!u||String(u).indexOf("/_next/static/")<0)return;try{var k="slbr-reload",n=Date.now();if(n-(+sessionStorage.getItem(k)||0)<60000)return;sessionStorage.setItem(k,n);location.reload()}catch(_){}} ,true)` }} />
         <JsonLd data={businessJsonLd()} />
         <AppProviders>{children}</AppProviders>
+        {/* New Year 2027 fireworks: 1 Jan 2027, 00:00 to 18:00 only. */}
+        <script async src="/newyear-2027.js" data-tz="+05:30" data-colors="#ffd166,#ff7a3d,#5ee6a8,#4cc9f0,#ff5d73" />
       </body>
     </html>
   );
