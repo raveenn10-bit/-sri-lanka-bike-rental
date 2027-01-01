@@ -37,7 +37,7 @@ export function FleetStatus() {
         <div key={m.id} className="rounded-2xl bg-white p-4 shadow-sm">
           <div className="flex items-start justify-between gap-2"><div><p className="text-base font-extrabold">{m.name}</p><p className="text-sm text-slate-600"><b>{m.total}</b> total · <b className="text-brand-red">{m.out.length}</b> out · <b className="text-blue-700">{m.booked.length}</b> booked</p></div>
             <span className={`shrink-0 rounded-full px-3 py-1 text-sm font-extrabold ${m.free ? "bg-emerald-100 text-emerald-800" : "bg-red-100 text-brand-red"}`}>{m.free} free now</span></div>
-          {m.out.length > m.total && <p className="mt-2 rounded-lg bg-amber-50 p-2 text-xs font-bold text-amber-800">More bikes are out than the total. Correct “Total bikes” in the list below.</p>}
+          {m.out.length > m.total && <p className="mt-2 rounded-lg bg-amber-50 p-2 text-xs font-bold text-amber-800">More bikes are out than the total. Tap Edit on this bike in the list below and enter how many are in the shop now.</p>}
           <div className="mt-2 divide-y">
             {m.out.map((r) => <div key={r.id} className="flex items-center justify-between gap-2 py-2 text-sm"><div className="min-w-0"><Plate v={r.unit_plate} /> <span className="font-semibold">{r.customer_name}</span></div><span className="shrink-0 text-xs font-bold text-brand-red">Out · back {when(r.return_at)}</span></div>)}
             {m.booked.map((r) => <div key={r.id} className="flex items-center justify-between gap-2 py-2 text-sm"><div className="min-w-0"><p className="truncate font-semibold">{r.customer_name}</p><p className="text-xs text-blue-700">Booked {when(r.pickup_at)} → {when(r.return_at)} · {r.booking_number}</p></div>

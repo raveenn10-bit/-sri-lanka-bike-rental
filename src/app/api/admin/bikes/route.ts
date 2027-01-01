@@ -1,3 +1,4 @@
+import { ensureRateColumns } from "@/lib/rates";
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { COOKIE, verifyToken } from "@/lib/auth/session";
@@ -9,6 +10,7 @@ export async function PATCH(req: Request) {
   const n = (v: unknown) => (Number.isInteger(v) && (v as number) >= 0 ? v : null);
   const { DB } = await cfEnv();
   if (!DB) return NextResponse.json({ error: "Database not bound" }, { status: 503 });
+  await ensureRateColumns(DB);
   await DB.batch([
     DB.prepare(`UPDATE bike_models SET daily_rate_lkr=COALESCE(?,daily_rate_lkr), weekly_rate_lkr=COALESCE(?,weekly_rate_lkr), monthly_rate_lkr=COALESCE(?,monthly_rate_lkr),
       deposit_lkr=COALESCE(?,deposit_lkr), available_quantity=COALESCE(?,available_quantity), updated_at=CURRENT_TIMESTAMP WHERE id=?`)

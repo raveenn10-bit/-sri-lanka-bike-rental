@@ -1,4 +1,5 @@
 "use client";
+import { PlatePick } from "./PlatePick";
 import { PriceEdit, agreedTotal, type Price } from "./PriceEdit";
 import { usePlanInfo } from "@/lib/usePlanInfo";
 import { useCallback, useEffect, useState } from "react";
@@ -69,6 +70,7 @@ export function Handover({ booking, onStarted }: { booking: BookingRow & { custo
       <div className="rounded-xl border p-3">
         <p className={lbl}>2. Bike & agreed amounts <span className="font-normal">(after start only the Admin can change them)</span></p>
         <div className="my-2"><PriceEdit plan={booking.rental_plan} base={normal.rate} units={normal.units} value={price} onChange={setPrice} /></div>
+        <div className="mb-2"><PlatePick modelId={booking.model_id} value={f.unit_plate} onPick={(p) => setF({ ...f, unit_plate: p })} /></div>
         <div className="grid grid-cols-2 gap-2">
           <label className={lbl}>Plate no.<input className={inp + " uppercase"} value={f.unit_plate} onChange={(e) => setF({ ...f, unit_plate: e.target.value })} /></label>
           <label className={lbl}>Odometer (km)<input inputMode="numeric" className={inp} value={f.odometer_out} onChange={(e) => setF({ ...f, odometer_out: e.target.value.replace(/\D/g, "") })} /></label>

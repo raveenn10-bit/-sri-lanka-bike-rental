@@ -1,4 +1,5 @@
 "use client";
+import { PlatePick } from "./PlatePick";
 import { usePlanInfo } from "@/lib/usePlanInfo";
 import { useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
@@ -100,7 +101,7 @@ export function PosD1() {
         <section>
           <h2 className="mb-2 text-sm font-extrabold uppercase text-slate-500">1. Choose bike</h2>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">{bikes.map((m) => (
-            <button key={m.id} onClick={() => { if (m.id !== bike?.id) setPrice(NO_PRICE); setBike(m); }}
+            <button key={m.id} onClick={() => { if (m.id !== bike?.id) { setPrice(NO_PRICE); setPlate(""); } setBike(m); }}
               className={`rounded-2xl border-2 bg-white p-3 text-left transition active:scale-[.98] ${(freeOf(m.id) ?? m.available_quantity) <= 0 ? "opacity-60" : ""} ${bike?.id === m.id ? "border-brand-red shadow-lg" : "border-transparent"}`}>
               <div className="relative h-24 w-full"><Image src={cutoutSrc(m.image_url)} alt={m.name} fill sizes="200px" className="object-contain" /></div>
               <p className="mt-2 text-sm font-extrabold leading-tight">{m.name}</p><p className="text-xs font-bold text-brand-red">{formatLKR(m.daily_rate_lkr)}/day</p>
@@ -142,6 +143,7 @@ export function PosD1() {
             <label className="mt-3 block text-xs font-bold text-slate-500">Pickup<input type="datetime-local" className={inp} value={start} onChange={(e) => setStart(e.target.value)} /></label>
             <p className="mt-1 text-xs text-slate-500">Return by: <b>{end.replace("T", " ")}</b></p>
             <label className="mt-3 block text-xs font-bold text-slate-500">Number plate<input className={inp + " uppercase"} placeholder="e.g. BFC 1234" value={plate} onChange={(e) => setPlate(e.target.value)} /></label>
+            {bike && <PlatePick modelId={bike.id} value={plate} onPick={setPlate} />}
             <label className="mt-3 block text-xs font-bold text-slate-500">Odometer at handover (km)<input inputMode="numeric" className={inp} value={odo} onChange={(e) => setOdo(e.target.value.replace(/\D/g, ""))} /></label>
             <label className="mt-3 block text-xs font-bold text-slate-500">Advance received (Rs)<input inputMode="numeric" className={inp} value={advance} onChange={(e) => setAdvance(e.target.value.replace(/\D/g, ""))} /></label>
             <div className="mt-2 grid grid-cols-3 gap-1">{["cash", "bank transfer", "card"].map((m) => <button key={m} onClick={() => setMethod(m)} className={`rounded-lg border py-2 text-xs font-bold capitalize ${method === m ? "border-brand-red bg-red-50 text-brand-red" : ""}`}>{m}</button>)}</div>

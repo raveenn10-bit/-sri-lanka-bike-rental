@@ -7,7 +7,7 @@ import { NO_PRICE, PriceEdit, agreedTotal, onUnitsChange, type Price } from "./P
 
 type Model = { id: string; name: string; category: string; available_quantity: number; booked: number; free: number; daily_rate_lkr: number; weekly_rate_lkr: number; monthly_rate_lkr: number };
 type Loc = { id: string; name: string; pickup_charge_lkr: number; dropoff_charge_lkr: number };
-export type EditBooking = { id: string; booking_number: string; customer_name: string | null; customer_phone: string | null; model_id: string; rental_plan: string; pickup_at: string; return_at: string; notes?: string | null; rental_override_lkr?: number | null };
+export type EditBooking = { id: string; booking_number: string; customer_name: string | null; customer_phone: string | null; model_id: string; rental_plan: string; pickup_at: string; return_at: string; notes?: string | null; rental_override_lkr?: number | null; rate_daily?: number | null; rate_weekly?: number | null; rate_monthly?: number | null };
 
 // SL local "YYYY-MM-DDTHH:mm" for <input type=datetime-local>
 const toLocal = (iso: string) => new Date(new Date(iso).getTime() + 5.5 * 3.6e6).toISOString().slice(0, 16);
@@ -50,7 +50,8 @@ export function BookingForm({ edit, onClose, onSaved }: { edit?: EditBooking | n
   const model = models.find((m) => m.id === f.model_id);
   const qty = Math.max(1, Number(f.qty) || 1);
   const units = validDates ? unitsOf(f.plan, f.pickup_at, f.return_at) : 1;
-  const base = !model ? 0 : f.plan === "monthly" ? model.monthly_rate_lkr : f.plan === "weekly" ? model.weekly_rate_lkr : model.daily_rate_lkr;
+  const kept = edit && f.model_id === edit.model_id ? (f.plan === "monthly" ? edit.rate_monthly : f.plan === "weekly" ? edit.rate_weekly : edit.rate_daily) : null; // price saved with this booking
+  const base = !model ? 0 : kept != null ? kept : f.plan === "monthly" ? model.monthly_rate_lkr : f.plan === "weekly" ? model.weekly_rate_lkr : model.daily_rate_lkr;
   const agreed = agreedTotal(price, units);
   const estimate = useMemo(() => {
     if (!model || !validDates) return 0;

@@ -1,3 +1,4 @@
+import { ensureRateColumns, stampRates } from "@/lib/rates";
 import { ensurePlanKmColumn, getPlanSettings, stampPlanKm } from "@/lib/plans";
 import { parseSL, toIsoSL } from "@/lib/time";
 import { NextResponse } from "next/server";
@@ -61,7 +62,7 @@ export async function POST(req: Request) {
     rental_override_lkr: b.rental_override ? n(b.rental_override) : null, location_charge_lkr: loc.charge, pickup_location: loc.pickup, dropoff_location: loc.dropoff,
     helmets_out: b.helmets_out !== undefined && b.helmets_out !== "" ? n(b.helmets_out) : 1, extra_helmet_rate_lkr: b.extra_helmet_rate !== undefined && b.extra_helmet_rate !== "" ? n(b.extra_helmet_rate) : (await getPlanSettings()).helmetRate } as unknown as BookingRow;
   const kms = (await getPlanSettings()).kms; row.plan_km = kms[row.rental_plan as keyof typeof kms] ?? kms.daily;
-  await ensurePlanKmColumn(DB);
+  await ensurePlanKmColumn(DB); await ensureRateColumns(DB);
   const total = computeInvoice(row).total;
   const fx = await getFx(DB).catch(() => null);
   const status = future ? "approved" : "active";
@@ -74,7 +75,7 @@ export async function POST(req: Request) {
       docStatus(cust).count < 3 ? acc?.user ?? "pos" : null),
     DB.prepare("INSERT INTO audit_logs (actor,action,entity,entity_id,detail) VALUES (?,?,'bookings',?,?)").bind(acc?.user ?? "pos", future ? "pos_future_booking" : "pos_start", id, JSON.stringify({ total, deposit, override: row.rental_override_lkr, discount_pct: row.discount_pct, discount_lkr: row.discount_lkr, ...(b.otp_id === ADMIN_SKIP ? { otp_skipped: true } : {}) })),
   ];
-  stmts.push(stampPlanKm(DB, id, row.plan_km));
+  stmts.push(stampPlanKm(DB, id, row.plan_km), stampRates(DB, id));
   if (advance) stmts.push(DB.prepare(`INSERT INTO payments (id,booking_id,amount_lkr,method,kind,reference,status) VALUES (?,?,?,?,'advance',?,'confirmed')`).bind(uid(), id, advance, b.method || "cash", `RCPT-${num}`));
   if (!future && plate) stmts.push(DB.prepare("UPDATE bike_units SET status='rented' WHERE plate_no=?").bind(plate));
   try { await DB.batch(stmts); } catch (e) { return NextResponse.json({ error: String(e).includes("idempotency") ? "This sale was already saved" : "Could not save: " + (e as Error).message }, { status: 409 }); }

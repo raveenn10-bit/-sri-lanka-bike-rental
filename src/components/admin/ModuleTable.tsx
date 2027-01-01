@@ -12,6 +12,9 @@ export function ModuleTable({ table }: { table: keyof typeof TABLES }) {
   useEffect(() => { load(); }, [load]);
   const [models, setModels] = useState<{ id: string; name: string }[]>([]);
   useEffect(() => { if (cfg.cols.some((c) => c.type === "model")) fetch("/api/pos").then((r) => r.json()).then((d) => setModels(d.bikes || [])); }, [cfg]);
+  const [out, setOut] = useState<Record<string, number>>({}); // bikes out on rent, per model
+  useEffect(() => { if (table === "bike_models") fetch("/api/pos/fleet").then((r) => (r.ok ? r.json() : null)).then((d) => d && setOut(Object.fromEntries(d.models.map((m: { id: string; out: unknown[] }) => [m.id, m.out.length])))).catch(() => null); }, [table, rows]);
+  const outNow = edit?.id ? out[String(edit.id)] ?? 0 : 0;
   const canWrite = !cfg.readOnly && (!cfg.adminOnly || role === "admin");
   async function save() {
     const r = await fetch(`/api/admin/data/${table}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(edit) });
@@ -60,7 +63,11 @@ export function ModuleTable({ table }: { table: keyof typeof TABLES }) {
       {edit && <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 sm:items-center sm:p-3" onClick={() => setEdit(null)}>
         <div className="max-h-[92vh] w-full max-w-lg space-y-3 overflow-y-auto rounded-t-3xl bg-white p-5 pb-[max(env(safe-area-inset-bottom),20px)] sm:rounded-2xl" onClick={(e) => e.stopPropagation()}>
           <h3 className="text-lg font-extrabold">{edit.id ? "Edit" : "Add"} — {cfg.title}</h3>
-          {cfg.cols.map((c) => <label key={c.key} className="block text-xs font-bold text-slate-600">{c.label}
+          {cfg.cols.map((c) => c.key === "available_quantity" ? <div key={c.key} className="rounded-xl border-2 border-emerald-200 bg-emerald-50 p-3">
+            <label className="block text-xs font-bold text-emerald-900">In the shop now (do not count rented-out bikes)
+              <input type="number" min={0} inputMode="numeric" className={inp + " bg-white"} value={String(edit.in_shop ?? (edit.id ? Math.max(0, (Number(edit[c.key]) || 0) - outNow) : ""))} onChange={(e) => setEdit({ ...edit, in_shop: e.target.value })} /></label>
+            <p className="mt-1 text-xs text-slate-600">Out on rent: <b>{outNow}</b> · Total: <b>{edit.in_shop !== undefined && edit.in_shop !== "" ? Number(edit.in_shop) + outNow : Number(edit[c.key]) || 0}</b></p>
+          </div> : <label key={c.key} className="block text-xs font-bold text-slate-600">{c.label}
             {c.type === "image" ? <ImageUpload value={String(edit[c.key] ?? "")} onChange={(u) => setEdit({ ...edit, [c.key]: u })} />
               : c.type === "model" ? <select className={inp} value={String(edit[c.key] ?? "")} onChange={(e) => setEdit({ ...edit, [c.key]: e.target.value })}><option value="" />{models.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}</select>
               : c.type === "select" ? <select className={inp} value={String(edit[c.key] ?? "")} onChange={(e) => setEdit({ ...edit, [c.key]: e.target.value })}><option value="" />{c.options!.map((o) => <option key={o}>{o}</option>)}</select>

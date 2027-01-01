@@ -1,3 +1,4 @@
+import { ensureRateColumns, stampRates } from "@/lib/rates";
 import { toIsoSL } from "@/lib/time";
 import { NextResponse } from "next/server";
 import { bookingRequestSchema } from "@/lib/validations/booking";
@@ -46,13 +47,13 @@ export async function POST(request: Request) {
     }
     const fx = await getFx(DB).catch(() => null);
     const bookingId = uid();
-    await ensurePlanKmColumn(DB);
+    await ensurePlanKmColumn(DB); await ensureRateColumns(DB);
     try {
       await DB.batch([DB.prepare(`INSERT INTO bookings (id,booking_number,model_id,customer_name,customer_phone,customer_email,rental_plan,pickup_at,return_at,estimated_rental_lkr,deposit_lkr,notes,idempotency_key,pickup_location,dropoff_location,location_charge_lkr,usd_rate,customer_type,status)
         VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).bind(bookingId, booking_number, bike.id, input.customer_name, input.customer_phone, input.customer_email || null, input.rental_plan,
         toIsoSL(input.pickup_at), toIsoSL(input.return_at), quote.estimatedRentalLkr + loc.charge, foreign ? 30000 : quote.securityDepositLkr,
         [input.additional_requirements, loc.pickup?.startsWith("Other") ? `Pickup: ${loc.pickup}` : "", loc.dropoff?.startsWith("Other") ? `Drop-off: ${loc.dropoff}` : ""].filter(Boolean).join(" | "),
-        request.headers.get("idempotency-key"), loc.pickup, loc.dropoff, loc.charge, fx?.rate ?? null, foreign ? "foreign" : "local", status), stampPlanKm(DB, bookingId, planSet.kms[input.rental_plan])]);
+        request.headers.get("idempotency-key"), loc.pickup, loc.dropoff, loc.charge, fx?.rate ?? null, foreign ? "foreign" : "local", status), stampPlanKm(DB, bookingId, planSet.kms[input.rental_plan]), stampRates(DB, bookingId)]);
     } catch { return NextResponse.json({ error: "Duplicate booking request" }, { status: 409 }); }
     if (status === "approved") {
       // If someone else took the last bike at the same moment, keep this one as a request instead of overbooking.

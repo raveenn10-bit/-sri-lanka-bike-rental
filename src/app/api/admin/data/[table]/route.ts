@@ -1,3 +1,4 @@
+import { ensureRateColumns } from "@/lib/rates";
 import { NextResponse } from "next/server";
 import { getAccess } from "@/lib/auth/requireAdmin";
 import { TABLES } from "@/lib/admin/modules";
@@ -55,6 +56,15 @@ export async function POST(req: Request, { params }: { params: Promise<{ table: 
     const slug = String(body.name).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
     await c.DB!.prepare("INSERT INTO bike_models (id,slug,name,daily_rate_lkr,weekly_rate_lkr,monthly_rate_lkr,deposit_lkr,image_url) VALUES (?,?,?,0,0,0,0,'/images/bikes/honda-dio-bs4.webp')").bind(slug, slug, String(body.name)).run().catch(() => null);
     body.id = slug;
+  }
+  if (c.cfg!.table === "bike_models") {
+    await ensureRateColumns(c.DB!);
+    // "In the shop now" is easier to count than every bike owned: total = in the shop + out on rent
+    if (body.in_shop !== undefined && body.in_shop !== "") {
+      const n = Number(body.in_shop); if (!Number.isInteger(n) || n < 0) return NextResponse.json({ error: "Enter how many bikes are in the shop" }, { status: 400 });
+      const out = (await c.DB!.prepare("SELECT COUNT(*) n FROM bookings WHERE model_id=? AND status='active'").bind(String(body.id)).all<{ n: number }>()).results[0]?.n ?? 0;
+      body.available_quantity = n + out;
+    }
   }
   const cols = c.cfg!.cols.map((x) => x.key).filter((k) => k in body);
   const vals = cols.map((k) => {

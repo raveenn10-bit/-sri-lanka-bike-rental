@@ -7,6 +7,7 @@ export type BookingRow = {
   damage_charge_lkr: number; discount_lkr: number; paid_lkr: number; payment_method: string | null; notes: string | null; created_at: string; unit_plate?: string | null; extra_km_manual?: number | null;
   rental_override_lkr?: number | null; discount_pct?: number | null; location_charge_lkr?: number | null; pickup_location?: string | null; dropoff_location?: string | null;
   helmets_out?: number | null; helmets_in?: number | null; helmet_rate_lkr?: number | null; extra_helmet_rate_lkr?: number | null; service_kind?: string | null; service_charge_lkr?: number | null; late_rate_lkr?: number | null; late_waived?: number | null; plan_km?: number | null;
+  rate_daily?: number | null; rate_weekly?: number | null; rate_monthly?: number | null;
   started_at?: string | null; actual_return_at?: string | null; rating?: number | null; customer_type?: string | null;
 };
 const PLAN = { daily: { h: 24, km: 100 }, weekly: { h: 168, km: 700 }, monthly: { h: 720, km: 3000 } } as const;
@@ -15,13 +16,15 @@ export const EXTRA_HELMET_RATE = 250; // default per extra helmet per day; the f
 
 export function computeInvoice(b: BookingRow) {
   const plan = (PLAN as Record<string, { h: number; km: number }>)[b.rental_plan] ?? PLAN.daily;
-  const rate = b.rental_plan === "weekly" ? b.weekly_rate_lkr : b.rental_plan === "monthly" ? b.monthly_rate_lkr : b.daily_rate_lkr;
+  // Prices saved with the booking; the bike's current prices only when none were saved
+  const daily = b.rate_daily ?? b.daily_rate_lkr;
+  const rate = b.rental_plan === "weekly" ? b.rate_weekly ?? b.weekly_rate_lkr : b.rental_plan === "monthly" ? b.rate_monthly ?? b.monthly_rate_lkr : daily;
   // return_at already includes extension days; bill those separately at the daily rate
   const hours = Math.max(1, (new Date(b.return_at).getTime() - new Date(b.pickup_at).getTime()) / 3.6e6 - (b.extra_days || 0) * 24);
   const units = Math.max(1, Math.ceil(hours / plan.h - 0.001));
   const calcBase = rate * units;
   const base = b.rental_override_lkr != null && Number(b.rental_override_lkr) > 0 ? Number(b.rental_override_lkr) : calcBase;
-  const extension = (b.extra_days || 0) * b.daily_rate_lkr;
+  const extension = (b.extra_days || 0) * daily;
   // plan_km = km per plan period saved with the booking: 0 = unlimited, empty = older booking (100 / 700 / 3,000)
   const planKm = b.plan_km == null ? plan.km : Number(b.plan_km);
   const allowanceKm = planKm > 0 ? units * planKm + (b.extra_days || 0) * 100 : null;
@@ -48,7 +51,7 @@ export function computeInvoice(b: BookingRow) {
   const balance = total - b.paid_lkr;
   const lines = [
     { label: `${b.rental_plan[0].toUpperCase() + b.rental_plan.slice(1)} rental × ${units}`, qty: units, rate: base === calcBase ? rate : Math.round(base / units), amount: base },
-    ...(b.extra_days ? [{ label: `Extension × ${b.extra_days} day(s)`, qty: b.extra_days, rate: b.daily_rate_lkr, amount: extension }] : []),
+    ...(b.extra_days ? [{ label: `Extension × ${b.extra_days} day(s)`, qty: b.extra_days, rate: daily, amount: extension }] : []),
     ...(extraHelmetCharge ? [{ label: `Extra helmet × ${extraHelmets} (${rentalDays} day${rentalDays === 1 ? "" : "s"})`, qty: extraHelmets * rentalDays, rate: extraHelmetRate, amount: extraHelmetCharge }] : []),
     ...(excessKm ? [{ label: `Excess mileage ${excessKm} km`, qty: excessKm, rate: EXCESS_KM_RATE, amount: excessCharge }] : []),
     ...(lateFee ? [{ label: "Late return charges", qty: 1, rate: lateFee, amount: lateFee }] : []),
