@@ -58,6 +58,7 @@ export async function POST(req: Request) {
   const off = (v: number) => Math.round((v * (100 - Math.min(90, Number(bike.discount_pct) || 0))) / 100);
   const plan = ["daily", "weekly", "monthly"].includes(b.plan) ? b.plan : "daily";
   const advance = Math.max(0, Math.round(Number(b.advance) || 0));
+  const agreed = Math.max(0, Math.round(Number(b.rental_override) || 0)) || null; // price agreed with the customer, per bike
   const fx = await getFx(DB).catch(() => null);
   const day = new Date().toISOString().slice(0, 10).replace(/-/g, "");
   const rows: { id: string; booking_number: string; total: number }[] = [];
@@ -67,15 +68,15 @@ export async function POST(req: Request) {
     const id = uid(), num = `BK-${day}-${id.slice(0, 5).toUpperCase()}`;
     const row = { rental_plan: plan, pickup_at: start, return_at: end, daily_rate_lkr: off(bike.daily_rate_lkr), weekly_rate_lkr: off(bike.weekly_rate_lkr), monthly_rate_lkr: off(bike.monthly_rate_lkr),
       deposit_lkr: 0, extra_days: 0, odometer_out: null, odometer_in: null, late_fee_lkr: 0, fuel_charge_lkr: 0, damage_charge_lkr: 0, discount_lkr: 0, paid_lkr: 0,
-      location_charge_lkr: i === 0 ? loc.charge : 0 } as unknown as BookingRow;
+      rental_override_lkr: agreed, location_charge_lkr: i === 0 ? loc.charge : 0 } as unknown as BookingRow;
     const total = computeInvoice(row).total;
     const paid = i === 0 ? advance : 0;
     rows.push({ id, booking_number: num, total });
     st.push(DB.prepare(`INSERT INTO bookings (id,booking_number,customer_id,model_id,customer_name,customer_phone,customer_nic,customer_type,rental_plan,pickup_at,return_at,estimated_rental_lkr,deposit_lkr,status,paid_lkr,payment_method,
-        idempotency_key,pickup_location,dropoff_location,location_charge_lkr,usd_rate,notes) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,0,'approved',?,?,?,?,?,?,?,?)`)
+        idempotency_key,pickup_location,dropoff_location,location_charge_lkr,usd_rate,notes,rental_override_lkr) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,0,'approved',?,?,?,?,?,?,?,?,?)`)
       .bind(id, num, cust?.id ?? null, bike.id, name, phone, cust?.nic ?? null, cust?.customer_type ?? (b.customer_type === "foreign" ? "foreign" : "local"), plan, start, end, total, paid, b.method || "cash",
         b.idempotency_key ? `${b.idempotency_key}-${i}` : null, loc.pickup, loc.dropoff, i === 0 ? loc.charge : 0, fx?.rate ?? null,
-        [qty > 1 ? `Group booking ${i + 1}/${qty}` : "", String(b.notes || "").slice(0, 300)].filter(Boolean).join(" · ") || null));
+        [qty > 1 ? `Group booking ${i + 1}/${qty}` : "", String(b.notes || "").slice(0, 300)].filter(Boolean).join(" · ") || null, agreed));
     st.push(stampPlanKm(DB, id, planKm));
     if (paid) st.push(DB.prepare("INSERT INTO payments (id,booking_id,amount_lkr,method,kind,reference,status) VALUES (?,?,?,?,'advance',?,'confirmed')").bind(uid(), id, paid, b.method || "cash", `RCPT-${num}`));
   }
@@ -126,6 +127,7 @@ export async function PATCH(req: Request) {
     upd.rental_plan = b.plan;
     if (b.plan !== cur.rental_plan) { await ensurePlanKmColumn(DB); upd.plan_km = (await getPlanSettings()).kms[b.plan as "daily"]; }
   }
+  if (b.rental_override !== undefined) { const v = Math.max(0, Math.round(Number(b.rental_override) || 0)) || null; if (v !== (cur.rental_override_lkr || null)) upd.rental_override_lkr = v; }
   if (b.notes !== undefined) upd.notes = String(b.notes).slice(0, 300) || null;
   let model = cur.model_id as unknown as string, start = cur.pickup_at, end = cur.return_at;
   // Rates live on the bike model (with its % offer), not on the booking row.

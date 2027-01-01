@@ -47,7 +47,7 @@ export function computeInvoice(b: BookingRow) {
   const total = Math.max(0, subtotal - discount);
   const balance = total - b.paid_lkr;
   const lines = [
-    { label: `${b.rental_plan[0].toUpperCase() + b.rental_plan.slice(1)} rental × ${units}`, qty: units, rate, amount: base },
+    { label: `${b.rental_plan[0].toUpperCase() + b.rental_plan.slice(1)} rental × ${units}`, qty: units, rate: base === calcBase ? rate : Math.round(base / units), amount: base },
     ...(b.extra_days ? [{ label: `Extension × ${b.extra_days} day(s)`, qty: b.extra_days, rate: b.daily_rate_lkr, amount: extension }] : []),
     ...(extraHelmetCharge ? [{ label: `Extra helmet × ${extraHelmets} (${rentalDays} day${rentalDays === 1 ? "" : "s"})`, qty: extraHelmets * rentalDays, rate: extraHelmetRate, amount: extraHelmetCharge }] : []),
     ...(excessKm ? [{ label: `Excess mileage ${excessKm} km`, qty: excessKm, rate: EXCESS_KM_RATE, amount: excessCharge }] : []),

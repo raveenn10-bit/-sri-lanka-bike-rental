@@ -3,15 +3,17 @@ import { useEffect, useMemo, useState } from "react";
 import { X } from "lucide-react";
 import { formatLKR } from "@/lib/utils";
 import { ConfirmShare } from "./ConfirmShare";
+import { NO_PRICE, PriceEdit, agreedTotal, onUnitsChange, type Price } from "./PriceEdit";
 
 type Model = { id: string; name: string; category: string; available_quantity: number; booked: number; free: number; daily_rate_lkr: number; weekly_rate_lkr: number; monthly_rate_lkr: number };
 type Loc = { id: string; name: string; pickup_charge_lkr: number; dropoff_charge_lkr: number };
-export type EditBooking = { id: string; booking_number: string; customer_name: string | null; customer_phone: string | null; model_id: string; rental_plan: string; pickup_at: string; return_at: string; notes?: string | null };
+export type EditBooking = { id: string; booking_number: string; customer_name: string | null; customer_phone: string | null; model_id: string; rental_plan: string; pickup_at: string; return_at: string; notes?: string | null; rental_override_lkr?: number | null };
 
 // SL local "YYYY-MM-DDTHH:mm" for <input type=datetime-local>
 const toLocal = (iso: string) => new Date(new Date(iso).getTime() + 5.5 * 3.6e6).toISOString().slice(0, 16);
 const plus = (h: number) => toLocal(new Date(Date.now() + h * 3.6e6).toISOString().slice(0, 13) + ":00:00Z");
 const days = (a: string, b: string) => Math.max(1, Math.ceil((new Date(b).getTime() - new Date(a).getTime()) / 864e5));
+const unitsOf = (plan: string, a: string, b: string) => Math.ceil(days(a, b) / (plan === "monthly" ? 30 : plan === "weekly" ? 7 : 1));
 
 /** New future booking (minimal details) or edit of an existing booking before the rental starts. */
 export function BookingForm({ edit, onClose, onSaved }: { edit?: EditBooking | null; onClose: () => void; onSaved: () => void }) {
@@ -20,12 +22,21 @@ export function BookingForm({ edit, onClose, onSaved }: { edit?: EditBooking | n
     pickup_at: edit ? toLocal(edit.pickup_at) : plus(24).replace(/T\d\d:/, "T09:"), return_at: edit ? toLocal(edit.return_at) : plus(48).replace(/T\d\d:/, "T09:"),
     advance: "", method: "cash", pickup_location: "office", dropoff_location: "office", notes: edit?.notes ?? "", customer_type: "local",
   });
+  const [price, setPrice] = useState<Price>(() => { // price already agreed on this booking
+    const o = Number(edit?.rental_override_lkr) || 0; if (!edit || !o) return NO_PRICE;
+    const u = unitsOf(edit.rental_plan, edit.pickup_at, edit.return_at);
+    return o % u ? { rate: "", total: String(o) } : { rate: String(o / u), total: "" };
+  });
   const [models, setModels] = useState<Model[]>([]); const [locs, setLocs] = useState<Loc[]>([]);
   const [terms, setTerms] = useState(!!edit); const [sms, setSms] = useState(true); const [locTouched, setLocTouched] = useState(false);
   const [busy, setBusy] = useState(false); const [msg, setMsg] = useState("");
   const [done, setDone] = useState<{ text: string; phone: string; numbers: string[]; sms: string } | null>(null);
   const [key] = useState(() => crypto.randomUUID());
-  const set = (k: keyof typeof f, v: string) => setF((x) => ({ ...x, [k]: v }));
+  const set = (k: keyof typeof f, v: string) => {
+    if ((k === "plan" || k === "model_id") && v !== f[k]) setPrice(NO_PRICE);
+    if (k === "pickup_at" || k === "return_at") { const n = { ...f, [k]: v }; if (unitsOf(f.plan, n.pickup_at, n.return_at) !== unitsOf(f.plan, f.pickup_at, f.return_at)) setPrice(onUnitsChange); }
+    setF((x) => ({ ...x, [k]: v }));
+  };
   const validDates = f.pickup_at && f.return_at && new Date(f.return_at) > new Date(f.pickup_at);
 
   useEffect(() => { fetch("/api/locations").then((r) => r.json()).then((d) => setLocs(d.locations || [])).catch(() => null); }, []);
@@ -38,20 +49,22 @@ export function BookingForm({ edit, onClose, onSaved }: { edit?: EditBooking | n
 
   const model = models.find((m) => m.id === f.model_id);
   const qty = Math.max(1, Number(f.qty) || 1);
+  const units = validDates ? unitsOf(f.plan, f.pickup_at, f.return_at) : 1;
+  const base = !model ? 0 : f.plan === "monthly" ? model.monthly_rate_lkr : f.plan === "weekly" ? model.weekly_rate_lkr : model.daily_rate_lkr;
+  const agreed = agreedTotal(price, units);
   const estimate = useMemo(() => {
     if (!model || !validDates) return 0;
-    const d = days(f.pickup_at, f.return_at);
-    const per = f.plan === "monthly" ? model.monthly_rate_lkr * Math.ceil(d / 30) : f.plan === "weekly" ? model.weekly_rate_lkr * Math.ceil(d / 7) : model.daily_rate_lkr * d;
+    const per = Number(agreed) || base * units;
     const loc = (locs.find((l) => l.id === f.pickup_location)?.pickup_charge_lkr || 0) + (locs.find((l) => l.id === f.dropoff_location)?.dropoff_charge_lkr || 0);
     return per * qty + loc;
-  }, [model, validDates, f.pickup_at, f.return_at, f.plan, qty, locs, f.pickup_location, f.dropoff_location]);
+  }, [model, validDates, agreed, base, units, qty, locs, f.pickup_location, f.dropoff_location]);
   const tooMany = !!model && qty > model.free;
 
   async function save() {
     setBusy(true); setMsg("");
     const body = edit
-      ? { id: edit.id, customer_name: f.customer_name, phone: f.phone, model_id: f.model_id, plan: f.plan, pickup_at: f.pickup_at, return_at: f.return_at, notes: f.notes, ...(locTouched ? { pickup_location: f.pickup_location, dropoff_location: f.dropoff_location } : {}) }
-      : { ...f, send_sms: sms ? "1" : "0", idempotency_key: key };
+      ? { id: edit.id, customer_name: f.customer_name, phone: f.phone, model_id: f.model_id, plan: f.plan, pickup_at: f.pickup_at, return_at: f.return_at, notes: f.notes, rental_override: agreed, ...(locTouched ? { pickup_location: f.pickup_location, dropoff_location: f.dropoff_location } : {}) }
+      : { ...f, rental_override: agreed, send_sms: sms ? "1" : "0", idempotency_key: key };
     const r = await fetch("/api/pos/bookings", { method: edit ? "PATCH" : "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
     const d = await r.json(); setBusy(false);
     if (!r.ok) return setMsg(d.error || "Could not save");
@@ -97,6 +110,8 @@ export function BookingForm({ edit, onClose, onSaved }: { edit?: EditBooking | n
             <label className={`${lbl} ${edit ? "col-span-3" : "col-span-2"}`}>Plan<select className={inp} value={f.plan} onChange={(e) => set("plan", e.target.value)}><option value="daily">Daily</option><option value="weekly">Weekly</option><option value="monthly">Monthly</option></select></label>
           </div>
           {tooMany && <p className="text-xs font-bold text-brand-red">Only {model!.free} free for these dates</p>}
+
+          {model && validDates && <><PriceEdit plan={f.plan} base={base} units={units} value={price} onChange={setPrice} />{qty > 1 && <p className="text-[11px] text-slate-500">This price is for each bike.</p>}</>}
 
           {edit && !locTouched && <p className="text-[11px] text-slate-500">Pickup / drop-off stay as booked unless you change them below.</p>}
           <div className="grid grid-cols-2 gap-2">

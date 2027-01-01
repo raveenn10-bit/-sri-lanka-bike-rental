@@ -1,4 +1,5 @@
 "use client";
+import { PriceEdit, agreedTotal, type Price } from "./PriceEdit";
 import { usePlanInfo } from "@/lib/usePlanInfo";
 import { useCallback, useEffect, useState } from "react";
 import { X } from "lucide-react";
@@ -16,7 +17,9 @@ export function Handover({ booking, onStarted }: { booking: BookingRow & { custo
   const [cust, setCust] = useState<Cust | null>(null); const [docs, setDocs] = useState<Docs | null>(null); const [looked, setLooked] = useState(false);
   const { helmetRate } = usePlanInfo();
   const [lookup, setLookup] = useState(""); const [register, setRegister] = useState(false);
-  const [f, setF] = useState({ unit_plate: booking.unit_plate || "", odometer_out: "", helmets_out: "1", extra_helmet_rate: "", deposit: booking.deposit_lkr && ![10000, 30000].includes(booking.deposit_lkr) ? String(booking.deposit_lkr) : "", late_rate: "3000", rental_override: "", discount_pct: "", discount_lkr: "", amount: "", method: "cash" });
+  const [f, setF] = useState({ unit_plate: booking.unit_plate || "", odometer_out: "", helmets_out: "1", extra_helmet_rate: "", deposit: booking.deposit_lkr && ![10000, 30000].includes(booking.deposit_lkr) ? String(booking.deposit_lkr) : "", late_rate: "3000", discount_pct: "", discount_lkr: "", amount: "", method: "cash" });
+  const [price, setPrice] = useState<Price>({ rate: "", total: Number(booking.rental_override_lkr) ? String(booking.rental_override_lkr) : "" });
+  const normal = computeInvoice({ ...booking, rental_override_lkr: null }); const agreed = agreedTotal(price, normal.units);
   const [override, setOverride] = useState(false); const [otp, setOtp] = useState<string | null>(null); const [otpTrig, setOtpTrig] = useState(0);
   const [busy, setBusy] = useState(false); const [msg, setMsg] = useState("");
   const find = useCallback(async (q: string) => {
@@ -25,7 +28,7 @@ export function Handover({ booking, onStarted }: { booking: BookingRow & { custo
     setCust(d.customer); setDocs(d.docs); setLooked(true); setOverride(false); setOtp(null);
   }, []);
   useEffect(() => { find(booking.customer_phone || ""); }, [booking.id, booking.customer_phone, find]);
-  const total = computeInvoice({ ...booking, helmets_out: f.helmets_out === "" ? 1 : Number(f.helmets_out), extra_helmet_rate_lkr: f.extra_helmet_rate === "" ? helmetRate : Number(f.extra_helmet_rate), rental_override_lkr: Number(f.rental_override) || booking.rental_override_lkr,
+  const total = computeInvoice({ ...booking, helmets_out: f.helmets_out === "" ? 1 : Number(f.helmets_out), extra_helmet_rate_lkr: f.extra_helmet_rate === "" ? helmetRate : Number(f.extra_helmet_rate), rental_override_lkr: Number(agreed) || null,
     discount_pct: f.discount_pct === "" ? booking.discount_pct : Number(f.discount_pct), discount_lkr: f.discount_lkr === "" ? booking.discount_lkr : Number(f.discount_lkr) });
   const foreign = cust?.customer_type === "foreign";
   const needOverride = !!docs && docs.count < 3 && foreign && docs.passportLicence;
@@ -34,7 +37,7 @@ export function Handover({ booking, onStarted }: { booking: BookingRow & { custo
   async function start() {
     setBusy(true); setMsg("");
     const r = await fetch("/api/pos", { method: "PATCH", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ id: booking.id, action: "start", customer_id: cust?.id, foreign_override: override ? "1" : "", otp_id: otp, ...f }) });
+      body: JSON.stringify({ id: booking.id, action: "start", customer_id: cust?.id, foreign_override: override ? "1" : "", otp_id: otp, ...f, rental_override: agreed || "0" }) });
     const d = await r.json(); setBusy(false);
     if (!r.ok) { if (/OTP/i.test(d.error)) { setOtpTrig((t) => t + 1); return setMsg("The verification has expired — a new code was sent to the customer"); } return setMsg(d.error); }
     onStarted(d);
@@ -65,10 +68,11 @@ export function Handover({ booking, onStarted }: { booking: BookingRow & { custo
       {/* Step 2: bike & agreed amounts (locked once started) */}
       <div className="rounded-xl border p-3">
         <p className={lbl}>2. Bike & agreed amounts <span className="font-normal">(after start only the Admin can change them)</span></p>
+        <div className="my-2"><PriceEdit plan={booking.rental_plan} base={normal.rate} units={normal.units} value={price} onChange={setPrice} /></div>
         <div className="grid grid-cols-2 gap-2">
           <label className={lbl}>Plate no.<input className={inp + " uppercase"} value={f.unit_plate} onChange={(e) => setF({ ...f, unit_plate: e.target.value })} /></label>
           <label className={lbl}>Odometer (km)<input inputMode="numeric" className={inp} value={f.odometer_out} onChange={(e) => setF({ ...f, odometer_out: e.target.value.replace(/\D/g, "") })} /></label>
-          {([["helmets_out", "Helmets issued (1 free)"], ["extra_helmet_rate", "Extra helmet Rs / day each"], ["deposit", `Deposit (${foreign ? "30,000" : "10,000"})`], ["late_rate", "Late fee / 24h"], ["rental_override", "Rental amount (blank = auto)"], ["discount_pct", "Discount %"], ["discount_lkr", "Discount Rs"], ["amount", "Payment now (Rs)"]] as const).map(([k, l]) =>
+          {([["helmets_out", "Helmets issued (1 free)"], ["extra_helmet_rate", "Extra helmet Rs / day each"], ["deposit", `Deposit (${foreign ? "30,000" : "10,000"})`], ["late_rate", "Late fee / 24h"], ["discount_pct", "Discount %"], ["discount_lkr", "Discount Rs"], ["amount", "Payment now (Rs)"]] as const).map(([k, l]) =>
             <label key={k} className={lbl}>{l}<input inputMode="numeric" className={inp} placeholder={k === "deposit" ? (foreign ? "30000" : "10000") : k === "extra_helmet_rate" ? String(helmetRate) : ""} value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value.replace(/\D/g, "") })} /></label>)}
           <label className={lbl}>Method<select className={inp} value={f.method} onChange={(e) => setF({ ...f, method: e.target.value })}><option value="cash">Cash</option><option value="bank transfer">Bank transfer</option><option value="card">Card</option></select></label>
         </div>
